@@ -29,6 +29,8 @@
     "targets": "all",
     "category": "DeveloperTool",
     "shortDescription": "MI50 active cooling design and hardware companion",
-    "icon": []
+    "icon": [
+      "icons/icon.png"
+    ]
   }
 }
