@@ -25,6 +25,7 @@ pub struct SerialState {
 
 struct SerialSession {
     port_name: String,
+    baud_rate: u32,
     stop: Arc<AtomicBool>,
     connected: Arc<AtomicBool>,
     worker: JoinHandle<()>,
@@ -321,6 +322,7 @@ pub fn connect_serial(
 
     *slot = Some(SerialSession {
         port_name: port_name.clone(),
+        baud_rate,
         stop,
         connected,
         worker,
@@ -422,7 +424,7 @@ pub fn start_serial_log(
         schema: "mi50-serial-capture-v1",
         started_at_unix_ms: started_at,
         port_name: session.port_name.clone(),
-        baud_rate: 0,
+        baud_rate: session.baud_rate,
     };
     serde_json::to_writer(&mut writer, &header)
         .map_err(|error| format!("Could not write capture header: {error}"))?;
