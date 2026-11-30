@@ -3,6 +3,8 @@ import math
 import unittest
 from pathlib import Path
 
+from analysis.fan_operating_point import FanCurve
+
 from analysis.fan_array import (
     ControllerStatus,
     FanArrayControlSimulator,
@@ -366,6 +368,98 @@ class FanArrayControlTests(unittest.TestCase):
             self.assertEqual(a.status, b.status)
             self.assertAlmostEqual(a.commanded_pwm_percent, b.commanded_pwm_percent, places=9)
             self.assertAlmostEqual(a.measured_rpm or 0.0, b.measured_rpm or 0.0, places=9)
+
+    def test_current_fan_snapshots_couple_to_per_fan_common_plenum_airflow(self):
+        controlled = self.make_controlled_array(startup_hold=0.1)
+        controlled.advance(2.0)
+        curves = {
+            fan_id: FanCurve(
+                points=((0.0, 10.0), (50.0, 5.0), (100.0, 0.0)),
+                source=f"synthetic reference curve for {fan_id}",
+            )
+            for fan_id in controlled.plant.fans
+        }
+        reference_speeds = {
+            fan_id: evidence(1200.0, "rpm")
+            for fan_id in controlled.plant.fans
+        }
+        result = controlled.solve_airflow(
+            curves,
+            reference_speeds,
+            system_pressure_mmh2o=2.5,
+            system_reference_flow_cfm=50.0,
+        )
+        self.assertEqual(len(result.fans), 4)
+        self.assertGreater(result.total_flow_cfm, 0.0)
+        self.assertAlmostEqual(
+            result.common_static_pressure_mmh2o,
+            result.system_pressure_drop_mmh2o,
+            places=7,
+        )
+        for contribution in result.fans:
+            self.assertEqual(
+                contribution.operating_speed_rpm.classification,
+                EvidenceClass.DERIVED,
+            )
+            self.assertIn("not a physical tach measurement",
+                          contribution.operating_speed_rpm.operating_conditions)
+            self.assertAlmostEqual(
+                contribution.operating_speed_rpm.value,
+                controlled.fan_snapshot(contribution.fan_id).rpm,
+                places=9,
+            )
+
+    def test_airflow_coupling_rejects_stopped_fan_instead_of_ignoring_blockage(self):
+        controlled = self.make_controlled_array()
+        curves = {
+            fan_id: FanCurve(
+                points=((0.0, 10.0), (50.0, 5.0), (100.0, 0.0)),
+                source=f"synthetic curve {fan_id}",
+            )
+            for fan_id in controlled.plant.fans
+        }
+        reference_speeds = {
+            fan_id: evidence(1200.0, "rpm")
+            for fan_id in controlled.plant.fans
+        }
+        with self.assertRaisesRegex(ValueError, "positive RPM"):
+            controlled.solve_airflow(
+                curves,
+                reference_speeds,
+                system_pressure_mmh2o=2.5,
+                system_reference_flow_cfm=50.0,
+            )
+
+    def test_airflow_coupling_requires_exact_mapping_inputs(self):
+        controlled = self.make_controlled_array(startup_hold=0.1)
+        controlled.advance(2.0)
+        fan_ids = tuple(controlled.plant.fans)
+        curves = {
+            fan_id: FanCurve(
+                points=((0.0, 10.0), (50.0, 5.0), (100.0, 0.0)),
+                source=f"synthetic curve {fan_id}",
+            )
+            for fan_id in fan_ids
+        }
+        rpm_evidence = {fan_id: evidence(1200.0, "rpm") for fan_id in fan_ids}
+        with self.assertRaisesRegex(ValueError, "fan_curves must be a mapping"):
+            controlled.solve_airflow(
+                None, rpm_evidence,
+                system_pressure_mmh2o=2.5,
+                system_reference_flow_cfm=50.0,
+            )
+        with self.assertRaisesRegex(ValueError, "exactly one curve"):
+            controlled.solve_airflow(
+                {fan_ids[0]: curves[fan_ids[0]]}, rpm_evidence,
+                system_pressure_mmh2o=2.5,
+                system_reference_flow_cfm=50.0,
+            )
+        with self.assertRaisesRegex(ValueError, "exactly one RPM record"):
+            controlled.solve_airflow(
+                curves, {fan_ids[0]: rpm_evidence[fan_ids[0]]},
+                system_pressure_mmh2o=2.5,
+                system_reference_flow_cfm=50.0,
+            )
 
     def test_nonidentical_controller_keys_are_rejected(self):
         plant = FanArraySimulator([FanInstance(f"fan-{i}", characterization()) for i in range(4)])

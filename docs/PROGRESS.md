@@ -42,7 +42,7 @@ The first airflow coupling slice is in `analysis/fan_array/airflow.py`. Each pos
 
 The airflow model is quasi-steady common-plenum only. Affinity-law validity, pressure uniformity, branch losses, leakage, inactive-fan blockage, fan interaction, and transients are not validated or modelled. The MI50 system-curve template remains header-only.
 
-The next M4 substage is a per-fan virtual RPM controller driven by actual tach edge timestamps and edge-index deltas. It requires provenance evidence for numeric gains, PWM settings, setpoints, and timers. The controller is software-only and must preserve the distinction between tach timeout and a confirmed mechanical stall.
+The virtual RPM controller is integrated with the airflow solver through `FanArrayControlSimulator.solve_airflow()`. Each solve uses the current per-fan virtual snapshot and generates a `derived` RPM evidence record that explicitly identifies simulated plant state, not physical tach measurement. It requires a separate reference P-Q curve and reference-RPM evidence per fan. The common-plenum solver rejects stopped/faulted fans. New tests cover controller-to-airflow coupling, evidence labelling, and exact mapping validation. The coupled software is not physically validated.
 
 ## Progress log
 

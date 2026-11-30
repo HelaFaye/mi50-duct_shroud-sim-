@@ -9,12 +9,20 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from enum import Enum
-from typing import Iterable
+from typing import Iterable, Mapping
 
+from analysis.fan_operating_point import FanCurve, SystemCurve
+
+from .airflow import (
+    FanArrayAirflowInput,
+    FanArrayAirflowOperatingPoint,
+    solve_fan_array_airflow,
+)
 from .model import (
     FanArraySimulator,
     FanCharacterization,
     FanInstance,
+    EvidenceClass,
     FanSnapshot,
     ParameterEvidence,
     TachometerEdge,
@@ -640,6 +648,62 @@ class FanArrayControlSimulator:
             raise KeyError(f"unknown fan_id: {fan_id}")
         self.controllers[fan_id].reset(time_s=self.time_s)
         self.plant.command_pwm(fan_id, 0.0)
+
+    def solve_airflow(
+        self,
+        fan_curves: Mapping[str, FanCurve],
+        reference_speed_evidence: Mapping[str, ParameterEvidence],
+        *,
+        system_curve: SystemCurve | None = None,
+        system_pressure_mmh2o: float | None = None,
+        system_reference_flow_cfm: float | None = None,
+    ) -> FanArrayAirflowOperatingPoint:
+        """Solve quasi-steady airflow using the current simulated fan RPM states.
+
+        Reference P-Q curves and their stated RPM are caller-supplied. The
+        operating RPM evidence is generated from each FanSnapshot and labelled
+        derived from the virtual fan plant, never as a physical tach reading.
+        The common-plenum solver rejects stopped/faulted fans because passive
+        blockage and reverse flow are not modelled.
+        """
+        if not isinstance(fan_curves, Mapping):
+            raise ValueError("fan_curves must be a mapping from fan_id to FanCurve")
+        if not isinstance(reference_speed_evidence, Mapping):
+            raise ValueError(
+                "reference_speed_evidence must be a mapping from fan_id to ParameterEvidence"
+            )
+        fan_ids = set(self.plant.fans)
+        if set(fan_curves) != fan_ids:
+            raise ValueError("fan_curves must contain exactly one curve for every fan_id")
+        if set(reference_speed_evidence) != fan_ids:
+            raise ValueError(
+                "reference_speed_evidence must contain exactly one RPM record for every fan_id"
+            )
+        inputs = []
+        for fan_id in self.plant.fans:
+            snapshot = self.plant.snapshot(fan_id)
+            operating_speed = ParameterEvidence(
+                value=snapshot.rpm,
+                unit="rpm",
+                classification=EvidenceClass.DERIVED,
+                source=f"virtual fan plant state: {snapshot.model_id}",
+                operating_conditions=(
+                    f"fan={fan_id}; virtual_time_s={self.time_s:.9g}; "
+                    "RPM is the reduced-order simulated plant state, not a physical tach measurement"
+                ),
+            )
+            inputs.append(FanArrayAirflowInput.from_snapshot(
+                snapshot,
+                fan_curves[fan_id],
+                reference_speed_evidence[fan_id],
+                operating_speed,
+            ))
+        return solve_fan_array_airflow(
+            inputs,
+            system_curve=system_curve,
+            system_pressure_mmh2o=system_pressure_mmh2o,
+            system_reference_flow_cfm=system_reference_flow_cfm,
+        )
 
     def controller_output(self, fan_id: str) -> ControllerOutput:
         try:

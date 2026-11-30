@@ -207,7 +207,8 @@ The chronological baseline and current engineering state are recorded in [`docs/
 - Each fan retains its own reference P-Q curve, reference RPM, and operating RPM evidence. Affinity-law speed scaling is explicit and model-labelled.
 - Individual fan flows are solved at one common static pressure; the old identical/equal-sharing solver remains unchanged as a regression reference.
 - The airflow model does not yet cover branch losses, stopped-fan blockage, leakage, nonuniform inlet flow, fan interaction, or transients.
-- The next substage is a virtual controller consuming tach edge-index/timestamp events, with evidence-tagged per-fan settings, PI/PID, startup staggering, anti-windup, watchdog and fault recovery.
+- The virtual RPM controller consumes tach edge-index/timestamp events, with evidence-tagged per-fan settings, PI/PID, startup staggering, anti-windup, watchdog and fault recovery.
+- `FanArrayControlSimulator.solve_airflow()` couples current virtual fan RPM snapshots to the common-plenum airflow model using explicit per-fan reference curves and reference RPM evidence. Simulated RPM is labelled `derived`, not measured.
 - For unequal fans or RPMs, do not average RPM or sum free-air ratings. Preserve each curve's domain and the common system-pressure constraint.
 
 **Exit:** controller event/trace tests pass on supported Python versions; then integrate controller RPM snapshots with the common-plenum model under documented affinity-law/common-pressure assumptions. No physical tuning or validation is implied by software tests.

@@ -97,11 +97,13 @@ This is an input-driven model, not an acoustic source estimator. Unequal-frequen
 
 The first slice is implemented in `analysis/fan_array/airflow.py`; see [`FAN_ARRAY_AIRFLOW_COUPLING.md`](FAN_ARRAY_AIRFLOW_COUPLING.md). It uses per-fan reference P-Q curves and explicit operating-RPM evidence, applies a named affinity-law speed transformation, and solves each branch flow at a common static pressure. The original identical-fan solver remains unchanged and is the equal-speed regression reference. The model is quasi-steady common-plenum only; it does not model branch losses, leakage, passive blockage through an inactive fan, nonuniform inlet conditions, or fan interaction.
 
-### Virtual RPM controller substage
+### Virtual RPM controller and airflow bridge
 
-The initial per-fan controller is being added in `analysis/fan_array/controller.py`. It consumes actual tach edge-index/timestamp observations; control-loop update intervals are scheduling deadlines only and do not create tach measurements. Planned behavior includes evidence-tagged per-fan setpoints/feed-forward/gains/timing, PI/PID correction, conditional anti-windup, output clamp/slew, spin-up boost, startup staggering, tach timeout/recovery, watchdog latching and fail-safe PWM.
+The per-fan controller is implemented in `analysis/fan_array/controller.py`. It consumes actual tach edge-index/timestamp observations; control-loop update intervals are scheduling deadlines only and do not create tach measurements. Behavior includes evidence-tagged per-fan setpoints/feed-forward/gains/timing, PI/PID correction, conditional anti-windup, output clamp/slew, spin-up boost, startup staggering, tach timeout/recovery, watchdog latching and fail-safe PWM.
 
-All numeric control settings require matching ParameterEvidence for value, unit, source, operating conditions, and classification. Test fixtures remain synthetic. A tach timeout must not be reported as a confirmed mechanical stall. No PID gains or startup/fail-safe values have been physically tuned.
+`FanArrayControlSimulator.solve_airflow()` binds current virtual RPM states to per-fan reference P-Q curves and calls the common-plenum solver. Simulated operating RPM is labelled as derived virtual plant state—not a physical tach measurement. The adapter requires an exact fan-ID mapping for reference curves and reference-RPM evidence and rejects stopped/faulted fans.
+
+All numeric control settings require matching ParameterEvidence for value, unit, source, operating conditions, and classification. Test fixtures are synthetic. A tach timeout must not be reported as a confirmed mechanical stall. No PID gains, startup timer, or fail-safe PWM have been physically characterized.
 
 ## M5 — Browser application
 

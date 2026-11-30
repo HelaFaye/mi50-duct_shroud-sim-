@@ -2,14 +2,14 @@
 
 **Status:** first software controller implementation. Controller tuning values and synthetic fixtures are not measured or validated hardware settings.
 
-Implementation: \`analysis/fan_array/controller.py\`
-Fan plant and tachometer events: \`analysis/fan_array/model.py\`
+Implementation: `analysis/fan_array/controller.py`
+Fan plant and tachometer events: `analysis/fan_array/model.py`
 Schemas: [controller config](../schemas/fan-controller-config-v1.schema.json), [controller output](../schemas/fan-controller-output-v1.schema.json)
 Architecture: [fan-array digital twin](FAN_ARRAY_DIGITAL_TWIN_ARCHITECTURE.md)
 
 ## Controller/plant separation
 
-Each \`FanRpmController\` operates one \`FanInstance\`. It emits a PWM command but does not alter the fan's physical model directly. \`FanArrayControlSimulator\` coordinates the four (or configured number of) fan plants, controller deadlines, tachometer event delivery, and deterministic control traces.
+Each `FanRpmController` operates one `FanInstance`. It emits a PWM command but does not alter the fan's physical model directly. `FanArrayControlSimulator` coordinates the four (or configured number of) fan plants, controller deadlines, tachometer event delivery, and deterministic control traces.
 
 Each controller can have its own RPM target, feed-forward PWM, gains, update period, startup delay, and fault timers. Commands are independent. The initial four-fan use case does not require an ESP32, fan, serial link, GPU, or CFD backend.
 
@@ -49,7 +49,7 @@ The gains have explicit unit conventions:
 - \(K_i\): PWM percentage per normalized RPM-error second.
 - \(K_d\): PWM percentage-seconds per normalized RPM-error rate.
 
-The first implementation supports PI by setting \(K_d=0\). There is no automatic gain tuning, feed-forward identification, or stability guarantee. Gains and the feed-forward term must be characterized/tuned for each fan/controller combination. All numeric controller settings require matching \`ParameterEvidence\` with units, source, operating conditions, classification, and optional standard uncertainty. The value and unit in the evidence record must exactly match the configured setting.
+The first implementation supports PI by setting \(K_d=0\). There is no automatic gain tuning, feed-forward identification, or stability guarantee. Gains and the feed-forward term must be characterized/tuned for each fan/controller combination. All numeric controller settings require matching `ParameterEvidence` with units, source, operating conditions, classification, and optional standard uncertainty. The value and unit in the evidence record must exactly match the configured setting.
 
 ## Startup, staggering, and recovery
 
@@ -57,24 +57,30 @@ Each controller has a separate startup delay. Once activated, it applies a chara
 1. a tach-derived RPM estimate meets the configured minimum feedback speed; and
 2. the configured startup hold time has elapsed.
 
-If no valid tach-derived RPM is obtained before the startup timeout, the controller enters \`tach_timeout\` and commands the fail-safe PWM. The status deliberately does not diagnose a mechanical stall versus a disconnected/missing tach sensor; those conditions are not distinguishable from this signal alone.
+If no valid tach-derived RPM is obtained before the startup timeout, the controller enters `tach_timeout` and commands the fail-safe PWM. The status deliberately does not diagnose a mechanical stall versus a disconnected/missing tach sensor; those conditions are not distinguishable from this signal alone.
 
-During normal running, absence of new tach edges past the tach timeout also triggers \`tach_timeout\`. When valid edges resume, the controller uses the first edge as a new baseline and requires another edge for a new speed estimate; it applies the startup boost during recovery and returns to closed-loop control after the recovery hold condition.
+During normal running, absence of new tach edges past the tach timeout also triggers `tach_timeout`. When valid edges resume, the controller uses the first edge as a new baseline and requires another edge for a new speed estimate; it applies the startup boost during recovery and returns to closed-loop control after the recovery hold condition.
 
-A missed controller update interval larger than the watchdog timeout latches \`watchdog\`. The controller commands fail-safe PWM until explicitly reset. The watchdog is checked when the virtual controller is next called; it is a simulated scheduler/heartbeat contract, not an independent asynchronous hardware watchdog.
+A missed controller update interval larger than the watchdog timeout latches `watchdog`. The controller commands fail-safe PWM until explicitly reset. The watchdog is checked when the virtual controller is next called; it is a simulated scheduler/heartbeat contract, not an independent asynchronous hardware watchdog.
 
 ## Virtual-time coordinator
 
-\`FanArrayControlSimulator\` advances to the next scheduled controller deadline. It advances the fan plant first, collects the actual tach events generated during that interval, delivers observations whose observed timestamps are no later than current virtual time, then runs each due controller and applies its PWM command for the following interval.
+`FanArrayControlSimulator` advances to the next scheduled controller deadline. It advances the fan plant first, collects the actual tach events generated during that interval, delivers observations whose observed timestamps are no later than current virtual time, then runs each due controller and applies its PWM command for the following interval.
 
 Event times are not rounded to the control-loop period. Future-dated jitter observations remain queued until their timestamp is reached. Controllers with different update periods can share the same array plant.
 
 The coordinator keeps a deterministic output trace. Advancing once by a large duration or in smaller chunks yields the same scheduled update times and commands for unchanged inputs and seeded tachometer models.
 
+## Airflow coupling
+
+`FanArrayControlSimulator.solve_airflow()` connects the current virtual fan states to the common-plenum quasi-steady airflow model. The caller supplies a reference-speed `FanCurve` and matching reference-RPM `ParameterEvidence` for every fan. The adapter reads each fan's current snapshot and constructs operating-RPM evidence classified as `derived`, sourced from the virtual fan plant, with operating conditions that explicitly state that it is not a physical tach measurement.
+
+The method then invokes `solve_fan_array_airflow()`. Per-fan outputs retain reference/operating RPM evidence, speed ratio, curve source, and individual flow. A stopped or faulted fan is rejected rather than treated as a zero-flow fan, since passive blockage and reverse flow through an inactive fan are not represented. The airflow model remains common-plenum, quasi-steady, and affinity-law-derived; it does not model branch pressure losses, leakage, recirculation, or fan interaction.
+
 ## Safety and fidelity limits
 
-- \`tach_timeout\` means required feedback is absent or stale; it does not prove the rotor is stalled.
-- \`watchdog\` is latched until reset; recovery is explicit.
+- `tach_timeout` means required feedback is absent or stale; it does not prove the rotor is stalled.
+- `watchdog` is latched until reset; recovery is explicit.
 - Fail-safe PWM is a software policy input, not a proof of thermal safety.
 - Startup PWM, time constants, RPM/PWM curves, PID gains, timeout values, and feed-forward settings are not measured unless their evidence records say so.
 - The engine models a first-order speed plant. It does not model motor electrical dynamics, fan commutation, PWM carrier behavior, supply droop, mechanical torque, or thermal consequences.
