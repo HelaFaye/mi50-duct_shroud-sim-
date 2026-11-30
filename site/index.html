@@ -184,6 +184,32 @@
       <span class="field-note">Companion applications are planned; downloads are not available yet.</span>
     </section>
 
+
+    <section class="desktop-serial panel desktop-only advanced-only" aria-labelledby="desktop-serial-title">
+      <div class="panel-head">
+        <div><span class="section-tag">DESKTOP NATIVE I/O</span><h2 id="desktop-serial-title">USB serial monitor</h2></div>
+        <span id="serial-status-chip" class="chip">Not connected</span>
+      </div>
+      <div class="serial-controls">
+        <label>Serial device<select id="serial-port"><option value="">Refresh devices to scan</option></select></label>
+        <label>Baud rate<select id="serial-baud">
+          <option value="115200" selected>115200</option>
+          <option value="230400">230400</option>
+          <option value="460800">460800</option>
+          <option value="921600">921600</option>
+        </select></label>
+        <div class="serial-actions">
+          <button id="serial-refresh" class="btn btn-secondary" type="button">Refresh devices</button>
+          <button id="serial-connect" class="btn btn-primary" type="button">Connect read-only</button>
+          <button id="serial-disconnect" class="btn btn-secondary" type="button" disabled>Disconnect</button>
+          <button id="serial-log" class="btn btn-secondary" type="button" disabled>Start capture</button>
+        </div>
+      </div>
+      <p id="serial-status" class="field-note" role="status">Native serial access is available only in the desktop companion.</p>
+      <pre id="serial-output" class="serial-output" aria-live="polite">No serial data received.</pre>
+      <p class="serial-safety-note">Read-only capture: this monitor does not transmit commands to the fan controller. The final USB protocol and command safety rules are not implemented yet. Opening a USB serial port may toggle DTR and reset some ESP32 boards, depending on the operating system and driver.</p>
+    </section>
+
     <section class="notes-grid advanced-only" aria-label="Project documentation">
       <article class="note-card"><span class="section-tag">PROVENANCE</span><h3>Where the fan data comes from</h3><p>Each embedded curve carries its source file and SHA-256. The P9 Max table comes from ARCTIC's CFD workbook and has no published pointwise uncertainty.</p><a href="../docs/ARCTIC_P9_MAX_CURVE_PROVENANCE.md">P9 Max curve provenance</a></article>
       <article class="note-card"><span class="section-tag">HARDWARE EVIDENCE</span><h3>MI50 envelope status</h3><p>AMD publishes length and slot width. The cooler inlet size is an unverified estimate, so measure your board before printing.</p><a href="../docs/MI50_ENVELOPE.md">MI50 mechanical reference</a></article>
