@@ -150,6 +150,7 @@ test('controller configuration provenance and invalid time fail closed', () => {
   const controller = new FanRpmController(
     'fan-1', SYNTHETIC_FAN_CHARACTERIZATION, createSyntheticControllerConfig(),
   );
+  assert.equal(controller.config.parameterEvidence.targetRpm.value, 700);
   assert.throws(() => controller.step(-0.1), />= 0/);
   controller.step(0.1);
   assert.throws(() => controller.step(0.05), /cannot move backwards/);

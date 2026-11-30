@@ -155,7 +155,10 @@ function validateConfig(config, characterization) {
       throw new TypeError('parameterEvidence for ' + name + ' must match its value, unit, and provenance');
     }
   }
-  return Object.freeze(normalized);
+  return Object.freeze({
+    ...normalized,
+    parameterEvidence: Object.freeze({ ...evidence }),
+  });
 }
 
 export class FanRpmController {
