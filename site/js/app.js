@@ -22,6 +22,9 @@ import {
   advanceThermalNetwork, createThermalNetwork, resetThermalNetwork,
   solveThermalSteadyState,
 } from './thermal.js';
+import {
+  createFanArrayAirflowInput, solveCommonPlenumAirflow,
+} from './fan_array_airflow.js';
 
 const STORAGE_KEY = 'mi50-shroud-editor-v1';
 const $ = (id) => document.getElementById(id);
@@ -671,6 +674,195 @@ function bindFanArrayActions() {
 
 
 
+
+
+// ------------------------------------------------------ common-plenum airflow
+function buildAirflowArrayControls() {
+  const container = $('airflow-array-controls');
+  if (!container) return;
+  container.replaceChildren();
+  for (let index = 0; index < 4; index += 1) {
+    const fanId = 'fan-' + (index + 1);
+    const fieldset = fanArrayElement('fieldset', { className: 'airflow-array-fan' });
+    fieldset.append(fanArrayElement('legend', {}, 'Fan ' + (index + 1)));
+
+    const modelLabel = fanArrayElement('label', {}, 'Manufacturer P–Q curve');
+    const model = fanArrayElement('select', {
+      id: 'airflow-fan-model-' + index,
+      'aria-label': 'Fan ' + (index + 1) + ' manufacturer P-Q curve',
+    });
+    for (const fan of FANS) model.append(new Option(fan.label, fan.id));
+    model.value = FANS[0].id;
+
+    const rpmLabel = fanArrayElement('label', {}, 'Operating speed');
+    const rpm = fanArrayElement('input', {
+      id: 'airflow-fan-rpm-' + index,
+      type: 'number', min: 1, max: 10000, step: 10,
+      value: FANS[0].rpm,
+      'aria-label': 'Fan ' + (index + 1) + ' operating RPM',
+    });
+    rpmLabel.append(rpm);
+
+    model.addEventListener('change', () => {
+      const selected = FANS.find((fan) => fan.id === model.value);
+      if (selected) rpm.value = selected.rpm;
+    });
+    modelLabel.append(model);
+    fieldset.append(modelLabel, rpmLabel);
+
+    const classificationLabel = fanArrayElement('label', {}, 'Operating RPM evidence');
+    const classification = fanArrayElement('select', {
+      id: 'airflow-fan-class-' + index,
+      'aria-label': 'Fan ' + (index + 1) + ' RPM evidence classification',
+    });
+    for (const [value, label] of [
+      ['hypothetical', 'Hypothetical / assumed'],
+      ['measured', 'Measured'],
+      ['derived', 'Derived'],
+      ['manufacturer', 'Manufacturer'],
+    ]) classification.append(new Option(label, value));
+    classificationLabel.append(classification);
+    fieldset.append(classificationLabel);
+
+    const sourceLabel = fanArrayElement('label', {}, 'RPM source');
+    const source = fanArrayElement('input', {
+      id: 'airflow-fan-source-' + index,
+      type: 'text',
+      value: 'User-entered operating RPM assumption',
+      'aria-label': 'Fan ' + (index + 1) + ' RPM evidence source',
+    });
+    sourceLabel.append(source);
+    fieldset.append(sourceLabel);
+
+    const conditionsLabel = fanArrayElement('label', {}, 'RPM operating conditions');
+    const conditions = fanArrayElement('input', {
+      id: 'airflow-fan-conditions-' + index,
+      type: 'text',
+      value: 'Common-plenum scenario; not physical tach feedback',
+      'aria-label': 'Fan ' + (index + 1) + ' RPM operating conditions',
+    });
+    conditionsLabel.append(conditions);
+    fieldset.append(conditionsLabel);
+
+    container.append(fieldset);
+  }
+}
+
+function syncAirflowSystemMode() {
+  const tableMode = $('airflow-system-mode').value === 'table';
+  $('airflow-system-quadratic').hidden = tableMode;
+  $('airflow-system-table').hidden = !tableMode;
+}
+
+function solveAirflowArrayDemo() {
+  const status = $('airflow-array-status');
+  try {
+    const fans = Array.from({ length: 4 }, (_, index) => {
+      const fanId = 'fan-' + (index + 1);
+      const model = FANS.find((item) => item.id === $('airflow-fan-model-' + index).value);
+      if (!model) throw new Error('Fan ' + (index + 1) + ' has no selected manufacturer curve');
+      const operatingRpm = Number($('airflow-fan-rpm-' + index).value);
+      if (!Number.isFinite(operatingRpm) || operatingRpm <= 0) {
+        throw new Error(fanId + ' operating RPM must be greater than zero');
+      }
+      const classification = $('airflow-fan-class-' + index).value;
+      const source = $('airflow-fan-source-' + index).value.trim();
+      const conditions = $('airflow-fan-conditions-' + index).value.trim();
+      if (!source || !conditions) {
+        throw new Error(fanId + ' operating RPM requires a source and operating conditions');
+      }
+      const referenceClassification = model.id.includes('digitized') ? 'derived' : 'manufacturer';
+      return createFanArrayAirflowInput({
+        fanId,
+        modelId: model.id,
+        curvePoints: model.points,
+        curveSource: model.source,
+        curveSha256: model.sha256,
+        referenceSpeedRpm: model.rpm,
+        referenceSpeedEvidence: {
+          value: model.rpm,
+          unit: 'rpm',
+          classification: referenceClassification,
+          source: model.source,
+          operating_conditions: model.label + '; reference P-Q curve stated at ' + model.rpm + ' RPM',
+        },
+        operatingSpeedRpm: operatingRpm,
+        operatingSpeedEvidence: {
+          value: operatingRpm,
+          unit: 'rpm',
+          classification,
+          source,
+          operating_conditions: conditions,
+        },
+      });
+    });
+
+    let options;
+    if ($('airflow-system-mode').value === 'table') {
+      options = {
+        systemCurve: {
+          points: parseTable($('airflow-system-table-text').value),
+          source: 'User-entered tabulated system curve',
+        },
+      };
+    } else {
+      options = {
+        systemPressureMmH2O: Number($('airflow-ref-pressure').value),
+        systemReferenceFlowCfm: Number($('airflow-ref-flow').value),
+        systemSource: 'User-supplied quadratic system reference point (default is hypothetical)',
+      };
+    }
+
+    const result = solveCommonPlenumAirflow(fans, options);
+    renderMetrics($('airflow-array-metrics'), [
+      ['Total array flow', fmt(result.total_flow_cfm, 3) + ' CFM'],
+      ['Common static pressure', fmt(result.common_static_pressure_mmh2o, 4) + ' mmH₂O'],
+      ['System pressure drop', fmt(result.system_pressure_drop_mmh2o, 4) + ' mmH₂O'],
+      ['Pressure residual', fmt(result.pressure_residual_mmh2o, 9) + ' mmH₂O'],
+      ['System model', result.system_model],
+    ]);
+    const rows = $('airflow-array-rows');
+    rows.replaceChildren(...result.fans.map((fan) => {
+      const row = document.createElement('tr');
+      const values = [
+        fan.fan_id,
+        fan.model_id,
+        fmt(fan.operating_speed_rpm.value, 0) + ' RPM',
+        fmt(fan.speed_ratio, 4) + '×',
+        fmt(fan.flow_cfm, 3) + ' CFM',
+      ];
+      row.append(...values.map((value) => fanArrayElement('td', {}, value)));
+      return row;
+    }));
+    $('airflow-array-evidence').textContent = result.fans.map((fan) => [
+      fan.fan_id + ' · ' + fan.model_id,
+      'P-Q source: ' + fan.fan_curve_source,
+      'P-Q SHA-256: ' + (fan.fan_curve_sha256 ?? 'not supplied'),
+      'Reference RPM: ' + fan.reference_speed_rpm.value + ' (' + fan.reference_speed_rpm.classification + ')',
+      'Operating RPM: ' + fan.operating_speed_rpm.value + ' (' + fan.operating_speed_rpm.classification + ')',
+      'RPM source: ' + fan.operating_speed_rpm.source,
+      'Conditions: ' + fan.operating_speed_rpm.operating_conditions,
+    ].join('\n')).join('\n\n');
+    status.className = 'sim-status warning';
+    status.textContent = 'Solved with ' + result.fans.length
+      + ' independent fan curves at one common static pressure. '
+      + 'Affinity-law speed scaling is a reduced-order assumption; this is not a measured MI50 operating point.';
+  } catch (error) {
+    status.className = 'sim-status error';
+    status.textContent = 'Common-plenum airflow solve failed: ' + error.message;
+    renderMetrics($('airflow-array-metrics'), []);
+    $('airflow-array-rows').replaceChildren();
+    $('airflow-array-evidence').textContent = 'No airflow result available.';
+  }
+}
+
+function bindAirflowArrayActions() {
+  buildAirflowArrayControls();
+  $('airflow-system-mode')?.addEventListener('change', syncAirflowSystemMode);
+  $('airflow-array-solve')?.addEventListener('click', solveAirflowArrayDemo);
+  syncAirflowSystemMode();
+}
+
 // ------------------------------------------------------ thermal network
 function renderThermalOutput(output = null) {
   const metrics = $('thermal-metrics');
@@ -886,6 +1078,7 @@ async function init() {
   syncControls();
   bindActions();
   bindFanArrayActions();
+  bindAirflowArrayActions();
   bindThermalActions();
   await initDesktopBridge();
   try {

@@ -13,6 +13,16 @@ This layer connects each fan's current operating RPM to its own P-Q curve. It do
 
 The model is quasi-steady. Advance the independent fan plants to a virtual time, attach explicit RPM evidence to each snapshot, then solve one airflow operating point. It does not model air-column inertia or pressure transients between snapshots.
 
+## Browser workbench
+
+The same common-plenum equations are ported to `site/js/fan_array_airflow.js` and exposed in an Advanced-only workbench. Four branches can select separate catalog P-Q curves. Each branch displays an explicit operating RPM, evidence classification, source, and operating conditions. The curve reference RPM and source SHA-256 are inherited from the selected catalog entry; any different operating RPM is scaled with the declared affinity-law model.
+
+The browser airflow solver is intentionally independent of the synthetic transient fan plant and virtual controller. The RPM values are supplied directly by the user with evidence records; they are not read from the demo fan's tach trace. This prevents a generic 1200 RPM synthetic fan response from being silently paired with an unrelated manufacturer fan curve.
+
+The system input can be the quadratic one-point screening approximation or a user-entered tabulated system curve. The result table reports every fan's individual flow at the common pressure, its speed ratio, and the source/RPM evidence used. The pressure residual is shown explicitly. The default quadratic point remains hypothetical.
+
+The shared input/output vector in `tests/fixtures/fan_array_airflow_v1_parity.json` is consumed by a Python test and Node test. It checks an unequal-speed, mixed-P-Q two-fan array against the Python reference result. Separate browser tests cover equal four-fan sharing, tabulated system data, evidence checks and no-extrapolation failures.
+
 ## Explicit speed-scaling model
 
 A supplied P-Q curve is valid at its stated reference speed. When the current operating speed differs, the first implementation applies the fan affinity laws under a similarity assumption:

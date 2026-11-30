@@ -1,0 +1,42 @@
+{
+  "schema_version": "fan-array-airflow-parity-v1",
+  "description": "Synthetic two-fan common-plenum vector consumed by Python and browser tests. It is not measured MI50 system data.",
+  "fans": [
+    {
+      "fan_id": "fan-a",
+      "model_id": "synthetic-linear-a",
+      "curve_points": [[0.0, 10.0], [50.0, 5.0], [100.0, 0.0]],
+      "curve_source": "synthetic parity curve A",
+      "reference_speed_rpm": 1000.0,
+      "reference_speed_evidence": {"value": 1000.0, "unit": "rpm", "classification": "synthetic", "source": "airflow parity fixture", "operating_conditions": "deterministic software parity test; not physical fan data"},
+      "operating_speed_rpm": 1000.0,
+      "operating_speed_evidence": {"value": 1000.0, "unit": "rpm", "classification": "hypothetical", "source": "airflow parity fixture", "operating_conditions": "explicit virtual operating-speed input; not physical tach feedback"}
+    },
+    {
+      "fan_id": "fan-b",
+      "model_id": "synthetic-linear-b",
+      "curve_points": [[0.0, 8.0], [40.0, 4.0], [80.0, 0.0]],
+      "curve_source": "synthetic parity curve B",
+      "reference_speed_rpm": 1200.0,
+      "reference_speed_evidence": {"value": 1200.0, "unit": "rpm", "classification": "synthetic", "source": "airflow parity fixture", "operating_conditions": "deterministic software parity test; not physical fan data"},
+      "operating_speed_rpm": 1500.0,
+      "operating_speed_evidence": {"value": 1500.0, "unit": "rpm", "classification": "hypothetical", "source": "airflow parity fixture", "operating_conditions": "explicit virtual operating-speed input; not physical tach feedback"}
+    }
+  ],
+  "system": {
+    "type": "quadratic",
+    "pressure_mmh2o": 2.5,
+    "reference_flow_cfm": 100.0,
+    "source": "synthetic quadratic parity system"
+  },
+  "expected": {
+    "total_flow_cfm": 127.19567321696907,
+    "common_static_pressure_mmh2o": 4.044684821279496,
+    "system_pressure_drop_mmh2o": 4.044684821279496,
+    "pressure_residual_mmh2o": 0.0,
+    "fans": [
+      {"fan_id": "fan-a", "speed_ratio": 1.0, "flow_cfm": 59.55315178720504},
+      {"fan_id": "fan-b", "speed_ratio": 1.25, "flow_cfm": 67.64252142976403}
+    ]
+  }
+}

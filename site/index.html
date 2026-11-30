@@ -210,9 +210,67 @@
       </div>
     </section>
 
+    <section class="airflow-array-card panel advanced-only" aria-labelledby="airflow-array-title">
+      <div class="panel-head">
+        <div><span class="section-tag">05 / COMMON-PLENUM AIRFLOW</span><h2 id="airflow-array-title">Multi-fan operating point</h2></div>
+        <span class="chip">Reduced-order airflow model</span>
+      </div>
+      <div class="airflow-array-warning" role="note">
+        <strong>Independent fan curves; one common static pressure.</strong>
+        <span>Each fan retains its own manufacturer P–Q curve. Operating RPM is entered explicitly with provenance; the affinity-law transformation is an assumption when RPM differs from the curve reference. This model excludes branch losses, leakage, inactive-fan blockage, reverse flow, and fan interaction. It is not CFD or a measured MI50 system curve.</span>
+      </div>
+      <div class="airflow-array-layout">
+        <div class="airflow-array-input">
+          <h3>Four fan branches</h3>
+          <div id="airflow-array-controls" class="airflow-array-controls"></div>
+          <fieldset class="airflow-system-controls">
+            <legend>Shared system resistance</legend>
+            <label>System model
+              <select id="airflow-system-mode">
+                <option value="quadratic" selected>Quadratic reference point</option>
+                <option value="table">Tabulated system measurements</option>
+              </select>
+            </label>
+            <div id="airflow-system-quadratic" class="airflow-system-fields">
+              <label>Reference pressure
+                <span class="input-unit"><input id="airflow-ref-pressure" type="number" min="0.01" step="0.1" value="2"><span>mmH₂O</span></span>
+              </label>
+              <label>at total flow
+                <span class="input-unit"><input id="airflow-ref-flow" type="number" min="0.1" step="1" value="50"><span>CFM</span></span>
+              </label>
+              <p class="field-note tag-hypothetical">Default is hypothetical, not measured MI50 resistance.</p>
+            </div>
+            <div id="airflow-system-table" class="airflow-system-fields" hidden>
+              <label>flow_cfm, static_pressure_mmh2o per line
+                <textarea id="airflow-system-table-text" rows="6" spellcheck="false" placeholder="0, 0&#10;20, 0.4&#10;40, 1.5&#10;60, 3.2"></textarea>
+              </label>
+              <p class="field-note">Must start at (0, 0), increase in flow, and cover the solution. No extrapolation.</p>
+            </div>
+          </fieldset>
+          <button id="airflow-array-solve" class="btn btn-primary" type="button">Solve common-plenum operating point</button>
+        </div>
+        <div class="airflow-array-output" id="airflow-array-results" aria-live="polite">
+          <div id="airflow-array-status" class="sim-status warning" role="status">Configure the four fan curves and operating RPM evidence, then solve.</div>
+          <dl id="airflow-array-metrics" class="metrics metrics-large"></dl>
+          <div class="airflow-array-table-wrap">
+            <table class="airflow-array-table">
+              <caption>Individual fan contributions at the shared pressure</caption>
+              <thead><tr>
+                <th scope="col">Fan</th><th scope="col">Model</th><th scope="col">Operating RPM</th>
+                <th scope="col">Speed ratio</th><th scope="col">Flow</th>
+              </tr></thead>
+              <tbody id="airflow-array-rows"></tbody>
+            </table>
+          </div>
+          <pre id="airflow-array-evidence" class="airflow-array-evidence">Curve sources and RPM evidence will appear after a solve.</pre>
+          <p class="noise-method">The intersection enforces one common static pressure and sums individual fan flows. Manufacturer P–Q data are retained at their stated reference RPM; any speed scaling uses Q ∝ RPM and Δp ∝ RPM² as an explicit similarity assumption.</p>
+        </div>
+      </div>
+    </section>
+
     <section class="thermal-card panel advanced-only" aria-labelledby="thermal-title">
       <div class="panel-head">
-        <div><span class="section-tag">05 / THERMAL NETWORK</span><h2 id="thermal-title">Lumped component temperatures</h2></div>
+        <div><span class="section-tag">06 / THERMAL NETWORK</span><h2 id="thermal-title">Lumped component temperatures</h2></div>
         <span class="chip">Reduced-order RC model</span>
       </div>
       <div class="thermal-warning" role="note">

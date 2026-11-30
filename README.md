@@ -16,7 +16,7 @@ The main implemented capabilities are:
 - A parametric shroud editor and in-browser operating-point/acoustic simulation under `site/`, with watertight STL and OpenSCAD export (see [`docs/SHROUD_EDITOR.md`](docs/SHROUD_EDITOR.md)).
 - A hardware-independent fan-array dynamics engine under `analysis/fan_array/`, with independent PWM/RPM/rotor states and event-driven tachometer traces (see [`docs/FAN_ARRAY_MODEL_CONTRACTS.md`](docs/FAN_ARRAY_MODEL_CONTRACTS.md)).
 - An Advanced-only browser fan-array workbench under `site/js/fan_array.js` and `site/js/fan_controller.js`, with manual open-loop PWM and opt-in four-fan closed-loop RPM control, tach-edge feedback, startup staggering, anti-windup, timeout/recovery, and watchdog behavior. Fan/controller settings are explicitly synthetic; the Python reference remains authoritative (see [`docs/FAN_ARRAY_BROWSER.md`](docs/FAN_ARRAY_BROWSER.md)).
-- A first per-fan airflow coupling layer with explicit affinity-law speed scaling and a common-plenum operating-point solver (see [`docs/FAN_ARRAY_AIRFLOW_COUPLING.md`](docs/FAN_ARRAY_AIRFLOW_COUPLING.md)).
+- A first per-fan airflow coupling layer with explicit affinity-law speed scaling and a common-plenum operating-point solver in Python and the Advanced browser workbench. Four independent manufacturer P–Q curves, per-fan RPM evidence, individual flow contributions and no-extrapolation checks are retained (see [`docs/FAN_ARRAY_AIRFLOW_COUPLING.md`](docs/FAN_ARRAY_AIRFLOW_COUPLING.md)).
 - A generic evidence-tagged thermal RC network solver with implicit-Euler transient and linear steady-state modes, signed heat-flow reporting and energy-balance residuals. Its same-input Python/JavaScript browser port is exposed only in Advanced mode; no default MI50 thermal parameters or heat split are included (see [`docs/THERMAL_NETWORK_MODEL.md`](docs/THERMAL_NETWORK_MODEL.md)).
 - A first frequency-domain acoustic model under `analysis/acoustics/`, with coherent tonal phasors, receiver transfer functions, and uncorrelated broadband PSD propagation (see [`docs/FREQUENCY_DOMAIN_ACOUSTICS.md`](docs/FREQUENCY_DOMAIN_ACOUSTICS.md)).
 - Automated unit tests under `tests/` and GitHub Actions under `.github/workflows/`.
@@ -60,7 +60,7 @@ The project uses Python's standard library for its analysis and tests; no third-
 python3 -m unittest discover -s tests -v
 ```
 
-The combined Python suite currently contains 280 tests covering the deterministic solver, measured-curve solver, sensitivity and uncertainty engines, electrical model, fan datasets, and photogrammetry scale fitting. The browser modules have their own Node test suite (`node --test site/tests/*.test.mjs`). GitHub Actions runs both on Python 3.10, 3.12, and 3.14 for pushes and pull requests.
+The combined Python suite currently contains 281 tests covering the deterministic solver, measured-curve solver, sensitivity and uncertainty engines, electrical model, fan datasets, and photogrammetry scale fitting. The browser modules have their own Node test suite (`node --test site/tests/*.test.mjs`). GitHub Actions runs both on Python 3.10, 3.12, and 3.14 for pushes and pull requests.
 
 ## Fan/system operating-point solver
 

@@ -1,4 +1,6 @@
+import json
 import unittest
+from pathlib import Path
 
 from analysis.fan_array import (
     EvidenceClass,
@@ -244,6 +246,61 @@ class FanArrayAirflowSolverTests(unittest.TestCase):
         self.assertEqual(result.fans[0].fan_curve_source, "source-table.csv")
         self.assertEqual(result.fans[0].operating_speed_rpm.classification, EvidenceClass.SYNTHETIC)
         self.assertEqual(result.speed_scaling_model, "fan_affinity_laws_v1")
+
+
+class SharedBrowserAirflowParityTests(unittest.TestCase):
+    def test_browser_common_plenum_matches_python_reference_vector(self):
+        fixture_path = Path(__file__).resolve().parent / "fixtures" / "fan_array_airflow_v1_parity.json"
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+
+        def evidence(record):
+            return ParameterEvidence(
+                value=record["value"],
+                unit=record["unit"],
+                classification=record["classification"],
+                source=record["source"],
+                operating_conditions=record["operating_conditions"],
+                standard_uncertainty=record.get("standard_uncertainty"),
+            )
+
+        fans = tuple(
+            FanArrayAirflowInput(
+                fan_id=item["fan_id"],
+                model_id=item["model_id"],
+                fan_curve=FanCurve(
+                    points=tuple(tuple(point) for point in item["curve_points"]),
+                    source=item["curve_source"],
+                ),
+                reference_speed_rpm=evidence(item["reference_speed_evidence"]),
+                operating_speed_rpm=evidence(item["operating_speed_evidence"]),
+            )
+            for item in fixture["fans"]
+        )
+        system = fixture["system"]
+        result = solve_fan_array_airflow(
+            fans,
+            system_pressure_mmh2o=system["pressure_mmh2o"],
+            system_reference_flow_cfm=system["reference_flow_cfm"],
+        )
+        expected = fixture["expected"]
+        self.assertAlmostEqual(result.total_flow_cfm, expected["total_flow_cfm"], places=8)
+        self.assertAlmostEqual(
+            result.common_static_pressure_mmh2o,
+            expected["common_static_pressure_mmh2o"],
+            places=9,
+        )
+        self.assertAlmostEqual(
+            result.system_pressure_drop_mmh2o,
+            expected["system_pressure_drop_mmh2o"],
+            places=9,
+        )
+        self.assertAlmostEqual(result.pressure_residual_mmh2o, 0.0, places=9)
+        self.assertEqual(result.model_fidelity, "reduced_order_common_plenum_affinity_law")
+        self.assertEqual(len(result.fans), len(expected["fans"]))
+        for actual, wanted in zip(result.fans, expected["fans"]):
+            self.assertEqual(actual.fan_id, wanted["fan_id"])
+            self.assertAlmostEqual(actual.speed_ratio, wanted["speed_ratio"], places=12)
+            self.assertAlmostEqual(actual.flow_cfm, wanted["flow_cfm"], places=8)
 
 
 if __name__ == "__main__":
