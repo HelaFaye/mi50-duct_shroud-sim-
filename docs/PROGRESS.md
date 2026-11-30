@@ -118,3 +118,5 @@ Do not create sidecars with invented uncertainty values or use the engine to cla
 ## Update protocol
 
 Append a dated row for each material change. For completed work, record the resulting commit, local test result, CI run URL/result, and remaining physical-validation limits. Do not mark M2 complete solely because synthetic tests pass.
+
+| 2026-11-30 | Scaffolded Tauri 2 Linux desktop companion with read-only USB serial discovery/capture and JSONL logging | Added Rust native commands/events, desktop-only advanced UI panel, capture schema, serial frontend adapter, starter icon, and Linux CI. [CI run 46479700155](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46479700155) passed Python 3.10/3.12/3.14, browser tests, Rust formatting, native Rust unit tests, and Tauri desktop `cargo check`. No physical ESP32 serial test, fan-control protocol, packaged installer, or mobile build yet. |
