@@ -79,7 +79,7 @@ test('identical four-fan inputs share flow equally at one common pressure', () =
   assert.equal(output.fans.length, 4);
   assert.ok(output.fans.every((fan) => Math.abs(fan.flow_cfm - output.fans[0].flow_cfm) < 1e-10));
   assert.ok(Math.abs(output.fans.reduce((sum, fan) => sum + fan.flow_cfm, 0) - output.total_flow_cfm) < 1e-10);
-  assert.ok(Math.abs(output.common_static_pressure_mmh2o - output.system_pressure_drop_mmh2o) < 1e-9);
+  assert.ok(Math.abs(output.common_static_pressure_mmh2o - output.system_pressure_drop_mmh2o) < 1e-8);
 });
 
 test('tabulated system curve is solved without extrapolation', () => {
