@@ -225,6 +225,12 @@ def load_measured_fan_curves(
             )
         if len(points) < 2:
             raise ValueError(f"PWM {pwm}%: at least two measured points are required")
+        if requested is not None and pwm not in requested:
+            # Integrity checks above apply to every row; interpolation
+            # requirements apply only to the settings actually analysed, so
+            # an unusable table (e.g. a stalled 10% PWM run) does not block
+            # analysis of the others.
+            continue
         for index, (left, right) in enumerate(zip(points, points[1:]), start=1):
             if right.flow_cfm <= left.flow_cfm:
                 raise ValueError(

@@ -104,3 +104,14 @@ transformations: one exact duplicate row dropped (P8 Max), and the terminal
 0.02 mmH₂O set to 0 (P12 Max). The P12 Max workbook disagrees with ARCTIC's
 own P12 Max chart. See
 [`../../docs/ARCTIC_CFD_WORKBOOK_PROVENANCE.md`](../../docs/ARCTIC_CFD_WORKBOOK_PROVENANCE.md).
+
+## Noctua NF-A12x25 family (Cybenetics lab reports)
+
+- `noctua_nf_a12x25_cybenetics_25FN4A_raw.csv` (NF-A12x25)
+- `noctua_nf_a12x25_hs_cybenetics_25FN125A_raw.csv` (NF-A12x25 High Speed Edition)
+- `noctua_nf_a12x25_g2_cybenetics_25FN195A_raw.csv` (NF-A12x25 G2)
+
+Each file holds 10 PWM settings × 8 independent ISO/IEC 17025 measurements,
+verbatim, with point-level RPM, current and power. They are raw-only and for
+use with the measured-curve solver. See section 5 of
+[`../../docs/NOCTUA_FAN_DATA_PROVENANCE.md`](../../docs/NOCTUA_FAN_DATA_PROVENANCE.md).

@@ -191,3 +191,63 @@ would make them interchangeable.
 1. Noctua, [NF-A14 PWM specification PDF](https://cdn.noctua.at/media/2aa6498c/Noctua%20NF-A14%20PWM%20Specification.pdf?download=true), performance curve, section 3.2.
 2. Cybenetics, [NF-A14x25 G2 PWM test report 25FN140A](https://www.cybenetics.com/evaluations/fans/140/pdf/), sections E and G, report issued 2024-10-15.
 3. Noctua, [NF-A14x25 G2 PWM specifications](https://www.noctua.at/en/products/nf-a14x25-g2-pwm/specifications).
+
+## 5. NF-A12x25 family — Cybenetics 25FN4A, 25FN125A, 25FN195A
+
+These three 120 mm reports were imported on 2026-11-30 with
+`scripts/extract_cybenetics_fan_reports.py`. The script pins each PDF's SHA-256
+and parses Section E with `pdftotext -layout`. It cross-checks every speed
+setting against the report's own Section E summary (max airflow, max pressure,
+RPM range and max power), and stops if any of them disagree. All 30 tables
+(240 rows) passed. The PDFs are not redistributed.
+
+| Model | Report | Issued | Raw CSV | 100% PWM max flow / pressure |
+|---|---|---|---|---|
+| NF-A12x25 | [25FN4A](https://www.cybenetics.com/evaluations/fans/4/pdf/) | 2023-04-27 | `noctua_nf_a12x25_cybenetics_25FN4A_raw.csv` | 56.11 CFM / 2.26 mmAq |
+| NF-A12x25 High Speed Edition | [25FN125A](https://www.cybenetics.com/evaluations/fans/125/pdf/) | 2024-08-02 | `noctua_nf_a12x25_hs_cybenetics_25FN125A_raw.csv` | 64.64 CFM / 2.91 mmAq |
+| NF-A12x25 G2 | [25FN195A](https://www.cybenetics.com/evaluations/fans/195/pdf/) | 2025-07-29 | `noctua_nf_a12x25_g2_cybenetics_25FN195A_raw.csv` | 60.24 CFM / 2.75 mmAq |
+
+Each file holds 10 PWM settings (10–100%) × 8 points in the same long-form
+schema as the G2 140 mm import (section 2), verbatim and in report order.
+
+### Raw anomalies are retained
+
+- **NF-A12x25 at 10% PWM is effectively stalled** (234–235 RPM).
+  - Several rows repeat 0.15 CFM, and the pressures are −0.04 to −0.02 mmAq.
+  - The table is not strictly increasing in flow, so it cannot be
+    interpolated. It is kept, and the measured-curve loader now rejects it only
+    when 10% is actually requested.
+- **Terminal pressures of −0.02 to +0.02 mmAq and small local pressure rises
+  appear in many tables.** Most are within the stated ±0.6727 Pa (±0.069 mmAq)
+  pressure uncertainty. The largest rise is NF-A12x25 G2 at 80% PWM,
+  1.14 → 1.22 mmAq (+0.08 mmAq), slightly above it. Nothing is smoothed,
+  clipped or projected.
+- **NF-A12x25 G2 at 10% PWM reports a higher max airflow (11.28 CFM) than at
+  20% (11.08 CFM).** This is as printed and not reconciled.
+
+### Uncertainty and solver use
+
+All three reports give the same expanded uncertainty statement as report
+25FN140A (k = 2):
+
+- **Airflow:** `U(Q) = 2·√[(1.8200)² + (0.0123176·Q)²]` CFM, stated for
+  2.4–250 CFM.
+- **Static pressure:** ±0.6727 Pa over 0–20 mmAq.
+
+The caveats in section 2 apply unchanged, including that no M2 uncertainty
+sidecar is created from them.
+
+These raw files are for `analysis/measured_fan_operating_point.py`, which
+reports every intersection and does not repair the data. They are not
+`FanCurve`-compatible, and are therefore not yet in the browser editor, whose
+solver needs monotonic curves with a 0 mmH₂O endpoint. With the README's
+hypothetical 2 mmH₂O @ 50 CFM quadratic system, each fan at 100% PWM gives a
+unique intersection:
+
+| Fan | Flow | Pressure |
+|---|---|---|
+| NF-A12x25 | 37.54 CFM | 1.128 mmH₂O |
+| NF-A12x25 HS | 43.01 CFM | 1.480 mmH₂O |
+| NF-A12x25 G2 | 40.06 CFM | 1.284 mmH₂O |
+
+These are screening numbers only, not MI50 performance.
