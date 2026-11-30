@@ -52,7 +52,7 @@ test('virtual fan-array demonstration is advanced-only and visibly synthetic', (
   assert.match(html, /scope="col">Fault/);
   assert.match(html, /scope="col">Tach/);
   assert.match(html, /Synthetic demonstration model/);
-  assert.match(html, /not a physical characterization/i);
+  assert.match(html, /not a physical fan characterization/i);
   assert.match(css, /\.fan-array-layout/);
 });
 
