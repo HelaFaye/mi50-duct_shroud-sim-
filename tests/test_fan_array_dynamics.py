@@ -1,5 +1,7 @@
+import json
 import math
 import unittest
+from pathlib import Path
 
 from analysis.fan_array import (
     EvidenceClass,
@@ -104,6 +106,21 @@ class FanCharacterizationTests(unittest.TestCase):
 
 
 class FanDynamicsTests(unittest.TestCase):
+    def test_shared_python_browser_parity_vector(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        vector = json.loads(
+            (repo_root / "tests/fixtures/fan_array_v1_parity.json").read_text(encoding="utf-8")
+        )
+        fan = self.make_fan(angle=vector["input"]["initial_rotor_angle_rad"])
+        fan.command_pwm(vector["input"]["pwm_percent"])
+        events = fan.advance(vector["input"]["advance_duration_s"])
+        snapshot = fan.snapshot()
+        expected = vector["expected"]
+        self.assertAlmostEqual(snapshot.rpm, expected["rpm"], places=7)
+        self.assertAlmostEqual(snapshot.rotor_angle_rad, expected["rotor_angle_rad"], places=9)
+        self.assertEqual(len(events), expected["tach_edge_count"])
+        self.assertEqual(events[-1].edge_index, expected["last_tach_edge_index"])
+
     def make_fan(self, fan_id="fan-1", *, angle=0.0, tach=None, model=None):
         return FanInstance(
             fan_id,

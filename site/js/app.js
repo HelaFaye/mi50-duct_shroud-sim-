@@ -11,6 +11,10 @@ import {
 } from './solver.js';
 import { drawPQChart } from './chart.js';
 import { initDesktopBridge } from './desktop_bridge.js';
+import {
+  advanceFanArray, createFanArray, setFanFault, setFanPwm,
+  setFanTachometerAvailable, snapshotFanArray,
+} from './fan_array.js';
 
 const STORAGE_KEY = 'mi50-shroud-editor-v1';
 const $ = (id) => document.getElementById(id);
@@ -23,6 +27,10 @@ const DEFAULT_SIM = {
 
 const state = { params: defaultParameters(), sim: { ...DEFAULT_SIM }, mesh: null, validation: null, simResult: null };
 let viewer = null;
+let fanArray = createFanArray();
+let fanArrayHistory = [];
+let fanArrayRecentEvents = [];
+const FAN_ARRAY_HISTORY_LIMIT = 80;
 
 // ------------------------------------------------------------ persistence
 
@@ -408,6 +416,202 @@ function bindSimControls() {
   $('sim-controls').addEventListener('submit', (e) => e.preventDefault());
 }
 
+// ------------------------------------------------------ dynamic fan array
+
+function fanArrayElement(tag, attributes = {}, text = null) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attributes)) {
+    if (key === 'className') node.className = value;
+    else if (key === 'checked') node.checked = Boolean(value);
+    else node.setAttribute(key, String(value));
+  }
+  if (text !== null) node.textContent = text;
+  return node;
+}
+
+function buildFanArrayControls() {
+  const container = $('fan-array-controls');
+  if (!container) return;
+  container.replaceChildren();
+  for (let index = 0; index < fanArray.fans.length; index += 1) {
+    const fanId = `fan-${index + 1}`;
+    const fieldset = fanArrayElement('fieldset', { className: 'fan-array-control' });
+    fieldset.append(fanArrayElement('legend', {}, `Fan ${index + 1}`));
+
+    const pwmLabel = fanArrayElement('label', {}, 'PWM command');
+    const pwmRow = fanArrayElement('div', { className: 'fan-array-pwm-row' });
+    const pwm = fanArrayElement('input', {
+      id: `fan-array-pwm-${index}`, type: 'range', min: 0, max: 100, step: 1, value: 0,
+      'aria-label': `Fan ${index + 1} PWM command`,
+    });
+    const pwmValue = fanArrayElement('output', {
+      className: 'fan-array-pwm-value', id: `fan-array-pwm-value-${index}`,
+      for: `fan-array-pwm-${index}`,
+    }, '0%');
+    pwm.addEventListener('input', () => {
+      setFanPwm(fanArray, fanId, Number(pwm.value));
+      pwmValue.textContent = `${pwm.value}%`;
+      updateFanArrayPanel([]);
+    });
+    pwmRow.append(pwm, pwmValue);
+    pwmLabel.append(pwmRow);
+    fieldset.append(pwmLabel);
+
+    const faultLabel = fanArrayElement('label', {}, 'Fault injection');
+    const fault = fanArrayElement('select', {
+      id: `fan-array-fault-${index}`,
+      'aria-label': `Fan ${index + 1} fault state`,
+    });
+    for (const [value, label] of [
+      ['none', 'No fault'],
+      ['stalled', 'Stalled rotor'],
+      ['disconnected', 'Disconnected / coast-down'],
+    ]) fault.append(new Option(label, value));
+    fault.addEventListener('change', () => {
+      setFanFault(fanArray, fanId, fault.value);
+      updateFanArrayPanel([]);
+    });
+    faultLabel.append(fault);
+    fieldset.append(faultLabel);
+
+    const tachLabel = fanArrayElement('label', { className: 'fan-array-sensor' });
+    const tach = fanArrayElement('input', {
+      id: `fan-array-tach-${index}`, type: 'checkbox', checked: true,
+      'aria-label': `Fan ${index + 1} tachometer available`,
+    });
+    tach.addEventListener('change', () => {
+      setFanTachometerAvailable(fanArray, fanId, tach.checked);
+      updateFanArrayPanel([]);
+    });
+    tachLabel.append(tach, document.createTextNode('Tachometer signal available'));
+    fieldset.append(tachLabel);
+    container.append(fieldset);
+  }
+}
+
+function resetFanArrayDemo() {
+  fanArray = createFanArray({ fanCount: 4 });
+  fanArrayHistory = [{ timeS: 0, fans: snapshotFanArray(fanArray) }];
+  fanArrayRecentEvents = [];
+  buildFanArrayControls();
+  updateFanArrayPanel([]);
+}
+
+function advanceFanArrayDemo() {
+  const step = Number($('fan-array-step')?.value ?? 0.5);
+  try {
+    fanArrayRecentEvents = advanceFanArray(fanArray, step);
+    fanArrayHistory.push({ timeS: fanArray.timeS, fans: snapshotFanArray(fanArray) });
+    if (fanArrayHistory.length > FAN_ARRAY_HISTORY_LIMIT) {
+      fanArrayHistory.splice(0, fanArrayHistory.length - FAN_ARRAY_HISTORY_LIMIT);
+    }
+    updateFanArrayPanel(fanArrayRecentEvents);
+  } catch (error) {
+    const status = $('fan-array-status');
+    status.className = 'sim-status error';
+    status.textContent = error.message;
+  }
+}
+
+function drawFanArrayChart() {
+  const svg = $('fan-array-chart');
+  if (!svg) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  const node = (tag, attributes = {}, text = null) => {
+    const element = document.createElementNS(ns, tag);
+    for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, String(value));
+    if (text !== null) element.textContent = text;
+    return element;
+  };
+  const width = 640;
+  const height = 300;
+  const margin = { left: 58, right: 16, top: 16, bottom: 38 };
+  const plotWidth = width - margin.left - margin.right;
+  const plotHeight = height - margin.top - margin.bottom;
+  const points = fanArrayHistory;
+  const firstTime = points[0]?.timeS ?? 0;
+  const lastTime = points.at(-1)?.timeS ?? 1;
+  const timeSpan = Math.max(lastTime - firstTime, 1);
+  const maxRpm = Math.max(1200, ...points.flatMap((point) => point.fans.map((fan) => fan.rpm)));
+  const yMax = Math.ceil(maxRpm / 200) * 200;
+  const x = (time) => margin.left + ((time - firstTime) / timeSpan) * plotWidth;
+  const y = (rpm) => margin.top + plotHeight - (rpm / yMax) * plotHeight;
+
+  svg.replaceChildren(node('title', {}, 'Simulated fan RPM versus virtual time'));
+  const grid = node('g', { class: 'chart-grid' });
+  const axis = node('g', { class: 'chart-axis' });
+  for (let tick = 0; tick <= 4; tick += 1) {
+    const value = yMax * tick / 4;
+    const yy = y(value);
+    grid.append(node('line', { x1: margin.left, x2: width - margin.right, y1: yy, y2: yy }));
+    axis.append(node('text', { x: margin.left - 8, y: yy + 4, 'text-anchor': 'end' }, Math.round(value)));
+  }
+  axis.append(
+    node('line', { x1: margin.left, x2: width - margin.right, y1: height - margin.bottom, y2: height - margin.bottom }),
+    node('line', { x1: margin.left, x2: margin.left, y1: margin.top, y2: height - margin.bottom }),
+    node('text', { x: (width + margin.left) / 2, y: height - 8, 'text-anchor': 'middle' }, 'Virtual time (s)'),
+    node('text', {
+      x: 14, y: (height - margin.bottom + margin.top) / 2,
+      'text-anchor': 'middle',
+      transform: `rotate(-90 14 ${(height - margin.bottom + margin.top) / 2})`,
+    }, 'Fan speed (RPM)'),
+  );
+  svg.append(grid, axis);
+
+  for (let fanIndex = 0; fanIndex < 4; fanIndex += 1) {
+    const path = points.map((point, index) => {
+      const rpm = point.fans[fanIndex]?.rpm ?? 0;
+      return `${index === 0 ? 'M' : 'L'}${x(point.timeS).toFixed(2)},${y(rpm).toFixed(2)}`;
+    }).join(' ');
+    svg.append(node('path', { d: path, class: `rpm-series series-${fanIndex}` }));
+  }
+}
+
+function updateFanArrayPanel(events = []) {
+  const snapshots = snapshotFanArray(fanArray);
+  const edgeCounts = new Map(fanArray.fans.map((fan) => [fan.fanId, 0]));
+  for (const event of events) edgeCounts.set(event.fanId, (edgeCounts.get(event.fanId) ?? 0) + 1);
+  $('fan-array-time').textContent = `t = ${fanArray.timeS.toFixed(2)} s`;
+  const rows = $('fan-array-rows');
+  rows.replaceChildren(...snapshots.map((fan, index) => {
+    const values = [
+      `Fan ${index + 1}`,
+      `${fan.commandedPwmPercent.toFixed(0)}%`,
+      `${fan.rpm.toFixed(1)}`,
+      `${fan.rotorPhaseDeg.toFixed(1)}°`,
+      `${fan.bladePassFrequencyHz.toFixed(1)} Hz`,
+      fan.fault,
+      fan.tachometerAvailable ? 'available' : 'missing',
+      String(edgeCounts.get(fan.fanId) ?? 0),
+    ];
+    const row = document.createElement('tr');
+    row.append(...values.map((value) => fanArrayElement('td', {}, value)));
+    return row;
+  }));
+  const totalEdges = events.length;
+  const faulted = snapshots.filter((fan) => fan.fault !== 'none').length;
+  const tachMissing = snapshots.filter((fan) => !fan.tachometerAvailable).length;
+  const eventLog = $('fan-array-events');
+  if (eventLog) {
+    const recent = events.slice(-16);
+    eventLog.textContent = recent.length
+      ? recent.map((event) =>
+        `t=${event.timeS.toFixed(4)} s  ${event.fanId}  edge #${event.edgeIndex}  rotor=${(event.rotorAngleRad * 180 / Math.PI).toFixed(1)}°`
+      ).join('\n')
+      : 'No tachometer edges generated in this time step.';
+  }
+  const status = $('fan-array-status');
+  status.className = 'sim-status warning';
+  status.textContent = `Synthetic model · ${totalEdges} tach edges this step · ${faulted} faulted fan(s) · ${tachMissing} unavailable tachometer(s). Not a physical measurement.`;
+  drawFanArrayChart();
+}
+
+function bindFanArrayActions() {
+  $('fan-array-advance')?.addEventListener('click', advanceFanArrayDemo);
+  $('fan-array-reset')?.addEventListener('click', resetFanArrayDemo);
+  resetFanArrayDemo();
+}
+
 // -------------------------------------------------------------- acoustics
 
 function updateAcoustics() {
@@ -480,6 +684,7 @@ function bindActions() {
     history.replaceState(null, '', location.pathname);
     syncControls();
     update();
+    resetFanArrayDemo();
   });
   $('show-context').addEventListener('change', (e) => viewer?.setContextVisible(e.target.checked));
   $('noise-form').addEventListener('input', updateAcoustics);
@@ -500,6 +705,7 @@ async function init() {
   bindSimControls();
   syncControls();
   bindActions();
+  bindFanArrayActions();
   await initDesktopBridge();
   try {
     const { ShroudViewer } = await import('./viewer.js');

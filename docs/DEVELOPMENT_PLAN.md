@@ -65,7 +65,7 @@ GitHub Actions must pass the configured Python 3.10/3.12/3.14 matrix, browser te
 | M2 | Four independent fan dynamics and event-driven tachometer model | Implemented; commit `828b3c0`; full CI run `46513488233` passed | Four-fan PWM/RPM/rotor state; startup/staggering, response, stall, disconnect, tach loss/noise and deterministic traces |
 | M3 | Frequency-domain acoustics | First reduced-order engine implemented; 47 tests pass; full CI run `46515886060` passed | BPF harmonics, complex coherent pressure, broadband PSD, receiver-specific results and phasor tests |
 | M4 | Virtual RPM controller and airflow integration | Reduced-order software integration implemented; full CI run `46528803747` passed. Physical characterization remains open. | Event-derived RPM feedback, startup staggering, anti-windup, watchdog/fault handling, per-fan common-plenum flow and explicit fidelity labels |
-| M5 | Browser simple/advanced experience | Existing shroud and operating-point UI implemented; new model UI planned | Python/browser parity vectors; simple defaults unchanged; plots accurately labelled |
+| M5 | Browser simple/advanced experience | First Advanced-only synthetic fan-plant panel implemented; full CI pending | Shared Python/JavaScript parity vectors; simple defaults unchanged; plots accurately labelled; controller/airflow/acoustics ports staged separately |
 | M6 | Desktop simulation/replay, firmware protocol and hardware validation | Read-only serial capture scaffold exists; control integration deferred | Virtual controller and replay precede firmware/hardware coupling |
 
 ## M0 — Baseline and documentation reconciliation
@@ -107,7 +107,11 @@ All numeric control settings require matching ParameterEvidence for value, unit,
 
 ## M5 — Browser application
 
-Keep simple mode as default and Advanced workbench opt-in. Add controls only after model tests/contracts exist. Planned advanced outputs include per-fan PWM/RPM/tach traces, rotor phase, spectra, receiver locations, fault injection, and comparative runs. Displayed values carry method/fidelity and provenance; synthetic and hypothetical outputs must not resemble measured MI50 results.
+The simple configurator remains the default. The first Advanced-only browser fan-array panel is implemented as a reduced-order plant demonstration in `site/js/fan_array.js`. It exposes four independent synthetic fan instances, per-fan PWM/fault/tach availability, virtual-time advancement, RPM/rotor/BPF state, event log, and RPM history plot. The UI clearly identifies the characterization as synthetic and does not mix it with the selected manufacturer P-Q curve.
+
+A shared deterministic vector in `tests/fixtures/fan_array_v1_parity.json` is consumed by Python and Node tests. The browser panel does not yet implement the Python PID controller, common-plenum airflow model, frequency-resolved acoustics, or thermal model; those require separate JavaScript implementations and parity tests before UI integration. See [`FAN_ARRAY_BROWSER.md`](FAN_ARRAY_BROWSER.md).
+
+Next: define and port a controller trace contract and deterministic control vectors, then integrate the browser virtual controller. Keep the simple configurator free from these advanced controls.
 
 ## M6 — Desktop and hardware
 

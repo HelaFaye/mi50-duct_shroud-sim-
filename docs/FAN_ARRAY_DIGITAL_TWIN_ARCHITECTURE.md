@@ -216,11 +216,14 @@ The chronological baseline and current engineering state are recorded in [`docs/
 
 ### M5 — browser integration
 
-- Keep simple mode as default and the hazard-striped Advanced workbench opt-in.
-- Add per-fan configuration, RPM/PWM/tach traces, rotor phase, spectra, receiver locations, fault injection, and comparative runs only after backend tests exist.
-- Preserve Python/JavaScript parity with deterministic test vectors.
+- The simple shroud configurator remains the default; engineering controls stay behind the hazard-striped Advanced workbench.
+- The first browser fan-array plant is implemented in `site/js/fan_array.js` and exposed only in an Advanced-only panel. It uses a clearly synthetic speed/PWM characterization, independent PWM/fault/tach availability, virtual-time advancement, rotor integration, and event-driven tach edges.
+- The panel reports RPM, rotor phase, BPF, fault/tach state and a bounded recent tach-event log; it plots RPM over virtual time.
+- A shared deterministic JSON parity vector is consumed by Python and Node tests. It checks RPM, rotor angle and tach edge sequence. It is not physical fan validation.
+- The browser demonstration does not yet run the Python closed-loop controller, common-plenum airflow model, frequency-domain acoustics, or thermal network.
+- Add model integrations only after each JavaScript port has deterministic parity tests and explicit provenance/fidelity output.
 
-**Exit:** ordinary users can configure the system without hardware; advanced outputs expose assumptions and provenance.
+**Exit:** the browser plant matches the Python vector, Advanced mode remains opt-in, and the ordinary configurator remains unchanged. Full browser CI is pending for the current implementation.
 
 ### M6 — desktop and hardware integration
 

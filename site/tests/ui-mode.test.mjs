@@ -41,3 +41,27 @@ test('mode toggle is accessible and remembers only an explicit user choice', () 
   assert.match(app, /buildQuickControls\(\)/);
   assert.match(app, /updateQuickResults\(\)/);
 });
+
+
+test('virtual fan-array demonstration is advanced-only and visibly synthetic', () => {
+  assert.match(html, /class="fan-array-card panel advanced-only"/);
+  assert.match(html, /id="fan-array-controls"/);
+  assert.match(html, /id="fan-array-advance"/);
+  assert.match(html, /id="fan-array-reset"/);
+  assert.match(html, /id="fan-array-events"/);
+  assert.match(html, /scope="col">Fault/);
+  assert.match(html, /scope="col">Tach/);
+  assert.match(html, /Synthetic demonstration model/);
+  assert.match(html, /not a physical characterization/i);
+  assert.match(css, /\.fan-array-layout/);
+});
+
+test('browser fan dynamics module is wired only into the Advanced application controls', () => {
+  assert.match(app, /from '\.\/fan_array\.js'/);
+  assert.match(app, /function buildFanArrayControls\(\)/);
+  assert.match(app, /function advanceFanArrayDemo\(\)/);
+  assert.match(app, /function drawFanArrayChart\(\)/);
+  assert.match(app, /bindFanArrayActions\(\)/);
+  assert.match(app, /setFanFault\(fanArray, fanId, fault\.value\)/);
+  assert.match(app, /setFanTachometerAvailable\(fanArray, fanId, tach\.checked\)/);
+});

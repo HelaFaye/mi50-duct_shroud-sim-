@@ -277,3 +277,83 @@ body.desktop-app .companion-note { display: none; }
   .serial-controls { grid-template-columns: minmax(0, 1fr); }
   .serial-actions .btn { flex: 1 1 auto; }
 }
+
+
+
+/* Advanced-only reduced-order virtual fan array demonstration. */
+.fan-array-warning {
+  display: grid; gap: 3px; padding: 10px 12px; margin-bottom: 14px;
+  border: 1px solid var(--border); border-left: 3px solid var(--warn);
+  border-radius: 8px; background: var(--warn-bg); font-size: .84rem;
+}
+.fan-array-warning span { color: var(--muted); }
+.fan-array-toolbar {
+  display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 16px;
+}
+.fan-array-toolbar label {
+  display: grid; gap: 4px; font-size: .82rem; font-weight: 650;
+}
+.fan-array-toolbar select {
+  min-height: 38px; padding: 6px 9px; border: 1px solid var(--border);
+  border-radius: 7px; color: var(--text); background: var(--surface);
+}
+.fan-array-layout {
+  display: grid; grid-template-columns: minmax(250px, .85fr) minmax(0, 1.5fr); gap: 18px;
+}
+.fan-array-layout h3 { margin: 0 0 9px; }
+.fan-array-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.fan-array-control {
+  display: grid; gap: 8px; padding: 10px 11px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);
+}
+.fan-array-control legend { font-weight: 750; font-size: .88rem; padding: 0 4px; }
+.fan-array-control label { display: grid; gap: 4px; font-size: .8rem; font-weight: 600; }
+.fan-array-control input[type="range"] { width: 100%; accent-color: var(--accent); }
+.fan-array-control select {
+  width: 100%; min-height: 34px; padding: 5px 8px;
+  border: 1px solid var(--border); border-radius: 6px;
+  color: var(--text); background: var(--surface);
+}
+.fan-array-control .fan-array-pwm-value {
+  color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 700;
+}
+.fan-array-control .fan-array-sensor {
+  display: flex; align-items: center; gap: 7px; font-weight: 500;
+}
+.fan-array-control .fan-array-sensor input { margin: 0; }
+.fan-array-output { min-width: 0; }
+#fan-array-chart {
+  width: 100%; display: block; background: var(--surface-2); border-radius: 8px;
+}
+#fan-array-chart .chart-grid line { stroke: var(--border); }
+#fan-array-chart .chart-axis line { stroke: var(--muted); }
+#fan-array-chart text { fill: var(--muted); font-size: 11px; font-family: system-ui, sans-serif; }
+#fan-array-chart .rpm-series { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+#fan-array-chart .series-0 { stroke: var(--fan); }
+#fan-array-chart .series-1 { stroke: var(--system); stroke-dasharray: 7 3; }
+#fan-array-chart .series-2 { stroke: var(--point); stroke-dasharray: 3 3; }
+#fan-array-chart .series-3 { stroke: var(--accent); stroke-dasharray: 10 3 2 3; }
+.legend-swatch.array-four {
+  height: 3px; background: var(--accent); border-top: 1px dashed var(--surface);
+}
+.fan-array-table-wrap { width: 100%; overflow-x: auto; }
+.fan-array-table { width: 100%; border-collapse: collapse; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.fan-array-table caption { text-align: left; color: var(--muted); font-size: .76rem; padding: 8px 0 5px; }
+.fan-array-table th, .fan-array-table td {
+  padding: 7px 6px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap;
+}
+.fan-array-table th:first-child, .fan-array-table td:first-child { text-align: left; }
+.fan-array-table td { font-variant-numeric: tabular-nums; }
+.fan-array-events {
+  max-height: 190px; overflow: auto; margin: 9px 0 0; padding: 9px 10px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);
+  color: var(--muted); font: .74rem/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+@media (max-width: 960px) {
+  .fan-array-layout { grid-template-columns: minmax(0, 1fr); }
+  .fan-array-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .fan-array-controls { grid-template-columns: minmax(0, 1fr); }
+  .fan-array-toolbar > button { flex: 1 1 150px; }
+}

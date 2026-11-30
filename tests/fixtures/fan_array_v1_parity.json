@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "classification": "synthetic",
+  "source": "shared Python/browser fan-dynamics parity fixture",
+  "input": {
+    "initial_rotor_angle_rad": 0,
+    "pwm_percent": 100,
+    "advance_duration_s": 0.5
+  },
+  "expected": {
+    "rpm": 1199.9999999833344,
+    "rotor_angle_rad": 60.31857894895893,
+    "tach_edge_count": 19,
+    "last_tach_edge_index": 19
+  }
+}
