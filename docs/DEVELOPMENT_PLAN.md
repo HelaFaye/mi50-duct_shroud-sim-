@@ -15,8 +15,8 @@ The central architecture reference is [FAN_ARRAY_DIGITAL_TWIN_ARCHITECTURE.md](F
 - Repository: `HelaFaye/mi50-duct_shroud-sim-`
 - Stable integration branch: `main`
 - Active engineering branch: `wip/fan-array-digital-twin-architecture`
-- Verified branch head at plan revision: `a38710d2f3636930371ac5085932dcaf66f436d3`
-- Latest verified full CI run at that head: [46481427685](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46481427685)
+- Verified current branch head at this plan revision: `1a2530b9d071a0c91dbb59fec3049fbc0bae03b1`
+- Latest verified full CI run at that head: [46515886060](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46515886060)
 - Python 3.10/3.12/3.14 matrix, browser-module tests, generated site data, Tauri Linux formatting, Rust tests, and desktop compilation all passed.
 - Existing analysis modules, fan data, shroud editor, browser operating-point solver, first-order acoustic budget, JSON presets/share links, and Tauri read-only serial-capture scaffold are retained.
 
@@ -63,7 +63,7 @@ GitHub Actions must pass the configured Python 3.10/3.12/3.14 matrix, browser te
 | M0 | Re-establish branch, tree, test and CI baseline; reconcile tracking docs | Verified at `a38710d` | Reproducible branch and CI record; no unrelated regression |
 | M1 | Versioned model contracts and evidence/provenance schemas | v1 contract documented; characterization/array schemas added | Units, provenance, time/event and fidelity semantics are explicit |
 | M2 | Four independent fan dynamics and event-driven tachometer model | Implemented; commit `828b3c0`; full CI run `46513488233` passed | Four-fan PWM/RPM/rotor state; startup/staggering, response, stall, disconnect, tach loss/noise and deterministic traces |
-| M3 | Frequency-domain acoustics | First reduced-order engine implemented; 47 isolated model tests pass; full CI pending | BPF harmonics, complex coherent pressure, broadband PSD, receiver-specific results and phasor tests |
+| M3 | Frequency-domain acoustics | First reduced-order engine implemented; 47 tests pass; full CI run `46515886060` passed | BPF harmonics, complex coherent pressure, broadband PSD, receiver-specific results and phasor tests |
 | M4 | Couple individual fan operation to airflow model | Planned | Equal-sharing reference retained; unequal/mixed cases only with defensible flow-distribution model |
 | M5 | Browser simple/advanced experience | Existing shroud and operating-point UI implemented; new model UI planned | Python/browser parity vectors; simple defaults unchanged; plots accurately labelled |
 | M6 | Desktop simulation/replay, firmware protocol and hardware validation | Read-only serial capture scaffold exists; control integration deferred | Virtual controller and replay precede firmware/hardware coupling |
@@ -83,6 +83,9 @@ Implement the Python reference engine first. Each fan has independent PWM, RPM r
 Tests cover independent four-fan commands/states, analytic response, startup hysteresis, minimum stable speed, rotor integration, event timing, timestep-partition reproducibility, stall/disconnect, tach loss/dropout/noise, and recovery. An embedded controller and motor electrical model are not required for this first slice.
 
 ## M3 — Frequency-resolved acoustics
+
+The first software implementation is committed as `1a2530b9d071a0c91dbb59fec3049fbc0bae03b1`; full workflow [46515886060](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46515886060) passed all jobs. Physical acoustic measurement and validation remain outstanding.
+
 
 The first reduced-order implementation is in [`analysis/acoustics/`](../analysis/acoustics/) and documented in [`FREQUENCY_DOMAIN_ACOUSTICS.md`](FREQUENCY_DOMAIN_ACOUSTICS.md). It calculates BPF harmonics, maps rotor angle through explicit reference evidence, applies receiver-specific complex transfer functions, sums equal-frequency coherent RMS phasors, and propagates/sums broadband PSD under an explicit uncorrelated assumption. Sampling grid/Nyquist and acoustic recording metadata schemas are present.
 

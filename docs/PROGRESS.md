@@ -10,7 +10,7 @@ _Last updated: 2026-11-30_
 - Verified M0 baseline commit: `a38710d2f3636930371ac5085932dcaf66f436d3`
 - M0 baseline full CI: [46481427685](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46481427685)
 - M2 implementation commit: `828b3c02ccacc761a57549e090563c1108d4c70f`
-- Latest verified full CI at the M2 commit: [46513488233](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46513488233) — all four jobs passed.
+- Latest verified full CI at the current branch head: [46515886060](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46515886060) — all four jobs passed.
 - CI evidence: Python 3.10/3.12/3.14, generated site-data check, browser-module tests, Rust formatting/backend tests, and Tauri Linux compilation all passed.
 - Existing capabilities include the deterministic airflow/operating-point models, fan data, browser shroud editor and STL/OpenSCAD export, simple/advanced web experience, and Tauri read-only serial capture.
 
@@ -30,11 +30,11 @@ The implementation is in `analysis/fan_array/`. Each fan has independent PWM, RP
 
 The plant remains reduced-order: stall is an ideal immediate rotor lock, and disconnection uses the falling time constant as a coast-down approximation. Dynamic parameters are not inferred from static P-Q data and remain hypothetical until measured. The software milestone is complete; physical fan characterization and validation are not.
 
-## Active milestone: M3 — frequency-domain acoustics
+## M3 — frequency-domain acoustics: first reduced-order software milestone complete
 
-The first reduced-order layer is in `analysis/acoustics/`. It computes BPF and harmonics, maps mechanical rotor angle through an explicit rotor-reference calibration, applies receiver-specific complex transfer functions, and sums exactly equal-frequency RMS phasors. It keeps broadband PSD separate, propagates PSD by `|H|²`, and sums only under an explicit uncorrelated-source assumption. Frequency-grid, Nyquist, sampling, tonal-source, transfer-function, receiver, and recording metadata contracts are documented and versioned. The isolated fan/acoustic test suite currently passes 47/47 tests; full repository CI is pending.
+The first reduced-order layer is in `analysis/acoustics/`. Commit `1a2530b9d071a0c91dbb59fec3049fbc0bae03b1` adds BPF/harmonic source records, explicit rotor-reference and acoustic-phase evidence, receiver-specific complex transfer paths, coherent equal-frequency RMS phasor summation, one-sided broadband PSD propagation and uncorrelated power summation. Frequency-grid/Nyquist, tonal-source, transfer-function, and recording metadata schemas plus a separate model-output fidelity schema are versioned. The isolated fan/acoustic suite passed 47/47 tests. Full CI run [46515886060](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46515886060) passed Python 3.10/3.12/3.14, generated site-data validation, browser-module tests, Rust formatting/backend tests, and Tauri Linux compilation.
 
-This is not a WAV/FFT/Welch pipeline and does not estimate harmonic amplitude from RPM. Unequal-frequency tones remain separate lines; beat envelopes and finite-window leakage are deferred. Partial broadband correlation is rejected rather than silently ignored. Absolute SPL remains gated on calibrated source amplitude, rotor and acoustic phase references, and measured/derived receiver transfer paths. No measured MI50 acoustic data or physical acoustic validation is available.
+This is not a WAV/FFT/Welch ingestion pipeline and does not estimate harmonic amplitude from RPM. Unequal-frequency tones remain separate lines; beat envelopes and finite-window leakage are deferred. Partial broadband correlation is rejected rather than silently ignored. Absolute tonal SPL requires calibrated source amplitude, rotor and acoustic phase references, and measured/derived receiver transfer paths; broadband SPL requires calibrated source PSD and receiver paths but no phase reference. No measured MI50 acoustic data or physical acoustic validation is available.
 
 ## Progress log
 
@@ -62,7 +62,7 @@ This is not a WAV/FFT/Welch pipeline and does not estimate harmonic amplitude fr
 
 | 2026-11-30 | Added the first deterministic fan-array dynamics engine and v1 model contracts | Added independent fan PWM/RPM/rotor instances, first-order rise/fall speed response with explicit evidence-tagged parameters, event-driven tach edges, seeded dropout/jitter, stall/disconnect injection, and virtual-time array coordination. Added 20 synthetic tests and two JSON Schemas. Isolated tests: 20/20 passed. Commit `828b3c0`; full workflow [46513488233](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46513488233) passed all four jobs (Python 3.10/3.12/3.14, browser/data checks, and Tauri Linux). Reduced-order software verification only; no fan dynamics, rotor reference, acoustic, or MI50 physical validation yet. |
 
-| 2026-11-30 | Added first frequency-domain acoustics layer and acoustic provenance schemas | Added BPF/harmonic source records, explicit rotor-reference and acoustic-phase evidence, receiver-specific complex transfer paths, coherent equal-frequency RMS phasor summation, one-sided broadband PSD propagation and uncorrelated power summation. Added frequency-grid, tonal-source, transfer-function, and recording-metadata schemas plus 26 synthetic acoustic tests; added a startup-staggering dynamic-model test. Isolated model suite: 47/47 passed; full repository CI pending. No measured acoustic source spectra, calibrated rotor references, transfer functions, WAV pipeline, or physical validation yet. |
+| 2026-11-30 | Added first frequency-domain acoustics layer and acoustic provenance schemas | Commit `1a2530b9d071a0c91dbb59fec3049fbc0bae03b1`; added BPF/harmonic source records, explicit rotor-reference and acoustic-phase evidence, receiver-specific complex transfer paths, coherent equal-frequency RMS phasor summation, one-sided broadband PSD propagation and uncorrelated power summation. Added frequency-grid, tonal-source, transfer-function, and recording-metadata schemas plus 26 synthetic acoustic tests and one additional startup-staggering dynamic test. Isolated model suite: 47/47 passed; full CI [46515886060](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46515886060) passed all four jobs. No measured acoustic source spectra, calibrated rotor references, transfer functions, WAV pipeline, or physical validation yet. |
 
 ## Update protocol
 
