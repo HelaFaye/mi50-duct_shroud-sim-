@@ -165,7 +165,7 @@ test('invalid map units, non-monotone flow points and unknown boundaries fail cl
   wrongUnit.points[0].resistance_k_per_w.unit = 'W';
   assert.throws(() => applyAirflowThermalResistanceCurve(network, {
     boundaryIndex: 0, operatingPoint, curveConfig: wrongUnit,
-  }), /unit K\\/W/);
+  }), (error) => error.message.includes('unit K/W'));
   const unordered = structuredClone(fixture.curve);
   [unordered.points[0], unordered.points[1]] = [unordered.points[1], unordered.points[0]];
   assert.throws(() => applyAirflowThermalResistanceCurve(network, {
