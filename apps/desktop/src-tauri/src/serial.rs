@@ -294,9 +294,9 @@ pub fn connect_serial(
                     Err(error)
                         if matches!(
                             error.kind(),
-                            serialport::ErrorKind::Io(std::io::ErrorKind::TimedOut)
-                                | serialport::ErrorKind::Io(std::io::ErrorKind::WouldBlock)
-                                | serialport::ErrorKind::Io(std::io::ErrorKind::Interrupted)
+                            std::io::ErrorKind::TimedOut
+                                | std::io::ErrorKind::WouldBlock
+                                | std::io::ErrorKind::Interrupted
                         ) =>
                     {
                         continue;
