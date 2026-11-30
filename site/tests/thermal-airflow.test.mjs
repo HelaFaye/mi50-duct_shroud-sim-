@@ -93,7 +93,7 @@ test('browser airflow-to-thermal resistance map matches the shared Python parity
   assert.equal(result.model_fidelity, 'user_calibrated_airflow_thermal_resistance_map');
   assert.equal(result.physical_validation_status, 'not_physically_validated');
   assert.equal(result.uncertainty_propagation, 'not_propagated');
-  assert.equal(network.boundaryResistances[0].value, fixture.expected.resistance_k_per_w);
+  assert.ok(Math.abs(network.boundaryResistances[0].value - fixture.expected.resistance_k_per_w) < 1e-9);
   const thermal = solveThermalSteadyState(network);
   assert.ok(Math.abs(thermal.node_states[0].temperature_c
     - (20 + 30 * fixture.expected.resistance_k_per_w)) < 1e-9);
