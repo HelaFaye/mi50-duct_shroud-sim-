@@ -97,4 +97,6 @@ There is deliberately no TX record type or serial transmit API in this milestone
 
 ## Validation status
 
-The native implementation is scaffolded but must pass the new Linux desktop CI job and be tested against an actual ESP32-S3 serial endpoint before it is described as hardware-validated. The current capture is raw transport observation, not decoded telemetry.
+**Linux CI passed on 2026-11-30:** [workflow run 46479700155](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46479700155) completed Rust formatting, the two native backend unit tests, and the Tauri desktop `cargo check`, alongside the Python and browser suites.
+
+This verifies the Linux source/build configuration, not physical hardware behavior. The implementation still requires testing against an actual ESP32-S3 serial endpoint, including DTR/reset behavior, device disconnect/reconnect, sustained data capture, and capture-file correctness. The current capture is raw transport observation, not decoded telemetry. No packaged installers or mobile binaries are published.
