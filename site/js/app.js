@@ -118,6 +118,10 @@ function buildControls() {
 
 function syncControls() {
   for (const spec of PARAMETERS) $(`p-${spec.id}`).value = state.params[spec.id];
+  $('quick-fan-size').value = state.params.fan_size_mm;
+  $('quick-fan-count').value = state.params.fan_count;
+  $('quick-fan-axis').value = state.params.fan_row_axis;
+  $('quick-fan-model').value = state.sim.fan_id;
   $('sim-fan').value = state.sim.fan_id;
   $('sim-rpm-mode').value = state.sim.rpm_mode;
   $('sim-rpm').value = state.sim.rpm;
@@ -212,6 +216,71 @@ function updateGeometry() {
   }
 }
 
+
+// ------------------------------------------------------ simple experience
+
+function buildQuickControls() {
+  const size = $('quick-fan-size');
+  const sizeSpec = PARAMETERS.find((spec) => spec.id === 'fan_size_mm');
+  for (const value of sizeSpec.options) size.append(new Option(`${value} mm`, String(value)));
+  const model = $('quick-fan-model');
+  for (const fan of FANS) model.append(new Option(fan.label, fan.id));
+
+  $('quick-controls').addEventListener('change', (event) => {
+    const id = event.target.id;
+    if (id === 'quick-fan-size') state.params.fan_size_mm = Number(event.target.value);
+    if (id === 'quick-fan-count') state.params.fan_count = Number(event.target.value);
+    if (id === 'quick-fan-axis') state.params.fan_row_axis = event.target.value;
+    if (id === 'quick-fan-model') {
+      state.sim.fan_id = event.target.value;
+      state.sim.rpm_mode = 'rated';
+      state.sim.rpm = currentFan().rpm;
+    }
+    syncControls();
+    update();
+  });
+  $('quick-controls').addEventListener('submit', (event) => event.preventDefault());
+}
+
+function setAdvancedMode(enabled, persist = true) {
+  document.body.classList.toggle('advanced-mode', enabled);
+  const button = $('mode-toggle');
+  button.setAttribute('aria-pressed', String(enabled));
+  button.querySelector('.mode-toggle-label').textContent = enabled ? 'Exit advanced mode' : 'Advanced workbench';
+  button.setAttribute('aria-label', enabled ? 'Exit advanced workbench and return to simple mode' : 'Open advanced workbench');
+  if (persist) {
+    try { localStorage.setItem('mi50-interface-mode-v1', enabled ? 'advanced' : 'simple'); } catch { /* storage unavailable */ }
+  }
+}
+
+function loadInterfaceMode() {
+  try {
+    setAdvancedMode(localStorage.getItem('mi50-interface-mode-v1') === 'advanced', false);
+  } catch {
+    setAdvancedMode(false, false);
+  }
+}
+
+function updateQuickResults(errorMessage = '') {
+  const status = $('quick-sim-status');
+  const result = state.simResult;
+  if (!result) {
+    status.className = 'sim-status warning';
+    status.textContent = errorMessage || 'No estimate is available. Check the advanced inputs and geometry warnings.';
+    renderMetrics($('quick-metrics'), []);
+    return;
+  }
+  const fan = currentFan();
+  renderMetrics($('quick-metrics'), [
+    ['Estimated total airflow', `${fmt(result.total_flow_cfm)} CFM`],
+    ['Airflow per fan', `${fmt(result.per_fan_flow_cfm)} CFM`],
+    ['Ideal air-stream rise', `${fmt(result.ideal_bulk_air_temperature_rise_c)} °C`],
+    ['Selected fan', `${fan.label} · ${fmt(result.rpm, 0)} RPM`],
+  ]);
+  status.className = 'sim-status warning';
+  status.textContent = 'Screening estimate using the selected fan curve and the default hypothetical cooler resistance. Replace assumptions with measurements before making hardware decisions.';
+}
+
 // -------------------------------------------------------------- simulation
 
 function parseTable(text) {
@@ -265,6 +334,7 @@ function updateSimulation() {
     const common = { fan: inputs.fan, system: inputs.system, heatLoadW: s.heat_load_w, densityKgM3: s.density_kg_m3, cpJkgK: s.cp_j_kg_k, ductLoss: inputs.ductLoss };
     const r = solveOperatingPoint({ ...common, fanCount });
     state.simResult = { ...r, rpm: fanData.rpm * inputs.ratio, rpm_mode: s.rpm_mode, fan_id: fanData.id };
+    updateQuickResults();
     const velocity = (r.total_flow_cfm * CFM_TO_M3_S) / inputs.areaM2;
     const elec = fanData.electrical ? interpolateElectrical(fanData.electrical.points, fanData.rpm * inputs.ratio) : null;
     const rows = [
@@ -303,6 +373,7 @@ function updateSimulation() {
     }));
   } catch (err) {
     state.simResult = null;
+    updateQuickResults(err.message);
     status.className = 'sim-status error';
     status.textContent = err.message;
     renderMetrics(metrics, []);
@@ -364,6 +435,9 @@ function updateAcoustics() {
 // ---------------------------------------------------------------- exports
 
 function bindActions() {
+  $('mode-toggle').addEventListener('click', () => {
+    setAdvancedMode(!document.body.classList.contains('advanced-mode'));
+  });
   $('export-stl').addEventListener('click', () => {
     if (!state.mesh) return;
     download('mi50_shroud.stl', new Blob([toBinarySTL(state.mesh.positions, 'MI50 shroud (mm)')], { type: 'model/stl' }));
@@ -416,7 +490,9 @@ function update() {
 
 async function init() {
   loadInitial();
+  loadInterfaceMode();
   buildControls();
+  buildQuickControls();
   bindSimControls();
   syncControls();
   bindActions();
