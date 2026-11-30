@@ -91,3 +91,16 @@ bundle the original document. See
 [`../../docs/ARCTIC_P9_MAX_CURVE_PROVENANCE.md`](../../docs/ARCTIC_P9_MAX_CURVE_PROVENANCE.md)
 for source identity, transcription methodology, precision rules, and the
 derived 4300 RPM estimate.
+
+## ARCTIC P8 Max, P12 Max, P14 Max (manufacturer CFD workbooks)
+
+- `arctic_p8_max_3000rpm_manufacturer_cfd.csv`
+- `arctic_p12_max_3300rpm_manufacturer_cfd.csv`
+- `arctic_p14_max_2800rpm_manufacturer_cfd.csv`
+
+These are solver-ready. Each has a verbatim `*_source.csv` beside it. The
+solver files differ from the source tables only by declared, tested
+transformations: one exact duplicate row dropped (P8 Max), and the terminal
+0.02 mmH₂O set to 0 (P12 Max). The P12 Max workbook disagrees with ARCTIC's
+own P12 Max chart. See
+[`../../docs/ARCTIC_CFD_WORKBOOK_PROVENANCE.md`](../../docs/ARCTIC_CFD_WORKBOOK_PROVENANCE.md).
