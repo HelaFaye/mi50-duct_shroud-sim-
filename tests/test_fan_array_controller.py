@@ -7,6 +7,7 @@ from analysis.fan_operating_point import FanCurve
 
 from analysis.fan_array import (
     ControllerStatus,
+    EvidenceClass,
     FanArrayControlSimulator,
     FanArraySimulator,
     FanCharacterization,
