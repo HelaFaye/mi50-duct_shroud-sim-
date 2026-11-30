@@ -278,7 +278,10 @@ function updateQuickResults(errorMessage = '') {
     ['Selected fan', `${fan.label} · ${fmt(result.rpm, 0)} RPM`],
   ]);
   status.className = 'sim-status warning';
-  status.textContent = 'Screening estimate using the selected fan curve and the default hypothetical cooler resistance. Replace assumptions with measurements before making hardware decisions.';
+  const mismatch = fan.frame_mm !== state.params.fan_size_mm;
+  status.textContent = 'Screening estimate using the selected fan curve and the default hypothetical cooler resistance.'
+    + (mismatch ? ` The selected ${fan.frame_mm} mm fan curve does not match the ${state.params.fan_size_mm} mm shroud setting.` : '')
+    + ' Replace assumptions with measurements before making hardware decisions.';
 }
 
 // -------------------------------------------------------------- simulation
