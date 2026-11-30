@@ -75,8 +75,8 @@ test('closed-loop browser controls are explicit, opt-in and Advanced-only', () =
   assert.match(html, /simulated tach-edge events/i);
   assert.match(app, /createFanArrayControlSimulator/);
   assert.match(app, /createSyntheticControllerConfig/);
-  assert.match(app, /fanArrayController\\.advance\\(step\\)/);
-  assert.match(app, /fanArrayController\\.setTargetRpm/);
+  assert.ok(app.includes('fanArrayController.advance(step)'));
+  assert.ok(app.includes('fanArrayController.setTargetRpm'));
   assert.match(app, /fanArrayTargets/);
-  assert.match(css, /\\.fan-array-targets/);
+  assert.ok(css.includes('.fan-array-targets'));
 });
