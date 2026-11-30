@@ -6,6 +6,13 @@ from .airflow import (
     FanAirflowContribution,
     solve_fan_array_airflow,
 )
+from .controller import (
+    ControllerOutput,
+    ControllerStatus,
+    FanArrayControlSimulator,
+    FanRpmController,
+    RpmControllerConfig,
+)
 from .model import (
     EvidenceClass,
     FanArraySimulator,
@@ -20,6 +27,11 @@ from .model import (
 )
 
 __all__ = [
+    "ControllerOutput",
+    "ControllerStatus",
+    "FanArrayControlSimulator",
+    "FanRpmController",
+    "RpmControllerConfig",
     "FanArrayAirflowInput",
     "FanArrayAirflowOperatingPoint",
     "FanAirflowContribution",

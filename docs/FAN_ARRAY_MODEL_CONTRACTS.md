@@ -45,9 +45,15 @@ The engine emits edge events at physical crossing times. It does not invent tach
 
 A conventional two-pulse/revolution fan tachometer supplies a periodic timing reference with 180-degree mechanical ambiguity. It does not identify an absolute blade index. Phase-control claims require an independent optical/index reference or another validated rotor-angle sensor and calibration.
 
-## Controller contract boundary (not yet implemented)
+## Virtual controller contract (implemented v1)
 
-The next controller layer must define per-fan RPM targets, gains, update interval, integrator bounds, anti-windup, startup ramp/stagger policy, startup timeout, stall thresholds, missing-tach timeout, recovery policy, watchdog timeout, and safety state. The phase supervisory objective is separate and must declare rotor-reference observability and uncertainty.
+The initial single-hub virtual RPM controller is implemented in `analysis/fan_array/controller.py` and specified in [`FAN_ARRAY_CONTROLLER.md`](FAN_ARRAY_CONTROLLER.md). It defines per-fan target/feed-forward/gain/timing evidence, normalized PI/PID behavior, conditional anti-windup, output limits/slew, startup boost/staggering, tach-edge-derived RPM, timeout/recovery, and watchdog handling. Config/output records have versioned schemas. Controller settings and test fixtures are not physically tuned.
+
+The controller update period is distinct from tachometer observation rate. RPM is derived from edge-index differences and observed timestamp differences; a single edge establishes only a baseline. Future-dated jitter observations are queued until the virtual clock reaches them. Tach timeout is not a diagnosis of mechanical stall.
+
+The phase-control objective remains separate and requires an independently calibrated rotor reference. The current tach-only controller does not estimate absolute blade phase.
+
+### Distributed controller contract (not implemented)
 
 Distributed controllers additionally require clock identity, offset/skew, sequence-matched synchronization timestamps, clock-domain tags, path delay/asymmetry uncertainty, packet latency/jitter/loss, duplicate/out-of-order handling, and stale-command behavior. Transmit and receive timestamps must refer to the same sync sequence.
 

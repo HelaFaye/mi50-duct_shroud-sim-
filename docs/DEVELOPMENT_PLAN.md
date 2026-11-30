@@ -91,13 +91,17 @@ The first reduced-order implementation is in [`analysis/acoustics/`](../analysis
 
 This is an input-driven model, not an acoustic source estimator. Unequal-frequency tones remain separate lines; beat envelopes, finite-window leakage, partial correlation, WAV ingestion/Welch analysis, one-third-octave and psychoacoustic metrics remain deferred. Absolute SPL requires measured/derived calibrated source, rotor/acoustic phase references, and receiver-path transfer. No physical acoustic validation is available.
 
-## M4 — Airflow integration
+## M4 — Virtual controller and airflow integration
 
-The first reduced-order coupling slice is implemented in analysis/fan_array/airflow.py and documented in FAN_ARRAY_AIRFLOW_COUPLING.md. It uses an explicit fan-affinity-law transformation from each reference-speed P-Q curve, retains per-fan RPM evidence, and solves individual positive-flow contributions at a common static pressure in an ideal common-plenum arrangement. The original identical-fan solver remains unchanged and is the regression reference.
+### Common-plenum airflow substage
 
-This is a quasi-steady common-plenum model, not a duct-network or fan-interaction solver. It rejects stopped/faulted fans and operating points that require pressure above the minimum fan shutoff; passive blockage, reverse flow, branch losses, leakage, nonuniform inlet conditions, and pressure transients remain unsupported. The MI50 system-curve template is still header-only. The virtual controller is a separate, not-yet-implemented layer.
+The first slice is implemented in `analysis/fan_array/airflow.py`; see [`FAN_ARRAY_AIRFLOW_COUPLING.md`](FAN_ARRAY_AIRFLOW_COUPLING.md). It uses per-fan reference P-Q curves and explicit operating-RPM evidence, applies a named affinity-law speed transformation, and solves each branch flow at a common static pressure. The original identical-fan solver remains unchanged and is the equal-speed regression reference. The model is quasi-steady common-plenum only; it does not model branch losses, leakage, passive blockage through an inactive fan, nonuniform inlet conditions, or fan interaction.
 
-Retain `analysis/fan_operating_point.py` as the unchanged deterministic screening reference. Keep identical parallel fans with equal flow sharing as an explicit baseline. Add unequal fan sizes/speeds, duct paths, leakage, or nonuniform inlet conditions only with a defensible flow-sharing model and test cases. Preserve no-extrapolation and Python/browser parity.
+### Virtual RPM controller substage
+
+The initial per-fan controller is being added in `analysis/fan_array/controller.py`. It consumes actual tach edge-index/timestamp observations; control-loop update intervals are scheduling deadlines only and do not create tach measurements. Planned behavior includes evidence-tagged per-fan setpoints/feed-forward/gains/timing, PI/PID correction, conditional anti-windup, output clamp/slew, spin-up boost, startup staggering, tach timeout/recovery, watchdog latching and fail-safe PWM.
+
+All numeric control settings require matching ParameterEvidence for value, unit, source, operating conditions, and classification. Test fixtures remain synthetic. A tach timeout must not be reported as a confirmed mechanical stall. No PID gains or startup/fail-safe values have been physically tuned.
 
 ## M5 — Browser application
 

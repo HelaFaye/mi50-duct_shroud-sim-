@@ -57,7 +57,7 @@ The project uses Python's standard library for its analysis and tests; no third-
 python3 -m unittest discover -s tests -v
 ```
 
-The combined Python suite currently contains 236 tests covering the deterministic solver, measured-curve solver, sensitivity and uncertainty engines, electrical model, fan datasets, and photogrammetry scale fitting. The browser modules have their own Node test suite (`node --test site/tests/*.test.mjs`). GitHub Actions runs both on Python 3.10, 3.12, and 3.14 for pushes and pull requests.
+The combined Python suite currently contains 263 tests covering the deterministic solver, measured-curve solver, sensitivity and uncertainty engines, electrical model, fan datasets, and photogrammetry scale fitting. The browser modules have their own Node test suite (`node --test site/tests/*.test.mjs`). GitHub Actions runs both on Python 3.10, 3.12, and 3.14 for pushes and pull requests.
 
 ## Fan/system operating-point solver
 
@@ -111,6 +111,12 @@ The model assumes identical fans with equal flow sharing, a steady-state fan cur
 The first Python reference model is in `analysis/fan_array/`. It models each fan independently and advances RPM and rotor angle in deterministic virtual time. RPM/PWM operating points, start/minimum-running thresholds, and rise/fall time constants are explicit inputs with evidence metadata. The engine does not infer transient response from static P-Q curves. Tachometer edges are emitted at rotor phase crossings; configurable dropout and timestamp jitter use deterministic per-fan seeds. Stall, disconnection/coast-down, sensor loss, and restart can be injected without hardware.
 
 The default test fixtures are synthetic. Do not interpret their response constants as measured ARCTIC, Noctua, or MI50 properties. The current model is not a PID controller, does not synchronize rotor phase, and does not predict coherent acoustic cancellation. See [the model contract](docs/FAN_ARRAY_MODEL_CONTRACTS.md) for units, provenance, assumptions, and limits.
+
+## Virtual fan RPM controller
+
+The M4 virtual controller is being added under `analysis/fan_array/controller.py`. It runs one independently configured RPM controller per fan. RPM is estimated from tachometer edge-index differences and observed timestamps; control-loop update intervals schedule calculations but do not create RPM samples. The controller supports startup staggering, spin-up boost, PI/PID correction, conditional anti-windup, PWM slew limiting, tach timeout/recovery, watchdog latching, and configurable fail-safe PWM.
+
+All numeric controller settings require matching `ParameterEvidence` records. The included tuning fixtures are synthetic, not measured fan gains or startup settings. Tach timeout cannot distinguish a failed tach sensor from a stalled/disconnected fan. See [the controller contract](docs/FAN_ARRAY_CONTROLLER.md).
 
 ## Frequency-domain acoustic model
 

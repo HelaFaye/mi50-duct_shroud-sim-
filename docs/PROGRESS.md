@@ -7,7 +7,7 @@ _Last updated: 2026-11-30_
 - Repository: `HelaFaye/mi50-duct_shroud-sim-`
 - Stable integration branch: `main`
 - Active engineering branch: `wip/fan-array-digital-twin-architecture`
-- Current branch head before the M4 airflow change: `e0a408162b7fcabdfa84ba3b70386efa82385539` (documentation-only CI record).
+- Current branch head before the M4 virtual controller change: `44e3303d400324d0ad30349dbc8beb12e3267e25`.
 - Latest source commit with a successful full CI run: `1a2530b9d071a0c91dbb59fec3049fbc0bae03b1`.
 - M2 implementation commit: `828b3c02ccacc761a57549e090563c1108d4c70f`
 - Latest verified full CI: [46515886060](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46515886060), run against source commit `1a2530b9d071a0c91dbb59fec3049fbc0bae03b1` (parent of the documentation-only `e0a4081` commit) — all four jobs passed.
@@ -19,9 +19,9 @@ The baseline is software-verified, not physically validated. The MI50 system-cur
 ## Current engineering truth
 
 - The checked-out workstream is the fan-array digital-twin branch, not `wip/uncertainty-aware-operating-point`.
-- The fan-array architecture is the central technical reference. Versioned fan and acoustic schemas now cover the principal characterization, source, path, sampling, recording metadata, and model-output fidelity labels. Controller and recording-ingest implementations remain deferred.
+- The fan-array architecture is the central technical reference. Versioned fan and acoustic schemas cover characterization, source, path, sampling, recording metadata, and output fidelity. The M4 common-plenum airflow layer is implemented; the virtual RPM controller is the current coding substage.
 - The four-fan Python engine is a reduced-order speed/rotor/tachometer plant. Its first-order response constants and PWM/RPM characterization must be explicitly supplied; static P-Q curves do not determine transient dynamics.
-- All new synthetic fixtures are software tests only. Dynamic parameters and tonal/PSD source data remain hypothetical until measured. There is no feedback controller, rotor phase-lock loop, WAV ingestion pipeline, partial-correlation model, or fan-to-fan aerodynamic interaction yet.
+- All new synthetic fixtures are software tests only. Dynamic parameters, affinity-law assumptions, and tonal/PSD source data remain hypothetical until measured. There is no rotor phase-lock loop, WAV ingestion pipeline, partial-correlation model, or fan-to-fan aerodynamic interaction yet.
 - No measured MI50 system curve or physical MI50 performance validation is available.
 
 ## M2 — four-fan dynamic model: software milestone complete
@@ -36,11 +36,13 @@ The first reduced-order layer is in `analysis/acoustics/`. Commit `1a2530b9d071a
 
 This is not a WAV/FFT/Welch ingestion pipeline and does not estimate harmonic amplitude from RPM. Unequal-frequency tones remain separate lines; beat envelopes and finite-window leakage are deferred. Partial broadband correlation is rejected rather than silently ignored. Absolute tonal SPL requires calibrated source amplitude, rotor and acoustic phase references, and measured/derived receiver transfer paths; broadband SPL requires calibrated source PSD and receiver paths but no phase reference. No measured MI50 acoustic data or physical acoustic validation is available.
 
-## M4 — first airflow-coupling slice
+## M4 — common-plenum airflow implemented; virtual RPM controller in progress
 
-Added analysis/fan_array/airflow.py as a quasi-steady common-plenum solver. Each positive-RPM fan retains an independent P-Q curve and operating-speed evidence record; the model explicitly applies fan affinity-law scaling from the curve's reference RPM, inverts each curve at a shared static pressure, and solves the system intersection. FanArrayAirflowInput.from_snapshot() binds operating-speed evidence to an actual FanSnapshot value and rejects stopped or faulted fans.
+The first airflow coupling slice is in `analysis/fan_array/airflow.py`. Each positive-RPM fan retains its own P-Q curve and explicit reference/operating RPM evidence. The reduced-order model applies a named fan-affinity-law scaling, inverts each fan curve at one common static pressure, and solves the system intersection. `FanArrayAirflowInput.from_snapshot()` binds the RPM evidence to the exact fan snapshot and rejects stopped/faulted fans. The existing identical-fan solver remains unchanged and is the regression reference. Commit `9505aef` adds the model; follow-up `44e3303` fixes test imports and the suite count. Its Python 3.10/3.12/3.14 workflow lanes pass; the desktop job is still completing.
 
-The legacy identical-fan solver remains unchanged. The tests compare one-fan and identical equal-speed parallel cases against that reference, and exercise unequal-RPM flow contributions, tabulated system curves, short-curve rejection, invalid curve inversion, stopped/faulted inputs, and reverse-flow rejection. This is a reduced-order software model only. Common-plenum pressure equality, affinity-law validity, branch losses, leakage, inactive-fan blockage, fan interaction, and airflow transients remain unvalidated or unmodelled. No MI50 system curve or physical fan-array measurement is available. CI verification for this slice is pending.
+The airflow model is quasi-steady common-plenum only. Affinity-law validity, pressure uniformity, branch losses, leakage, inactive-fan blockage, fan interaction, and transients are not validated or modelled. The MI50 system-curve template remains header-only.
+
+The next M4 substage is a per-fan virtual RPM controller driven by actual tach edge timestamps and edge-index deltas. It requires provenance evidence for numeric gains, PWM settings, setpoints, and timers. The controller is software-only and must preserve the distinction between tach timeout and a confirmed mechanical stall.
 
 ## Progress log
 

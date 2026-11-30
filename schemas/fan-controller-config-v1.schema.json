@@ -1,0 +1,429 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mi50-cooling:schemas:fan-controller-config-v1",
+  "title": "MI50 fan RPM controller configuration v1",
+  "description": "Discrete RPM controller, startup sequencing, safety timeouts and evidence for all numeric settings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "target_rpm",
+    "feed_forward_pwm_percent",
+    "kp_percent",
+    "ki_percent_per_s",
+    "kd_percent_s",
+    "update_interval_s",
+    "startup_delay_s",
+    "startup_pwm_percent",
+    "startup_hold_s",
+    "startup_timeout_s",
+    "tach_timeout_s",
+    "watchdog_timeout_s",
+    "recovery_hold_s",
+    "integral_limit_percent",
+    "fail_safe_pwm_percent",
+    "parameter_evidence",
+    "max_pwm_slew_rate_percent_s"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "target_rpm": {
+      "type": "number",
+      "minimum": 0
+    },
+    "feed_forward_pwm_percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "kp_percent": {
+      "type": "number",
+      "minimum": 0
+    },
+    "ki_percent_per_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "kd_percent_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "update_interval_s": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "startup_delay_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "startup_pwm_percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "startup_hold_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "startup_timeout_s": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "minimum_feedback_rpm": {
+      "type": "number",
+      "minimum": 0
+    },
+    "tach_timeout_s": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "watchdog_timeout_s": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "recovery_hold_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "integral_limit_percent": {
+      "type": "number",
+      "minimum": 0
+    },
+    "max_pwm_slew_rate_percent_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "exclusiveMinimum": 0
+    },
+    "fail_safe_pwm_percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "parameter_evidence": {
+      "type": "array",
+      "minItems": 15,
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "prefixItems": [
+          {
+            "enum": [
+              "target_rpm",
+              "feed_forward_pwm_percent",
+              "kp_percent",
+              "ki_percent_per_s",
+              "kd_percent_s",
+              "update_interval_s",
+              "startup_delay_s",
+              "startup_pwm_percent",
+              "startup_hold_s",
+              "startup_timeout_s",
+              "minimum_feedback_rpm",
+              "tach_timeout_s",
+              "watchdog_timeout_s",
+              "recovery_hold_s",
+              "integral_limit_percent",
+              "max_pwm_slew_rate_percent_s",
+              "fail_safe_pwm_percent"
+            ]
+          },
+          {
+            "$ref": "#/$defs/parameterEvidence"
+          }
+        ],
+        "items": false
+      },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "parameterEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit",
+        "classification",
+        "source",
+        "operating_conditions"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "classification": {
+          "enum": [
+            "manufacturer",
+            "measured",
+            "derived",
+            "hypothetical",
+            "synthetic"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operating_conditions": {
+          "type": "string",
+          "minLength": 1
+        },
+        "standard_uncertainty": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "minimum_feedback_rpm"
+        ]
+      },
+      "then": {
+        "properties": {
+          "parameter_evidence": {
+            "contains": {
+              "properties": {
+                "parameter": {
+                  "const": "minimum_feedback_rpm"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "max_pwm_slew_rate_percent_s"
+        ],
+        "properties": {
+          "max_pwm_slew_rate_percent_s": {
+            "type": "number"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "parameter_evidence": {
+            "contains": {
+              "properties": {
+                "parameter": {
+                  "const": "max_pwm_slew_rate_percent_s"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "parameter_evidence": {
+          "contains": {
+            "prefixItems": [
+              {
+                "const": "target_rpm"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "parameter_evidence": {
+          "contains": {
+            "prefixItems": [
+              {
+                "const": "feed_forward_pwm_percent"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "parameter_evidence": {
+          "contains": {
+            "prefixItems": [
+              {
+                "const": "kp_percent"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "parameter_evidence": {
+          "contains": {
+            "prefixItems": [
+              {
+                "const": "ki_percent_per_s"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "parameter_evidence": {
+          "contains": {
+            "prefixItems": [
+              {
+                "const": "kd_percent_s"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "parameter_evidence": {
+          "contains": {
+            "prefixItems": [
+              {
+                "const": "update_interval_s"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "parameter_evidence": {
+          "contains": {
+            "prefixItems": [
+              {
+                "const": "startup_delay_s"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "parameter_evidence": {
+          "contains": {
+            "prefixItems": [
+              {
+                "const": "startup_pwm_percent"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "parameter_evidence": {
+          "contains": {
+            "prefixItems": [
+              {
+                "const": "startup_hold_s"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "parameter_evidence": {
+          "contains": {
+            "prefixItems": [
+              {
+                "const": "startup_timeout_s"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "parameter_evidence": {
+          "contains": {
+            "prefixItems": [
+              {
+                "const": "tach_timeout_s"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "parameter_evidence": {
+          "contains": {
+            "prefixItems": [
+              {
+                "const": "watchdog_timeout_s"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "parameter_evidence": {
+          "contains": {
+            "prefixItems": [
+              {
+                "const": "recovery_hold_s"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "parameter_evidence": {
+          "contains": {
+            "prefixItems": [
+              {
+                "const": "integral_limit_percent"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "parameter_evidence": {
+          "contains": {
+            "prefixItems": [
+              {
+                "const": "fail_safe_pwm_percent"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mi50-cooling:schemas:fan-controller-output-v1",
+  "title": "MI50 fan controller output trace record v1",
+  "description": "A scheduled controller calculation using the latest available tach-derived RPM estimate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "fan_id",
+    "time_s",
+    "status",
+    "target_rpm",
+    "measured_rpm",
+    "rpm_error",
+    "commanded_pwm_percent",
+    "integral_percent",
+    "output_saturated",
+    "last_tach_edge_time_s",
+    "tach_edge_count"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "fan_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "time_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "status": {
+      "enum": [
+        "off",
+        "starting",
+        "running",
+        "recovering",
+        "tach_timeout",
+        "watchdog"
+      ]
+    },
+    "target_rpm": {
+      "type": "number",
+      "minimum": 0
+    },
+    "measured_rpm": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "rpm_error": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "commanded_pwm_percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "integral_percent": {
+      "type": "number"
+    },
+    "output_saturated": {
+      "type": "boolean"
+    },
+    "last_tach_edge_time_s": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "tach_edge_count": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

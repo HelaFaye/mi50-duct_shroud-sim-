@@ -201,18 +201,16 @@ The chronological baseline and current engineering state are recorded in [`docs/
 
 **Exit:** CI-verified source/path/PSD calculations, followed by a calibrated recording and optical rotor-reference pipeline; no physical acoustic validation until measured A/B comparisons exist.
 
-### M4 — airflow, fan array, and controls
+### M4 — virtual controller and airflow coupling
 
-The first airflow-coupling slice is in analysis/fan_array/airflow.py (see FAN_ARRAY_AIRFLOW_COUPLING.md). It preserves independent fan P-Q curves and applies an explicit fan-affinity-law speed transformation from each curve's reference RPM. A common-plenum pressure solve returns each fan's individual flow. The original identical-fan solver remains unchanged as the equal-speed/equal-curve reference.
+- The quasi-steady common-plenum airflow model is implemented in `analysis/fan_array/airflow.py`; see `FAN_ARRAY_AIRFLOW_COUPLING.md`.
+- Each fan retains its own reference P-Q curve, reference RPM, and operating RPM evidence. Affinity-law speed scaling is explicit and model-labelled.
+- Individual fan flows are solved at one common static pressure; the old identical/equal-sharing solver remains unchanged as a regression reference.
+- The airflow model does not yet cover branch losses, stopped-fan blockage, leakage, nonuniform inlet flow, fan interaction, or transients.
+- The next substage is a virtual controller consuming tach edge-index/timestamp events, with evidence-tagged per-fan settings, PI/PID, startup staggering, anti-windup, watchdog and fault recovery.
+- For unequal fans or RPMs, do not average RPM or sum free-air ratings. Preserve each curve's domain and the common system-pressure constraint.
 
-This initial model is quasi-steady and assumes common inlet and outlet plenums. It rejects stopped/faulted fans and reverse-flow operating points. Branch pressure losses, leakage, bypass, flow maldistribution, inactive-fan blockage, fan interaction, and dynamic air-system response remain deferred. The virtual controller is not implemented by this airflow slice.
-
-- Couple individual fan operating points to the existing airflow solver.
-- Keep identical parallel fans/equal flow sharing as an explicit baseline.
-- Add mixed fans, unequal RPM, flow maldistribution, leakage, and fan interaction only with defensible models and test cases.
-- Add an independent virtual controller consuming actual tach events, with startup staggering, loop timing, saturation/anti-windup, watchdog and fault response.
-
-**Exit:** integrated reduced-order airflow and dynamic fan array with visible assumptions and fidelity labels.
+**Exit:** controller event/trace tests pass on supported Python versions; then integrate controller RPM snapshots with the common-plenum model under documented affinity-law/common-pressure assumptions. No physical tuning or validation is implied by software tests.
 
 ### M5 — browser integration
 
