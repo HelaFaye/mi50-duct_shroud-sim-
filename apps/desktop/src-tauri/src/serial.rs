@@ -345,10 +345,7 @@ pub fn connect_serial(
 }
 
 #[tauri::command]
-pub fn disconnect_serial(
-    app: AppHandle,
-    state: State<'_, SerialState>,
-) -> Result<(), String> {
+pub fn disconnect_serial(app: AppHandle, state: State<'_, SerialState>) -> Result<(), String> {
     let session = state
         .session
         .lock()
@@ -384,10 +381,7 @@ pub fn get_serial_status(
 }
 
 #[tauri::command]
-pub fn start_serial_log(
-    app: AppHandle,
-    state: State<'_, SerialState>,
-) -> Result<String, String> {
+pub fn start_serial_log(app: AppHandle, state: State<'_, SerialState>) -> Result<String, String> {
     let session = state
         .session
         .lock()
