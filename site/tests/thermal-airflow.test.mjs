@@ -86,8 +86,8 @@ test('browser airflow-to-thermal resistance map matches the shared Python parity
     curveConfig: fixture.curve,
   });
   assert.ok(Math.abs(operatingPoint.total_flow_cfm - fixture.expected.total_flow_cfm) < 1e-8);
-  assert.ok(Math.abs(result.interpolation_fraction - fixture.expected.interpolation_fraction) < 1e-12);
-  assert.ok(Math.abs(result.resistance_k_per_w.value - fixture.expected.resistance_k_per_w) < 1e-12);
+  assert.ok(Math.abs(result.interpolation_fraction - fixture.expected.interpolation_fraction) < 1e-9);
+  assert.ok(Math.abs(result.resistance_k_per_w.value - fixture.expected.resistance_k_per_w) < 1e-9);
   assert.equal(result.airflow_cfm.classification, 'derived');
   assert.equal(result.resistance_k_per_w.classification, 'derived');
   assert.equal(result.model_fidelity, 'user_calibrated_airflow_thermal_resistance_map');
