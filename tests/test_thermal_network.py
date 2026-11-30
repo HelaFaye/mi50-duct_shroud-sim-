@@ -103,7 +103,6 @@ class ThermalSteadyStateTests(unittest.TestCase):
     def test_steady_state_rejects_any_component_without_a_boundary_path(self):
         sim = ThermalNetworkSimulator(
             (node("gpu"), node("hbm")),
-            links=(ThermalLink("gpu", "hbm", evidence(1.0, "K/W")),),
             boundaries=(boundary("gpu"),),
         )
         with self.assertRaisesRegex(ValueError, "without a fixed-temperature boundary path"):
