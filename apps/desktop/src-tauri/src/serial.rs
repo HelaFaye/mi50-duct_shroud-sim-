@@ -39,7 +39,7 @@ impl Drop for SerialState {
                 let _ = session.worker.join();
             }
         }
-        if let Ok(slot) = self.log_writer.get_mut() {
+        if let Ok(mut slot) = self.log_writer.lock() {
             if let Some(mut writer) = slot.take() {
                 let _ = writer.flush();
             }
