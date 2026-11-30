@@ -62,8 +62,8 @@ GitHub Actions must pass the configured Python 3.10/3.12/3.14 matrix, browser te
 |---|---|---|---|
 | M0 | Re-establish branch, tree, test and CI baseline; reconcile tracking docs | Verified at `a38710d` | Reproducible branch and CI record; no unrelated regression |
 | M1 | Versioned model contracts and evidence/provenance schemas | v1 contract documented; characterization/array schemas added | Units, provenance, time/event and fidelity semantics are explicit |
-| M2 | Four independent fan dynamics and event-driven tachometer model | First Python reference implementation added; CI verification pending | Four-fan PWM/RPM/rotor state; startup, response, stall, disconnect, tach loss/noise and deterministic traces |
-| M3 | Frequency-domain acoustics | Planned after M2 traces stabilize | BPF harmonics, complex coherent pressure, broadband PSD, receiver-specific results and phasor tests |
+| M2 | Four independent fan dynamics and event-driven tachometer model | Implemented; commit `828b3c0`; full CI run `46513488233` passed | Four-fan PWM/RPM/rotor state; startup/staggering, response, stall, disconnect, tach loss/noise and deterministic traces |
+| M3 | Frequency-domain acoustics | First reduced-order engine implemented; 47 isolated model tests pass; full CI pending | BPF harmonics, complex coherent pressure, broadband PSD, receiver-specific results and phasor tests |
 | M4 | Couple individual fan operation to airflow model | Planned | Equal-sharing reference retained; unequal/mixed cases only with defensible flow-distribution model |
 | M5 | Browser simple/advanced experience | Existing shroud and operating-point UI implemented; new model UI planned | Python/browser parity vectors; simple defaults unchanged; plots accurately labelled |
 | M6 | Desktop simulation/replay, firmware protocol and hardware validation | Read-only serial capture scaffold exists; control integration deferred | Virtual controller and replay precede firmware/hardware coupling |
@@ -84,9 +84,9 @@ Tests cover independent four-fan commands/states, analytic response, startup hys
 
 ## M3 — Frequency-resolved acoustics
 
-Use stable fan RPM and rotor-phase traces. Calculate blade-pass fundamental and harmonics from RPM and blade count. Sum complex pressure for coherent tones after source/receiver transfer functions; combine uncorrelated broadband components as PSD, not coherent pressure or decibels. Add receiver-position and frequency-grid contracts before UI. Test in-phase, anti-phase, and uncorrelated cases; same RPM without calibrated phase is not phase lock.
+The first reduced-order implementation is in [`analysis/acoustics/`](../analysis/acoustics/) and documented in [`FREQUENCY_DOMAIN_ACOUSTICS.md`](FREQUENCY_DOMAIN_ACOUSTICS.md). It calculates BPF harmonics, maps rotor angle through explicit reference evidence, applies receiver-specific complex transfer functions, sums equal-frequency coherent RMS phasors, and propagates/sums broadband PSD under an explicit uncorrelated assumption. Sampling grid/Nyquist and acoustic recording metadata schemas are present.
 
-Start with an inexpensive frequency-domain model and measurement pipeline. Absolute SPL requires a calibrated microphone chain; uncalibrated WAV supports relative dBFS only. Defer transient CFD-derived sources and heavy dependencies.
+This is an input-driven model, not an acoustic source estimator. Unequal-frequency tones remain separate lines; beat envelopes, finite-window leakage, partial correlation, WAV ingestion/Welch analysis, one-third-octave and psychoacoustic metrics remain deferred. Absolute SPL requires measured/derived calibrated source, rotor/acoustic phase references, and receiver-path transfer. No physical acoustic validation is available.
 
 ## M4 — Airflow integration
 

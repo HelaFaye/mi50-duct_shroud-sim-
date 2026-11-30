@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mi50-cooling:schemas:acoustic-frequency-grid-v1",
+  "title": "MI50 acoustic frequency grid v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "sample_rate_hz",
+    "sample_count"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "sample_rate_hz": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "sample_count": {
+      "type": "integer",
+      "minimum": 2
+    }
+  }
+}

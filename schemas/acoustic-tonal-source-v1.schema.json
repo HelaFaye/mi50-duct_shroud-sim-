@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mi50-cooling:schemas:acoustic-tonal-source-v1",
+  "title": "MI50 acoustic tonal source v1",
+  "description": "Evidence-tagged fan harmonic source. Calibrated phase requires independent rotor and acoustic phase references.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "fan_id",
+    "rpm",
+    "blade_count",
+    "rotor_angle_rad",
+    "harmonic_number",
+    "amplitude",
+    "rotor_reference_offset_rad",
+    "source_phase_offset_rad",
+    "calibrated_absolute_pressure"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "fan_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rpm": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "blade_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "rotor_angle_rad": {
+      "type": "number"
+    },
+    "harmonic_number": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "amplitude": {
+      "$ref": "#/$defs/amplitudeEvidence"
+    },
+    "rotor_reference_offset_rad": {
+      "$ref": "#/$defs/phaseEvidence"
+    },
+    "source_phase_offset_rad": {
+      "$ref": "#/$defs/phaseEvidence"
+    },
+    "calibrated_absolute_pressure": {
+      "type": "boolean"
+    }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit",
+        "classification",
+        "source",
+        "operating_conditions"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "classification": {
+          "enum": [
+            "manufacturer",
+            "measured",
+            "derived",
+            "hypothetical",
+            "synthetic"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operating_conditions": {
+          "type": "string",
+          "minLength": 1
+        },
+        "standard_uncertainty": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "amplitudeEvidence": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/evidence"
+        },
+        {
+          "properties": {
+            "value": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unit": {
+              "enum": [
+                "Pa_rms",
+                "relative"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "phaseEvidence": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/evidence"
+        },
+        {
+          "properties": {
+            "unit": {
+              "const": "rad"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "calibrated_absolute_pressure": {
+            "const": true
+          }
+        },
+        "required": [
+          "calibrated_absolute_pressure"
+        ]
+      },
+      "then": {
+        "properties": {
+          "amplitude": {
+            "properties": {
+              "unit": {
+                "const": "Pa_rms"
+              },
+              "classification": {
+                "enum": [
+                  "measured",
+                  "derived"
+                ]
+              }
+            }
+          },
+          "rotor_reference_offset_rad": {
+            "properties": {
+              "classification": {
+                "enum": [
+                  "measured",
+                  "derived"
+                ]
+              }
+            }
+          },
+          "source_phase_offset_rad": {
+            "properties": {
+              "classification": {
+                "enum": [
+                  "measured",
+                  "derived"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

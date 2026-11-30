@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mi50-cooling:schemas:acoustic-transfer-function-v1",
+  "title": "MI50 acoustic transfer function v1",
+  "description": "Receiver/source complex pressure-transfer samples. Interpolation is bounded and calibrated magnitude/phase provenance is explicit.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "receiver_id",
+    "source_id",
+    "calibrated_absolute",
+    "points"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "receiver_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "calibrated_absolute": {
+      "type": "boolean"
+    },
+    "points": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "frequency_hz",
+          "gain_real",
+          "gain_imag"
+        ],
+        "properties": {
+          "frequency_hz": {
+            "type": "number",
+            "minimum": 0
+          },
+          "gain_real": {
+            "$ref": "#/$defs/gainEvidence"
+          },
+          "gain_imag": {
+            "$ref": "#/$defs/gainEvidence"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "unit",
+        "classification",
+        "source",
+        "operating_conditions"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "classification": {
+          "enum": [
+            "manufacturer",
+            "measured",
+            "derived",
+            "hypothetical",
+            "synthetic"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operating_conditions": {
+          "type": "string",
+          "minLength": 1
+        },
+        "standard_uncertainty": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "gainEvidence": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/evidence"
+        },
+        {
+          "properties": {
+            "unit": {
+              "const": "1"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "calibrated_absolute": {
+            "const": true
+          }
+        },
+        "required": [
+          "calibrated_absolute"
+        ]
+      },
+      "then": {
+        "properties": {
+          "points": {
+            "items": {
+              "properties": {
+                "gain_real": {
+                  "properties": {
+                    "classification": {
+                      "enum": [
+                        "measured",
+                        "derived"
+                      ]
+                    }
+                  }
+                },
+                "gain_imag": {
+                  "properties": {
+                    "classification": {
+                      "enum": [
+                        "measured",
+                        "derived"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

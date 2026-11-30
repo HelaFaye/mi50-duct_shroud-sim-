@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mi50-cooling:schemas:model-output-fidelity-v1",
+  "title": "MI50 model output fidelity record v1",
+  "description": "Separates model method, software verification, and physical validation status.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "model_fidelity",
+    "software_status",
+    "physical_validation_status",
+    "input_evidence",
+    "assumptions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "model_fidelity": {
+      "enum": [
+        "analytic_screening",
+        "synthetic_test",
+        "manufacturer_data",
+        "measured",
+        "derived_from_measurement",
+        "frequency_domain_reduced_order",
+        "rans",
+        "cht",
+        "aeroacoustic"
+      ]
+    },
+    "software_status": {
+      "enum": [
+        "not_checked",
+        "tests_passed",
+        "tests_failed"
+      ]
+    },
+    "physical_validation_status": {
+      "enum": [
+        "not_physically_validated",
+        "comparison_pending",
+        "validated_against_measurement"
+      ]
+    },
+    "input_evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "classification",
+          "source",
+          "operating_conditions"
+        ],
+        "properties": {
+          "classification": {
+            "enum": [
+              "manufacturer",
+              "measured",
+              "derived",
+              "hypothetical",
+              "synthetic"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "operating_conditions": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "validation_reference": {
+      "type": "string"
+    },
+    "validation_error_metric": {
+      "type": "string"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "physical_validation_status": {
+            "const": "validated_against_measurement"
+          }
+        },
+        "required": [
+          "physical_validation_status"
+        ]
+      },
+      "then": {
+        "required": [
+          "validation_reference",
+          "validation_error_metric"
+        ]
+      }
+    }
+  ]
+}

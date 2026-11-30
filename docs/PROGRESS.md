@@ -8,7 +8,9 @@ _Last updated: 2026-11-30_
 - Stable integration branch: `main`
 - Active engineering branch: `wip/fan-array-digital-twin-architecture`
 - Verified M0 baseline commit: `a38710d2f3636930371ac5085932dcaf66f436d3`
-- Latest verified full CI at that baseline: [46481427685](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46481427685)
+- M0 baseline full CI: [46481427685](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46481427685)
+- M2 implementation commit: `828b3c02ccacc761a57549e090563c1108d4c70f`
+- Latest verified full CI at the M2 commit: [46513488233](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46513488233) — all four jobs passed.
 - CI evidence: Python 3.10/3.12/3.14, generated site-data check, browser-module tests, Rust formatting/backend tests, and Tauri Linux compilation all passed.
 - Existing capabilities include the deterministic airflow/operating-point models, fan data, browser shroud editor and STL/OpenSCAD export, simple/advanced web experience, and Tauri read-only serial capture.
 
@@ -17,18 +19,22 @@ The baseline is software-verified, not physically validated. The MI50 system-cur
 ## Current engineering truth
 
 - The checked-out workstream is the fan-array digital-twin branch, not `wip/uncertainty-aware-operating-point`.
-- The fan-array architecture is the central technical reference. Versioned fan-characterization and array-configuration schemas plus an executable model contract are included in this milestone; controller/acoustic contracts remain explicitly not implemented.
+- The fan-array architecture is the central technical reference. Versioned fan and acoustic schemas now cover the principal characterization, source, path, sampling, recording metadata, and model-output fidelity labels. Controller and recording-ingest implementations remain deferred.
 - The four-fan Python engine is a reduced-order speed/rotor/tachometer plant. Its first-order response constants and PWM/RPM characterization must be explicitly supplied; static P-Q curves do not determine transient dynamics.
-- All new synthetic fixtures are software tests only. Dynamic parameters remain hypothetical until measured. The engine does not yet implement feedback control, phase synchronization, frequency-resolved acoustics, or fan-to-fan aerodynamic interaction.
+- All new synthetic fixtures are software tests only. Dynamic parameters and tonal/PSD source data remain hypothetical until measured. There is no feedback controller, rotor phase-lock loop, WAV ingestion pipeline, partial-correlation model, or fan-to-fan aerodynamic interaction yet.
 - No measured MI50 system curve or physical MI50 performance validation is available.
 
-## Active milestone: M2 — four-fan dynamic model
+## M2 — four-fan dynamic model: software milestone complete
 
-The initial Python implementation introduces independent fan instances, provenance-tagged characterization, bounded RPM/PWM interpolation, separate rise/fall response time constants, rotor integration, tachometer edge events, seeded tach dropout/jitter, stall/disconnect injection, and deterministic virtual-time array coordination.
+The implementation is in `analysis/fan_array/`. Each fan has independent PWM, RPM, rotor-angle, tachometer, and fault state. It uses provenance-tagged RPM/PWM characterization, separate rise/fall response constants, analytic first-order speed response, rotor integration, event-driven tach edges, seeded tach dropout/jitter, stall/disconnect injection, restart, and deterministic common virtual time. The tests cover independent speed mismatch, startup staggering, faults, recovery, and timestep-partition-stable event traces. Commit `828b3c0` passed the full Python 3.10/3.12/3.14, browser, generated-site-data, and Tauri Linux CI workflow in run `46513488233`.
 
-The first-order plant and coast-down/stall behaviors are deliberately reduced-order. A stalled fan is locked immediately; a disconnected fan coasts down using the supplied falling time constant. Those simplifications require future characterization before predictive use. Tachometer phase is an arbitrary edge reference unless calibrated; ordinary two-pulse/revolution tach feedback does not provide absolute blade index.
+The plant remains reduced-order: stall is an ideal immediate rotor lock, and disconnection uses the falling time constant as a coast-down approximation. Dynamic parameters are not inferred from static P-Q data and remain hypothetical until measured. The software milestone is complete; physical fan characterization and validation are not.
 
-## Progress log
+## Active milestone: M3 — frequency-domain acoustics
+
+The first reduced-order layer is in `analysis/acoustics/`. It computes BPF and harmonics, maps mechanical rotor angle through an explicit rotor-reference calibration, applies receiver-specific complex transfer functions, and sums exactly equal-frequency RMS phasors. It keeps broadband PSD separate, propagates PSD by `|H|²`, and sums only under an explicit uncorrelated-source assumption. Frequency-grid, Nyquist, sampling, tonal-source, transfer-function, receiver, and recording metadata contracts are documented and versioned. The isolated fan/acoustic test suite currently passes 47/47 tests; full repository CI is pending.
+
+This is not a WAV/FFT/Welch pipeline and does not estimate harmonic amplitude from RPM. Unequal-frequency tones remain separate lines; beat envelopes and finite-window leakage are deferred. Partial broadband correlation is rejected rather than silently ignored. Absolute SPL remains gated on calibrated source amplitude, rotor and acoustic phase references, and measured/derived receiver transfer paths. No measured MI50 acoustic data or physical acoustic validation is available.
 
 ## Progress log
 
@@ -54,7 +60,9 @@ The first-order plant and coast-down/stall behaviors are deliberately reduced-or
 | 2026-11-30 | Added a simple-by-default GitHub Pages experience with a hazard-striped Advanced workbench toggle; documented desktop/mobile capability split and staged fan-array digital-twin architecture | UI, docs, and UI-contract test through `1230ae5`; [CI run 46476497857](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46476497857) passed Python 3.10/3.12/3.14 and all browser-module tests, including the new simple-default/advanced-opt-in assertions. Quick mode still uses the hypothetical default system resistance; high-fidelity acoustic/thermal models and companion app binaries are not implemented. |
 | 2026-11-30 | Scaffolded Tauri 2 Linux desktop companion with read-only USB serial discovery/capture and JSONL logging | Added Rust native commands/events, desktop-only advanced UI panel, capture schema, serial frontend adapter, starter icon, and Linux CI. [CI run 46479700155](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46479700155) passed Python 3.10/3.12/3.14, browser tests, Rust formatting, native Rust unit tests, and Tauri desktop `cargo check`. No physical ESP32 serial test, fan-control protocol, packaged installer, or mobile build yet. |
 
-| 2026-11-30 | Added the first deterministic fan-array dynamics engine and v1 model contracts | Added independent fan PWM/RPM/rotor instances, first-order rise/fall speed response with explicit evidence-tagged parameters, event-driven tach edges, seeded dropout/jitter, stall/disconnect injection, and virtual-time array coordination. Added 20 synthetic tests and two JSON Schemas. Isolated test suite: 20/20 passed; compileall, JSON parsing/schema meta-validation, representative four-fan schema validation, and whitespace scan passed. Full repository CI pending. Reduced-order software verification only; no fan dynamics, rotor reference, acoustic, or MI50 physical validation yet. |
+| 2026-11-30 | Added the first deterministic fan-array dynamics engine and v1 model contracts | Added independent fan PWM/RPM/rotor instances, first-order rise/fall speed response with explicit evidence-tagged parameters, event-driven tach edges, seeded dropout/jitter, stall/disconnect injection, and virtual-time array coordination. Added 20 synthetic tests and two JSON Schemas. Isolated tests: 20/20 passed. Commit `828b3c0`; full workflow [46513488233](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46513488233) passed all four jobs (Python 3.10/3.12/3.14, browser/data checks, and Tauri Linux). Reduced-order software verification only; no fan dynamics, rotor reference, acoustic, or MI50 physical validation yet. |
+
+| 2026-11-30 | Added first frequency-domain acoustics layer and acoustic provenance schemas | Added BPF/harmonic source records, explicit rotor-reference and acoustic-phase evidence, receiver-specific complex transfer paths, coherent equal-frequency RMS phasor summation, one-sided broadband PSD propagation and uncorrelated power summation. Added frequency-grid, tonal-source, transfer-function, and recording-metadata schemas plus 26 synthetic acoustic tests; added a startup-staggering dynamic-model test. Isolated model suite: 47/47 passed; full repository CI pending. No measured acoustic source spectra, calibrated rotor references, transfer functions, WAV pipeline, or physical validation yet. |
 
 ## Update protocol
 

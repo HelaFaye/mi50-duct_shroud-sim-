@@ -192,13 +192,14 @@ The chronological baseline and current engineering state are recorded in [`docs/
 
 ### M3 — frequency-resolved acoustics
 
-- Compute BPF and harmonics from RPM and blade count.
-- Sum coherent tonal sources as complex pressure after receiver-dependent transfer functions.
-- Combine uncorrelated broadband sources by PSD.
-- Add multiple receiver positions, frequency-grid contracts, narrowband/one-third-octave and calibrated overall metrics.
-- Preserve the distinction between RPM lock and actual rotor-phase observability.
+- The first reduced-order model is implemented in `analysis/acoustics/` and documented in `FREQUENCY_DOMAIN_ACOUSTICS.md`.
+- It calculates BPF/harmonics, uses explicit rotor-reference and acoustic-phase evidence, applies receiver-specific complex transfer functions, and sums RMS phasors at exactly equal frequencies.
+- It propagates one-sided broadband PSD by squared transfer magnitude and sums only under the explicit uncorrelated-source assumption.
+- Frequency-grid/Nyquist, tonal-source, transfer-function, and recording-metadata schemas are present.
+- Remain explicit that unequal-frequency beat envelopes, finite-window leakage, partial correlation, WAV/Welch ingestion, one-third-octave/psychoacoustic metrics, and measured source spectra are not implemented.
+- Preserve the distinction between RPM lock and actual rotor-phase observability; never emit calibrated SPL without measured/derived source, rotor/acoustic phase, and receiver-path calibration provenance.
 
-**Exit:** deterministic in-phase/anti-phase phasor tests, broadband power tests, receiver-specific outputs, and calibrated-measurement caveats.
+**Exit:** CI-verified source/path/PSD calculations, followed by a calibrated recording and optical rotor-reference pipeline; no physical acoustic validation until measured A/B comparisons exist.
 
 ### M4 — airflow, fan array, and controls
 

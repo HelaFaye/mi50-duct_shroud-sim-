@@ -1,0 +1,301 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mi50-cooling:schemas:acoustic-recording-v1",
+  "title": "MI50 acoustic recording metadata v1",
+  "description": "Traceability metadata for a recorded acoustic experiment; this schema does not calibrate a recording or establish an SPL result.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "recording_id",
+    "wav_sha256",
+    "sample_rate_hz",
+    "sample_count",
+    "channel_count",
+    "sample_format",
+    "microphone",
+    "gain_chain",
+    "calibration",
+    "receiver",
+    "environment",
+    "duct_configuration_id",
+    "fan_operating_points",
+    "analysis"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "recording_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "wav_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "sample_rate_hz": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "sample_count": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "channel_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "sample_format": {
+      "enum": [
+        "pcm_16",
+        "pcm_24",
+        "pcm_32",
+        "float_32",
+        "float_64"
+      ]
+    },
+    "microphone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "manufacturer",
+        "model",
+        "position_m",
+        "orientation_deg"
+      ],
+      "properties": {
+        "manufacturer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "serial_number": {
+          "type": "string"
+        },
+        "position_m": {
+          "$ref": "#/$defs/vector3"
+        },
+        "orientation_deg": {
+          "$ref": "#/$defs/vector3"
+        }
+      }
+    },
+    "gain_chain": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "device",
+          "gain_db"
+        ],
+        "properties": {
+          "device": {
+            "type": "string",
+            "minLength": 1
+          },
+          "gain_db": {
+            "type": "number"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "calibration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "absolute_calibration",
+        "calibration_method"
+      ],
+      "properties": {
+        "absolute_calibration": {
+          "type": "boolean"
+        },
+        "calibration_method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sensitivity_v_per_pa": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "reference_frequency_hz": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "reference_level_db_spl": {
+          "type": "number"
+        },
+        "calibrated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "certificate_reference": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "absolute_calibration": {
+                "const": true
+              }
+            },
+            "required": [
+              "absolute_calibration"
+            ]
+          },
+          "then": {
+            "required": [
+              "sensitivity_v_per_pa",
+              "reference_frequency_hz",
+              "reference_level_db_spl",
+              "calibrated_at"
+            ]
+          }
+        }
+      ]
+    },
+    "receiver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "receiver_id",
+        "room_id",
+        "position_m"
+      ],
+      "properties": {
+        "receiver_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "room_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "position_m": {
+          "$ref": "#/$defs/vector3"
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ambient_temperature_c",
+        "relative_humidity_percent",
+        "barometric_pressure_pa"
+      ],
+      "properties": {
+        "ambient_temperature_c": {
+          "type": "number"
+        },
+        "relative_humidity_percent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "barometric_pressure_pa": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "duct_configuration_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "fan_operating_points": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fan_id",
+          "rpm",
+          "pwm_percent",
+          "blade_count",
+          "rotor_reference_calibrated"
+        ],
+        "properties": {
+          "fan_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rpm": {
+            "type": "number",
+            "minimum": 0
+          },
+          "pwm_percent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "blade_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "rotor_angle_rad": {
+            "type": "number"
+          },
+          "rotor_reference_calibrated": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "window",
+        "segment_length_samples",
+        "overlap_fraction",
+        "frequency_resolution_hz"
+      ],
+      "properties": {
+        "window": {
+          "enum": [
+            "rectangular",
+            "hann",
+            "hamming",
+            "blackman"
+          ]
+        },
+        "segment_length_samples": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "overlap_fraction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.99
+        },
+        "frequency_resolution_hz": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    }
+  },
+  "$defs": {
+    "vector3": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number"
+      }
+    }
+  }
+}

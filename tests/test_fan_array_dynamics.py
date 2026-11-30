@@ -286,6 +286,21 @@ class FanArraySimulatorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unique"):
             FanArraySimulator((FanInstance("dup", characterization()), FanInstance("dup", characterization())))
 
+    def test_startup_staggering_uses_independent_command_times(self):
+        array = FanArraySimulator(
+            FanInstance(
+                f"fan-{index}", characterization(rise_tau=0.5),
+                tachometer=TachometerConfig(enabled=False),
+            )
+            for index in range(4)
+        )
+        for index in range(4):
+            array.command_pwm(f"fan-{index}", 100.0)
+            array.advance(0.25)
+        rpm = [array.snapshot(f"fan-{index}").rpm for index in range(4)]
+        self.assertTrue(all(left > right for left, right in zip(rpm, rpm[1:])))
+        self.assertTrue(all(value > 0.0 for value in rpm))
+
     def test_unknown_fan_id_is_rejected(self):
         array = self.make_array()
         with self.assertRaisesRegex(KeyError, "unknown fan_id"):

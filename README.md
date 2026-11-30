@@ -14,7 +14,8 @@ The main implemented capabilities are:
 - Weighted photogrammetry scale fitting in `scripts/photogrammetry_scale_fit.py`.
 - MI50 envelope, public-source, physical-measurement, and photogrammetry documentation under `docs/` and at the repository root.
 - A parametric shroud editor and in-browser operating-point/acoustic simulation under `site/`, with watertight STL and OpenSCAD export (see [`docs/SHROUD_EDITOR.md`](docs/SHROUD_EDITOR.md)).
-- A first hardware-independent fan-array dynamics engine under `analysis/fan_array/`, with independent PWM/RPM/rotor states and event-driven tachometer traces (see [`docs/FAN_ARRAY_MODEL_CONTRACTS.md`](docs/FAN_ARRAY_MODEL_CONTRACTS.md)).
+- A hardware-independent fan-array dynamics engine under `analysis/fan_array/`, with independent PWM/RPM/rotor states and event-driven tachometer traces (see [`docs/FAN_ARRAY_MODEL_CONTRACTS.md`](docs/FAN_ARRAY_MODEL_CONTRACTS.md)).
+- A first frequency-domain acoustic model under `analysis/acoustics/`, with coherent tonal phasors, receiver transfer functions, and uncorrelated broadband PSD propagation (see [`docs/FREQUENCY_DOMAIN_ACOUSTICS.md`](docs/FREQUENCY_DOMAIN_ACOUSTICS.md)).
 - Automated unit tests under `tests/` and GitHub Actions under `.github/workflows/`.
 
 The following deliverables are **not present in this checkout**: the original OpenSCAD reference models and reference STL meshes, the earlier duct-sizing script, fan-catalog CSV, and a CFD-ready geometry/boundary-condition package. (The parametric editor generates new shroud STL/OpenSCAD files; it is not a restoration of the original models.) They must be restored from their authoritative source or developed in separate changes before the repository can be described as containing them.
@@ -28,7 +29,10 @@ The engineering roadmap, milestone acceptance criteria, branching policy, and cu
 - [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md) — milestone plan and engineering gates.
 - [`docs/PROGRESS.md`](docs/PROGRESS.md) — current baseline, completed work, active milestone, and dated progress log.
 - [`docs/FAN_ARRAY_DIGITAL_TWIN_ARCHITECTURE.md`](docs/FAN_ARRAY_DIGITAL_TWIN_ARCHITECTURE.md) — central thermal, acoustic, airflow, and control architecture.
-- [`docs/FAN_ARRAY_MODEL_CONTRACTS.md`](docs/FAN_ARRAY_MODEL_CONTRACTS.md) — executable fan-array v1 model contract and deferred controller/acoustic interfaces.
+- [`docs/FAN_ARRAY_MODEL_CONTRACTS.md`](docs/FAN_ARRAY_MODEL_CONTRACTS.md) — executable fan-array v1 model contract and deferred controller interfaces.
+- [`docs/FREQUENCY_DOMAIN_ACOUSTICS.md`](docs/FREQUENCY_DOMAIN_ACOUSTICS.md) — frequency-domain tone/PSD conventions, calibration gates, and limits.
+- [`schemas/acoustic-frequency-grid-v1.schema.json`](schemas/acoustic-frequency-grid-v1.schema.json), [`schemas/acoustic-tonal-source-v1.schema.json`](schemas/acoustic-tonal-source-v1.schema.json), [`schemas/acoustic-transfer-function-v1.schema.json`](schemas/acoustic-transfer-function-v1.schema.json), and [`schemas/acoustic-recording-v1.schema.json`](schemas/acoustic-recording-v1.schema.json) — versioned acoustic source, transfer, sampling, and recording contracts.
+- [`schemas/model-output-fidelity-v1.schema.json`](schemas/model-output-fidelity-v1.schema.json) — explicit model fidelity, software verification, and physical-validation status.
 - [`schemas/fan-characterization-v1.schema.json`](schemas/fan-characterization-v1.schema.json) and [`schemas/fan-array-config-v1.schema.json`](schemas/fan-array-config-v1.schema.json) — versioned characterization and array configuration schemas.
 - [`docs/UNCERTAINTY_MODEL_SPEC.md`](docs/UNCERTAINTY_MODEL_SPEC.md) — accepted uncertainty-data and propagation contract.
 - [`docs/M2_UNCERTAINTY_ENGINE.md`](docs/M2_UNCERTAINTY_ENGINE.md) — M2 v1 uncertainty-engine operation, report semantics, and limitations.
@@ -52,7 +56,7 @@ The project uses Python's standard library for its analysis and tests; no third-
 python3 -m unittest discover -s tests -v
 ```
 
-The combined Python suite currently contains 183 tests covering the deterministic solver, measured-curve solver, sensitivity and uncertainty engines, electrical model, fan datasets, and photogrammetry scale fitting. The browser modules have their own Node test suite (`node --test site/tests/*.test.mjs`). GitHub Actions runs both on Python 3.10, 3.12, and 3.14 for pushes and pull requests.
+The combined Python suite currently contains 210 tests covering the deterministic solver, measured-curve solver, sensitivity and uncertainty engines, electrical model, fan datasets, and photogrammetry scale fitting. The browser modules have their own Node test suite (`node --test site/tests/*.test.mjs`). GitHub Actions runs both on Python 3.10, 3.12, and 3.14 for pushes and pull requests.
 
 ## Fan/system operating-point solver
 
@@ -106,6 +110,12 @@ The model assumes identical fans with equal flow sharing, a steady-state fan cur
 The first Python reference model is in `analysis/fan_array/`. It models each fan independently and advances RPM and rotor angle in deterministic virtual time. RPM/PWM operating points, start/minimum-running thresholds, and rise/fall time constants are explicit inputs with evidence metadata. The engine does not infer transient response from static P-Q curves. Tachometer edges are emitted at rotor phase crossings; configurable dropout and timestamp jitter use deterministic per-fan seeds. Stall, disconnection/coast-down, sensor loss, and restart can be injected without hardware.
 
 The default test fixtures are synthetic. Do not interpret their response constants as measured ARCTIC, Noctua, or MI50 properties. The current model is not a PID controller, does not synchronize rotor phase, and does not predict coherent acoustic cancellation. See [the model contract](docs/FAN_ARRAY_MODEL_CONTRACTS.md) for units, provenance, assumptions, and limits.
+
+## Frequency-domain acoustic model
+
+The first reduced-order layer is in `analysis/acoustics/`. It computes blade-pass harmonics from RPM/blade count, derives source phase from rotor angle plus explicit rotor-reference and acoustic-phase calibration, propagates each tone through a receiver-specific complex transfer function, and sums coherent RMS phasors only at exactly equal frequencies. Broadband source spectra remain separate: the model propagates PSD by `|H|²` and combines sources only when the uncorrelated assumption is explicitly selected. Unsupported partial correlation fails closed.
+
+Absolute SPL is emitted only when source amplitude, rotor reference, acoustic phase reference, and the receiver path all carry measured/derived calibration provenance. Uncalibrated source amplitudes remain relative and do not produce dB SPL. The implementation does not yet ingest WAV files, estimate spectra with Welch processing, model close-frequency beat envelopes, compute one-third-octave/psychoacoustic metrics, or predict acoustic source amplitudes from fan RPM. See [the acoustic contract](docs/FREQUENCY_DOMAIN_ACOUSTICS.md).
 
 ## M2 v1 uncertainty propagation
 

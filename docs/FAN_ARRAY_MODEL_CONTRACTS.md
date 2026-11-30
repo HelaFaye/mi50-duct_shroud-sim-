@@ -51,14 +51,24 @@ The next controller layer must define per-fan RPM targets, gains, update interva
 
 Distributed controllers additionally require clock identity, offset/skew, sequence-matched synchronization timestamps, clock-domain tags, path delay/asymmetry uncertainty, packet latency/jitter/loss, duplicate/out-of-order handling, and stale-command behavior. Transmit and receive timestamps must refer to the same sync sequence.
 
-## Acoustic source and recording contract (not yet implemented)
+## Acoustic source and recording contract (partial v1 implementation)
 
-Tonal source records will identify fan, source location/orientation, calibrated rotor reference, RPM at capture, blade count, harmonic, frequency, complex source pressure (or explicitly relative amplitude), phase convention, calibration, and provenance. Blade-pass frequency is RPM / 60 × blade count. Harmonics remain separate. Coherent tones are summed as complex pressure after propagation transfer functions; uncorrelated broadband components are combined as power spectral densities with explicit correlation assumptions.
+The reduced-order implementation is in `analysis/acoustics/` and is specified in [`FREQUENCY_DOMAIN_ACOUSTICS.md`](FREQUENCY_DOMAIN_ACOUSTICS.md).
 
-Recording metadata must include WAV hash, sample rate, channels/sample format, microphone identity and location/orientation, gain chain, calibration sensitivity/date, duct/room configuration, fan operating points, ambient conditions, repeat count, and PSD/window settings. An uncalibrated WAV supports relative dBFS analysis, not absolute dB SPL.
+- `TonalSource` identifies the fan, RPM, blade count, mechanical rotor angle, harmonic, RMS source amplitude, rotor-reference offset, acoustic source phase offset, unit, evidence classification, and calibration status. BPF is RPM / 60 × blade count; harmonic phase multiplies mechanical angle by harmonic × blade count.
+- A rotor-reference offset maps the simulator angle zero to a physical blade datum; the acoustic phase offset maps that datum to the tonal source phase. They are separate from propagation phase.
+- `AcousticTransferFunction` binds a source to a receiver and contains complex pressure-transfer samples with evidence. Interpolation is linear in complex Cartesian coordinates; extrapolation is disabled.
+- `AcousticFrequencyGrid` declares sample rate, sample count, frequency resolution, and Nyquist. Exact tone lines are not rounded to DFT bins in v1.
+- Coherent sources are summed as complex RMS amplitudes only at exactly equal frequencies. Different-frequency tones remain independent lines rather than being treated as synchronized.
+- `BroadbandSourceSpectrum` carries a one-sided PSD on an exact grid. The receiver path applies `|H|²`; v1 sums PSD only for the explicit uncorrelated model. Partial correlation/cross-spectral matrices are rejected as not implemented.
+- Tonal SPL requires calibrated Pa RMS source amplitudes, measured/derived rotor-reference and acoustic-phase evidence, and calibrated measured/derived receiver-path transfer functions.
+- Broadband SPL has no phase-reference requirement; it requires calibrated Pa²/Hz source PSDs with measured/derived provenance and calibrated measured/derived receiver paths.
+- Relative or uncalibrated inputs produce no dB SPL value. Exact zero pressure is represented as null rather than a non-finite negative-infinity JSON value.
 
-Receiver outputs must identify receiver coordinates, transfer-function provenance, frequency grid, coherent/broadband treatment, weighting, and fidelity. A single receiver result is not a universal array-noise result.
+Versioned schemas cover the frequency grid, tonal source, complex transfer function, and recording metadata. Recording metadata includes WAV SHA-256, sample format/rate/channels, microphone and receiver positions, gain chain, calibration, room/duct setup, environment, fan operating points, and spectral processing configuration.
+
+WAV reading, microphone calibration ingestion, Welch PSD estimation, repeated-recording uncertainty, time-domain beat-envelope reconstruction, one-third-octave/psychoacoustic metrics, and acoustic source estimation are not implemented. A relative or uncalibrated recording supports relative spectral comparison, not absolute dB SPL. The model has no measured source spectra or validated receiver transfer functions at present.
 
 ## Output fidelity
 
-Use explicit labels such as `analytic_screening`, `synthetic_test`, `manufacturer_data`, `measured`, `derived_from_measurement`, `rans`, `cht`, and `aeroacoustic`. High-fidelity labels require solver/case/mesh/boundary/convergence/validation provenance. Passing a software test never upgrades model fidelity or establishes physical validation.
+Use explicit labels such as `analytic_screening`, `synthetic_test`, `manufacturer_data`, `measured`, `derived_from_measurement`, `frequency_domain_reduced_order`, `rans`, `cht`, and `aeroacoustic`. The `model-output-fidelity-v1.schema.json` record keeps model method, software-test status, and physical-validation status separate; `tests_passed` does not mean `validated_against_measurement`. High-fidelity labels require solver/case/mesh/boundary/convergence/validation provenance. Passing a software test never upgrades model fidelity or establishes physical validation.
