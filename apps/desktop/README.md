@@ -34,6 +34,8 @@ cargo install tauri-cli --version '^2' --locked
 
 For other distributions, use the platform-specific prerequisites in the [Tauri v2 documentation](https://v2.tauri.app/start/prerequisites/).
 
+**Dependency lockfile:** this scaffold does not yet check in `Cargo.lock`. Cargo generates one on the first build, but a release checkout should commit that generated file and use `--locked` in CI/builds so the Rust dependency graph is reproducible.
+
 ## Development
 
 Terminal 1, from the repository root:
