@@ -1,2 +1,5 @@
 *.pyc
 /results/*.json
+
+// Rust/Tauri build outputs
+**/target/
