@@ -20,10 +20,15 @@
   <header class="topbar">
     <div class="brand"><span class="brand-mark">MI50</span><div><strong>Active Cooling Lab</strong><small>Parametric shroud editor &amp; airflow simulation</small></div></div>
     <nav class="top-actions" aria-label="Project actions">
-      <button id="save-preset" class="btn btn-secondary" type="button">Save preset</button>
-      <label class="btn btn-secondary file-button">Load preset<input id="load-preset" type="file" accept=".json,application/json"></label>
-      <button id="copy-link" class="btn btn-secondary" type="button">Copy link</button>
-      <button id="reset" class="btn btn-quiet" type="button">Reset</button>
+      <button id="mode-toggle" class="mode-toggle" type="button" aria-pressed="false">
+        <span aria-hidden="true">⚠</span><span class="mode-toggle-label">Advanced workbench</span><span aria-hidden="true">⚠</span>
+      </button>
+      <div class="top-advanced-actions advanced-only">
+        <button id="save-preset" class="btn btn-secondary" type="button">Save preset</button>
+        <label class="btn btn-secondary file-button">Load preset<input id="load-preset" type="file" accept=".json,application/json"></label>
+        <button id="copy-link" class="btn btn-secondary" type="button">Copy link</button>
+        <button id="reset" class="btn btn-quiet" type="button">Reset</button>
+      </div>
     </nav>
   </header>
 
@@ -31,10 +36,35 @@
     <section class="intro">
       <div>
         <p class="eyebrow">AMD RADEON INSTINCT MI50 · PASSIVE-COOLER FAN SHROUD</p>
-        <h1>Design the shroud, then check the airflow.</h1>
-        <p class="subhead">Every change rebuilds a watertight mesh for printing and an equivalent OpenSCAD model, and re-solves the fan/system operating point with the same algorithm as the repository's Python solver.</p>
+        <h1>Build a better-cooling shroud.</h1>
+        <p class="subhead">Choose a fan layout, preview the shroud, and get a first-pass airflow estimate. Open the advanced workbench for detailed geometry, fan curves, system assumptions, and acoustic calculations.</p>
       </div>
       <div class="intro-note"><strong>Screening tool, not sign-off</strong><span>Cooler inlet dimensions and system resistance are not publicly measured. Values marked <em>unmeasured</em> or <em>hypothetical</em> must be replaced with measurements from your card before the results mean anything for cooling.</span></div>
+    </section>
+
+
+    <section class="quick-start panel" aria-labelledby="quick-title">
+      <div class="panel-head">
+        <div><span class="section-tag">QUICK CONFIGURATION</span><h2 id="quick-title">Start with a simple setup</h2></div>
+        <span class="chip">Browser-based estimate</span>
+      </div>
+      <div class="quick-layout">
+        <form id="quick-controls" class="quick-controls" autocomplete="off">
+          <label>Fan size<select id="quick-fan-size"></select></label>
+          <label>Number of fans<select id="quick-fan-count">
+            <option value="1">1 fan</option><option value="2">2 fans</option><option value="3">3 fans</option><option value="4">4 fans</option>
+          </select></label>
+          <label>Fan arrangement<select id="quick-fan-axis">
+            <option value="height">Along card height</option><option value="thickness">Along card thickness</option>
+          </select></label>
+          <label>Fan model<select id="quick-fan-model"></select></label>
+        </form>
+        <div class="quick-guidance">
+          <strong>What this estimate means</strong>
+          <p>We estimate airflow from published fan data and an assumed cooler resistance. The temperature result is the average air-stream rise—not the GPU, HBM, or VRM temperature.</p>
+          <p class="field-note tag-hypothetical">Default cooler dimensions and resistance are not measured MI50 values. Replace them with measurements in the advanced workbench before using results for hardware decisions.</p>
+        </div>
+      </div>
     </section>
 
     <div class="main-grid">
@@ -57,13 +87,20 @@
         </div>
       </section>
 
-      <aside class="controls-card panel" aria-labelledby="controls-title">
+      <aside class="controls-card panel advanced-only" aria-labelledby="controls-title">
         <div class="panel-head"><div><span class="section-tag">02 / PARAMETERS</span><h2 id="controls-title">Shroud geometry</h2></div></div>
         <form id="controls" class="controls" autocomplete="off"></form>
       </aside>
     </div>
 
-    <section class="sim-card panel" aria-labelledby="sim-title">
+    <section class="quick-results panel basic-only" aria-labelledby="quick-results-title">
+      <div class="panel-head"><div><span class="section-tag">FIRST-PASS RESULT</span><h2 id="quick-results-title">Cooling estimate</h2></div><span class="chip">Reduced-order model</span></div>
+      <div id="quick-sim-status" class="sim-status" role="status">Calculating…</div>
+      <dl id="quick-metrics" class="metrics metrics-large"></dl>
+      <p class="noise-method">These are screening estimates. Bulk-air temperature rise is not a component-temperature prediction, and the default system resistance is hypothetical.</p>
+    </section>
+
+    <section class="sim-card panel advanced-only" aria-labelledby="sim-title">
       <div class="panel-head"><div><span class="section-tag">03 / SIMULATION</span><h2 id="sim-title">Fan / system operating point</h2></div><span class="chip">Reduced-order</span></div>
       <div class="sim-layout">
         <form id="sim-controls" class="controls sim-controls" autocomplete="off">
@@ -113,7 +150,7 @@
       </div>
     </section>
 
-    <section class="acoustics-card panel" aria-labelledby="acoustics-title">
+    <section class="acoustics-card panel advanced-only" aria-labelledby="acoustics-title">
       <div class="panel-head"><div><span class="section-tag">04 / ACOUSTICS</span><h2 id="acoustics-title">Noise target &amp; acoustic budget</h2></div><span class="chip">First-order estimate</span></div>
       <div class="acoustics-layout">
         <form class="acoustic-fields" id="noise-form" autocomplete="off">
@@ -139,7 +176,15 @@
       </div>
     </section>
 
-    <section class="notes-grid" aria-label="Project documentation">
+    <section class="companion-note panel basic-only" aria-labelledby="companion-title">
+      <span class="section-tag">DESKTOP &amp; MOBILE COMPANION</span>
+      <h2 id="companion-title">For hardware control and full simulations</h2>
+      <p>The website is designed for quick configuration and browser-based analysis. Direct fan-hub control, measurement acquisition, and heavyweight CFD/thermal/acoustic runs will require a companion application.</p>
+      <a href="../docs/APP_AND_WEB_EXPERIENCE.md">See the web and app capability plan</a>
+      <span class="field-note">Companion applications are planned; downloads are not available yet.</span>
+    </section>
+
+    <section class="notes-grid advanced-only" aria-label="Project documentation">
       <article class="note-card"><span class="section-tag">PROVENANCE</span><h3>Where the fan data comes from</h3><p>Each embedded curve carries its source file and SHA-256. The P9 Max table comes from ARCTIC's CFD workbook and has no published pointwise uncertainty.</p><a href="../docs/ARCTIC_P9_MAX_CURVE_PROVENANCE.md">P9 Max curve provenance</a></article>
       <article class="note-card"><span class="section-tag">HARDWARE EVIDENCE</span><h3>MI50 envelope status</h3><p>AMD publishes length and slot width. The cooler inlet size is an unverified estimate, so measure your board before printing.</p><a href="../docs/MI50_ENVELOPE.md">MI50 mechanical reference</a></article>
       <article class="note-card"><span class="section-tag">MEASUREMENT</span><h3>Replace placeholders with data</h3><p>A measured system curve, entered as a table above, replaces the hypothetical quadratic. The guide covers rig setup and pressure taps.</p><a href="../docs/PHYSICAL_MEASUREMENT_GUIDE.md">Physical measurement guide</a></article>
