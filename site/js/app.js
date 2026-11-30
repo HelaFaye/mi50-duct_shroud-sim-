@@ -10,6 +10,7 @@ import {
   solveOperatingPoint, systemCurve,
 } from './solver.js';
 import { drawPQChart } from './chart.js';
+import { initDesktopBridge } from './desktop_bridge.js';
 
 const STORAGE_KEY = 'mi50-shroud-editor-v1';
 const $ = (id) => document.getElementById(id);
@@ -499,6 +500,7 @@ async function init() {
   bindSimControls();
   syncControls();
   bindActions();
+  await initDesktopBridge();
   try {
     const { ShroudViewer } = await import('./viewer.js');
     viewer = new ShroudViewer($('preview'));
