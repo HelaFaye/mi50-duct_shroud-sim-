@@ -4,7 +4,7 @@ Engineering research for a configurable cooling system for the AMD Radeon Instin
 
 ## Repository scope at this revision
 
-**This repository contains tested numerical analysis tools, a browser-based parametric shroud editor/simulator, and a Tauri desktop capture scaffold.** The fan-array digital twin is being developed as a hardware-independent Python reference model. This inventory distinguishes implemented reduced-order models from later, not-yet-implemented control, acoustic, thermal, and CFD capabilities.
+**This repository contains tested numerical analysis tools, a browser-based parametric shroud editor/simulator, and a Tauri desktop capture scaffold.** The fan-array digital twin is being developed as a hardware-independent Python reference model with browser ports staged behind shared contracts. This inventory distinguishes implemented reduced-order models from higher-fidelity or hardware-coupled capabilities that remain under development.
 
 The main implemented capabilities are:
 

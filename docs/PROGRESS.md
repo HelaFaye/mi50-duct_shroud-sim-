@@ -7,21 +7,21 @@ _Last updated: 2026-11-30_
 - Repository: `HelaFaye/mi50-duct_shroud-sim-`
 - Stable integration branch: `main`
 - Active engineering branch: `wip/fan-array-digital-twin-architecture`
-- Current verified branch head: `c28111ff5968aa91592f6b775f01650ddcaadb98`.
-- Latest verified full CI run: [46528803747](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46528803747) — all four jobs passed on `c28111ff5968aa91592f6b775f01650ddcaadb98`.
+- Latest fully CI-validated implementation commit: `850427238bf7f2922419d168f31ece364acc323c`.
+- Full CI run [46536802692](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46536802692) passed Python 3.10/3.12/3.14 and Tauri Linux. The earlier controller-port run [46535066862](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46535066862) also passed all four jobs.
 - M2 implementation commit: `828b3c02ccacc761a57549e090563c1108d4c70f`
 - M4 controller/airflow integration commits: `345c3ff` (virtual controller), `9bc3661` (controller-to-airflow bridge), and `c28111f` (test import correction). The full M4 integration workflow [46528803747](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46528803747) passed Python 3.10/3.12/3.14 and Tauri Linux.
 - CI evidence: Python 3.10/3.12/3.14, generated site-data check, browser-module tests, Rust formatting/backend tests, and Tauri Linux compilation all passed.
-- Existing capabilities include the deterministic airflow/operating-point models, fan data, browser shroud editor and STL/OpenSCAD export, simple/advanced web experience, and Tauri read-only serial capture.
+- Existing capabilities include the deterministic airflow/operating-point models, fan data, browser shroud editor and STL/OpenSCAD export, simple/advanced web experience, four-fan browser plant with opt-in virtual RPM control, a generic evidence-tagged thermal RC solver and Advanced browser thermal workbench, and Tauri read-only serial capture.
 
 The baseline is software-verified, not physically validated. The MI50 system-curve template remains header-only. The 2.0 mmH2O at 50 CFM quadratic reference is hypothetical. The canonical P9 Max manufacturer-workbook curve has ten points, unresolved `C=0.95` notation, and no published pointwise uncertainty; historical manual digitization remains separate. Bulk-air temperature rise is not a GPU/HBM/VRM temperature prediction. Browser acoustic budgeting remains an uncorrelated point-source estimate.
 
 ## Current engineering truth
 
 - The checked-out workstream is the fan-array digital-twin branch, not `wip/uncertainty-aware-operating-point`.
-- The fan-array architecture is the central technical reference. Versioned fan, controller, airflow, and acoustic schemas cover characterization, source, path, sampling, recording metadata, and output fidelity. The four-fan dynamic plant, frequency-domain acoustic layer, common-plenum airflow model, and virtual RPM controller are implemented as reduced-order software models.
+- The fan-array architecture is the central technical reference. Versioned fan, controller, airflow, acoustic, thermal-network and output-fidelity schemas cover model inputs and result provenance. The four-fan dynamic plant, frequency-domain acoustic layer, common-plenum airflow model, virtual RPM controller, and general lumped thermal network are implemented as reduced-order software models.
 - The four-fan Python engine is a reduced-order speed/rotor/tachometer plant. Its first-order response constants and PWM/RPM characterization must be explicitly supplied; static P-Q curves do not determine transient dynamics.
-- All new synthetic fixtures are software tests only. Dynamic parameters, affinity-law assumptions, and tonal/PSD source data remain hypothetical until measured. There is no rotor phase-lock loop, WAV ingestion pipeline, partial-correlation model, or fan-to-fan aerodynamic interaction yet.
+- All new synthetic fixtures are software tests only. Dynamic parameters, affinity-law assumptions, tonal/PSD source data, thermal resistances/capacitances, and thermal network heat allocations remain hypothetical or synthetic until measured. The browser controller currently uses deterministic physical edge times and does not yet model tach timestamp jitter/dropout. There is no rotor phase-lock loop, WAV ingestion pipeline, partial-correlation model, fan-to-fan aerodynamic interaction, or validated airflow-to-component-convection coupling yet.
 - No measured MI50 system curve or physical MI50 performance validation is available.
 
 ## M2 — four-fan dynamic model: software milestone complete
@@ -44,11 +44,21 @@ The airflow model is quasi-steady common-plenum only. Affinity-law validity, pre
 
 The virtual RPM controller is integrated with the airflow solver through `FanArrayControlSimulator.solve_airflow()`. Each solve uses the current per-fan virtual snapshot and generates a `derived` RPM evidence record that explicitly identifies simulated plant state, not physical tach measurement. It requires a separate reference P-Q curve and reference-RPM evidence per fan. The common-plenum solver rejects stopped/faulted fans. Controller outputs are labelled `virtual_controller_simulation`; common-plenum airflow outputs are labelled `reduced_order_common_plenum_affinity_law`. Full CI [46528803747](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46528803747) passed all four jobs with 266 tests. The combined model remains software-only; no fan curves or controller settings have been physically validated.
 
-## M5 — Advanced browser fan-array demonstration implemented; full CI pending
+## M5 — Advanced browser workbench
 
-The first browser fan-array panel is now present only in the Advanced workbench. The simple configurator remains the default. The JavaScript plant in `site/js/fan_array.js` models four independent PWM commands, first-order speed response, analytic rotor integration, tach edge crossings, stall/disconnect, and tach availability using a clearly synthetic demonstration characterization. The UI exposes virtual-time advancement, per-fan RPM/rotor phase/BPF/fault/tach state, a bounded recent tach-event log, and an RPM history chart.
+The simple configurator remains the default. The Advanced workbench includes a clearly synthetic four-fan plant in `site/js/fan_array.js`, with independent PWM/RPM/rotor/tach state, fault injection, virtual-time advancement, an RPM history chart and tach-event log. Its shared Python/JavaScript plant parity vector remains separate from manufacturer P-Q data.
 
-The selected P-Q manufacturer curve remains separate from this demonstration plant. The browser panel does not yet run the Python PID controller, common-plenum airflow solver, acoustic model, or thermal network. A shared parity vector at `tests/fixtures/fan_array_v1_parity.json` is consumed by Python and Node tests for RPM, rotor angle, and tach edge count. Six new Node plant tests and two new UI-contract tests are included; the Python suite grows to 268 tests. Full CI for this M5 browser commit is pending.
+The browser virtual RPM controller is implemented in `site/js/fan_controller.js` and is opt-in. Manual open-loop PWM remains the default. Closed-loop mode disables manual PWM sliders, accepts per-fan targets, schedules independent controller updates, and derives feedback only from simulated tach-edge index/timestamp observations. Startup staggering, PI/PID correction, anti-windup, PWM clamp/slew, tach timeout/recovery and watchdog behavior are ported from the Python reference. Browser v1 uses deterministic physical edge times; it does not model Python's seeded timestamp jitter or dropped-edge process. Controller inputs and behavior remain synthetic, not hardware tuned. Full CI [46535066862](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46535066862) passed all four jobs.
+
+A separate Advanced-only thermal workbench consumes the same evidence-tagged JSON network contract as the Python thermal reference. It supports implicit-Euler transient stepping, linear steady-state solving, per-node temperatures, heat-flow reporting and energy-balance residuals. The text editor starts empty and no MI50 thermal preset is supplied. Python/Node parity uses `tests/fixtures/thermal_network_v1_parity.json`. The browser thermal implementation does not infer thermal parameters or couple CFM to convection. Full CI [46536802692](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46536802692) passed Python 3.10/3.12/3.14 and Tauri Linux on follow-up commit `8504272` (280 Python tests plus browser tests).
+
+
+
+## M7 — Evidence-tagged lumped thermal network
+
+The Python thermal reference is in `analysis/thermal/model.py`. It represents lumped component/air nodes with evidence-tagged thermal capacitance, initial temperature and heat input; internal thermal resistances; and fixed-temperature reservoir boundaries with separate resistance. Transients use backward (implicit) Euler. Steady state solves the linear conductance network and rejects every disconnected component without a fixed-temperature boundary path. Results include per-node temperature/storage rate, signed internal and boundary heat flow, total input/rejection/storage, maximum node temperature and an energy-balance residual.
+
+The model input and output contracts are `schemas/thermal-network-v1.schema.json` and `schemas/thermal-network-output-v1.schema.json`. The same-input browser implementation is `site/js/thermal.js`, exposed through an Advanced-only editor with no default network. The shared synthetic two-node parity fixture is consumed by Python and Node tests. Full physical parameters are intentionally absent: there is no MI50 GPU/HBM/VRM heat split, measured Rth/Cth, or validated air-side heat-transfer coefficient. The common-plenum airflow output is not yet coupled to a convection correlation. Model fidelity is `reduced_order_lumped_thermal_network`; physical validation status remains `not_physically_validated`.
 
 ## Progress log
 
@@ -85,3 +95,6 @@ The selected P-Q manufacturer curve remains separate from this demonstration pla
 ## Update protocol
 
 Append a dated row for each material change. For completed work, record the implementation commit, relevant local checks, CI run/result, model assumptions, and remaining physical-validation limits. Keep software verification separate from physical validation.
+
+| 2026-11-30 | Ported the virtual RPM controller to the Advanced browser workbench | Added opt-in closed-loop control separate from default manual PWM, per-fan targets, tach-edge-derived RPM, startup staggering, PI/PID/anti-windup/slew, timeout/recovery and watchdog behavior. Shared trace parity in Python and Node. Browser tach jitter/dropout remains deferred; all settings are synthetic. Commit `daaea8d`; full CI [46535066862](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46535066862) passed all four jobs. |
+| 2026-11-30 | Added generic evidence-tagged thermal RC network and Advanced browser workbench | Python implicit-Euler/steady-state solver, explicit thermal input/output schemas, signed heat flow and energy-balance output. Browser port consumes the same JSON model; shared two-node transient/steady parity fixture, with no bundled MI50 thermal parameters or inferred heat split. Thermal browser implementation: `398f5de`; test fixture isolation follow-up: `8504272`. Full CI [46536802692](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46536802692) passed Python 3.10/3.12/3.14 and Tauri Linux. |

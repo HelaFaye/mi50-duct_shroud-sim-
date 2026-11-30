@@ -3,8 +3,11 @@
 **Status:** generic thermal RC network solver implemented; no MI50 thermal parameter set or physical thermal validation is supplied.
 
 Implementation:
-- `analysis/thermal/model.py` — evidence-tagged node/link/boundary types and transient/steady solvers.
-- `tests/test_thermal_network.py` — synthetic numerical, energy-balance, validation and schema tests.
+- `analysis/thermal/model.py` — Python reference implementation of evidence-tagged node/link/boundary types and transient/steady solvers.
+- `site/js/thermal.js` — browser port using the same snake_case JSON input contract and output fidelity labels.
+- Advanced-only workbench in `site/index.html` and `site/js/app.js` — load a user-supplied network JSON, solve steady state, advance virtual time, and inspect node temperatures and energy flows.
+- `tests/fixtures/thermal_network_v1_parity.json` — shared synthetic transient/steady output vector consumed by Python and Node.
+- `tests/test_thermal_network.py` and `site/tests/thermal.test.mjs` — numerical, energy-balance, Python/JavaScript parity, validation and UI-contract tests.
 - `schemas/thermal-network-v1.schema.json` — input network contract.
 - `schemas/thermal-network-output-v1.schema.json` — result contract.
 - `schemas/model-output-fidelity-v1.schema.json` — generic output fidelity and physical-validation record.
