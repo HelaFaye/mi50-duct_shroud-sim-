@@ -115,7 +115,7 @@ test('evidence units, positive resistances and nonzero time steps are enforced',
   assert.throws(() => setThermalBoundaryResistance(network, 8, fixture.updates.boundary_resistances[0].resistance_k_per_w), /unknown thermal boundary link index/);
   assert.throws(
     () => setThermalBoundaryResistance(network, 0, { ...fixture.updates.boundary_resistances[0].resistance_k_per_w, unit: 'W' }),
-    (error) => error.message.includes("unit 'K/W'"),
+    (error) => error.message.includes("unit K/W"),
   );
   assert.throws(() => setThermalBoundaryResistance(network, 0, { ...fixture.updates.boundary_resistances[0].resistance_k_per_w, value: 0 }), /must be positive/);
   assert.throws(
