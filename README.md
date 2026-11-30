@@ -17,6 +17,7 @@ The main implemented capabilities are:
 - A hardware-independent fan-array dynamics engine under `analysis/fan_array/`, with independent PWM/RPM/rotor states and event-driven tachometer traces (see [`docs/FAN_ARRAY_MODEL_CONTRACTS.md`](docs/FAN_ARRAY_MODEL_CONTRACTS.md)).
 - An Advanced-only browser fan-array workbench under `site/js/fan_array.js` and `site/js/fan_controller.js`, with manual open-loop PWM and opt-in four-fan closed-loop RPM control, tach-edge feedback, startup staggering, anti-windup, timeout/recovery, and watchdog behavior. Fan/controller settings are explicitly synthetic; the Python reference remains authoritative (see [`docs/FAN_ARRAY_BROWSER.md`](docs/FAN_ARRAY_BROWSER.md)).
 - A first per-fan airflow coupling layer with explicit affinity-law speed scaling and a common-plenum operating-point solver (see [`docs/FAN_ARRAY_AIRFLOW_COUPLING.md`](docs/FAN_ARRAY_AIRFLOW_COUPLING.md)).
+- A generic evidence-tagged thermal RC network solver with implicit-Euler transient and linear steady-state modes, signed heat-flow reporting and energy-balance residuals. No default MI50 thermal parameters or heat split are included (see [`docs/THERMAL_NETWORK_MODEL.md`](docs/THERMAL_NETWORK_MODEL.md)).
 - A first frequency-domain acoustic model under `analysis/acoustics/`, with coherent tonal phasors, receiver transfer functions, and uncorrelated broadband PSD propagation (see [`docs/FREQUENCY_DOMAIN_ACOUSTICS.md`](docs/FREQUENCY_DOMAIN_ACOUSTICS.md)).
 - Automated unit tests under `tests/` and GitHub Actions under `.github/workflows/`.
 
@@ -33,6 +34,7 @@ The engineering roadmap, milestone acceptance criteria, branching policy, and cu
 - [`docs/FAN_ARRAY_DIGITAL_TWIN_ARCHITECTURE.md`](docs/FAN_ARRAY_DIGITAL_TWIN_ARCHITECTURE.md) — central thermal, acoustic, airflow, and control architecture.
 - [`docs/FAN_ARRAY_MODEL_CONTRACTS.md`](docs/FAN_ARRAY_MODEL_CONTRACTS.md) — executable fan-array v1 model contract and deferred controller interfaces.
 - [`docs/FREQUENCY_DOMAIN_ACOUSTICS.md`](docs/FREQUENCY_DOMAIN_ACOUSTICS.md) — frequency-domain tone/PSD conventions, calibration gates, and limits.
+- [`docs/THERMAL_NETWORK_MODEL.md`](docs/THERMAL_NETWORK_MODEL.md) — lumped thermal RC equations, evidence requirements, energy balance and physical-validation limits.
 - [`schemas/acoustic-frequency-grid-v1.schema.json`](schemas/acoustic-frequency-grid-v1.schema.json), [`schemas/acoustic-tonal-source-v1.schema.json`](schemas/acoustic-tonal-source-v1.schema.json), [`schemas/acoustic-transfer-function-v1.schema.json`](schemas/acoustic-transfer-function-v1.schema.json), and [`schemas/acoustic-recording-v1.schema.json`](schemas/acoustic-recording-v1.schema.json) — versioned acoustic source, transfer, sampling, and recording contracts.
 - [`schemas/model-output-fidelity-v1.schema.json`](schemas/model-output-fidelity-v1.schema.json) — explicit model fidelity, software verification, and physical-validation status.
 - [`schemas/fan-characterization-v1.schema.json`](schemas/fan-characterization-v1.schema.json) and [`schemas/fan-array-config-v1.schema.json`](schemas/fan-array-config-v1.schema.json) — versioned characterization and array configuration schemas.
@@ -58,7 +60,7 @@ The project uses Python's standard library for its analysis and tests; no third-
 python3 -m unittest discover -s tests -v
 ```
 
-The combined Python suite currently contains 269 tests covering the deterministic solver, measured-curve solver, sensitivity and uncertainty engines, electrical model, fan datasets, and photogrammetry scale fitting. The browser modules have their own Node test suite (`node --test site/tests/*.test.mjs`). GitHub Actions runs both on Python 3.10, 3.12, and 3.14 for pushes and pull requests.
+The combined Python suite currently contains 279 tests covering the deterministic solver, measured-curve solver, sensitivity and uncertainty engines, electrical model, fan datasets, and photogrammetry scale fitting. The browser modules have their own Node test suite (`node --test site/tests/*.test.mjs`). GitHub Actions runs both on Python 3.10, 3.12, and 3.14 for pushes and pull requests.
 
 ## Fan/system operating-point solver
 

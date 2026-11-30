@@ -30,7 +30,8 @@
         "aeroacoustic",
         "reduced_order_fan_dynamics",
         "virtual_controller_simulation",
-        "reduced_order_common_plenum_affinity_law"
+        "reduced_order_common_plenum_affinity_law",
+        "reduced_order_lumped_thermal_network"
       ]
     },
     "software_status": {

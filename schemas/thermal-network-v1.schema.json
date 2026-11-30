@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mi50-cooling:schemas:thermal-network-v1",
+  "title": "MI50 lumped thermal network input v1",
+  "description": "User-supplied lumped thermal capacitances, resistances, heat inputs, and fixed-temperature reservoirs. This schema contains no default MI50 thermal parameters.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "model_id", "nodes", "internal_links", "boundaries"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "model_id": {"type": "string", "minLength": 1},
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["node_id", "heat_capacity_j_per_k", "initial_temperature_c", "heat_input_w"],
+        "properties": {
+          "node_id": {"type": "string", "minLength": 1},
+          "heat_capacity_j_per_k": {"$ref": "#/$defs/evidence"},
+          "initial_temperature_c": {"$ref": "#/$defs/evidence"},
+          "heat_input_w": {"$ref": "#/$defs/evidence"}
+        }
+      }
+    },
+    "internal_links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["node_a", "node_b", "resistance_k_per_w"],
+        "properties": {
+          "node_a": {"type": "string", "minLength": 1},
+          "node_b": {"type": "string", "minLength": 1},
+          "resistance_k_per_w": {"$ref": "#/$defs/evidence"}
+        }
+      }
+    },
+    "boundaries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["node_id", "boundary_id", "temperature_c", "resistance_k_per_w"],
+        "properties": {
+          "node_id": {"type": "string", "minLength": 1},
+          "boundary_id": {"type": "string", "minLength": 1},
+          "temperature_c": {"$ref": "#/$defs/evidence"},
+          "resistance_k_per_w": {"$ref": "#/$defs/evidence"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "classification", "source", "operating_conditions"],
+      "properties": {
+        "value": {"type": "number"},
+        "unit": {"enum": ["J/K", "degC", "W", "K/W"]},
+        "classification": {"enum": ["manufacturer", "measured", "derived", "hypothetical", "synthetic"]},
+        "source": {"type": "string", "minLength": 1},
+        "operating_conditions": {"type": "string", "minLength": 1},
+        "standard_uncertainty": {"type": "number", "minimum": 0}
+      }
+    }
+  }
+}

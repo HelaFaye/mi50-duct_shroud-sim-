@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mi50-cooling:schemas:thermal-network-output-v1",
+  "title": "MI50 lumped thermal network output v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "time_s", "solver_method", "node_states",
+    "internal_heat_flows", "boundary_heat_flows", "total_heat_input_w",
+    "total_boundary_heat_rejection_w", "total_heat_storage_rate_w",
+    "energy_balance_residual_w", "maximum_node_temperature_c",
+    "model_fidelity", "physical_validation_status"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "time_s": {"type": "number", "minimum": 0},
+    "solver_method": {"enum": ["implicit_euler", "steady_state_linear"]},
+    "node_states": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["node_id", "temperature_c", "heat_input_w", "heat_storage_rate_w"],
+        "properties": {
+          "node_id": {"type": "string", "minLength": 1},
+          "temperature_c": {"type": "number"},
+          "heat_input_w": {"type": "number"},
+          "heat_storage_rate_w": {"type": "number"}
+        }
+      }
+    },
+    "internal_heat_flows": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["node_a", "node_b", "heat_flow_a_to_b_w"],
+        "properties": {
+          "node_a": {"type": "string", "minLength": 1},
+          "node_b": {"type": "string", "minLength": 1},
+          "heat_flow_a_to_b_w": {"type": "number"}
+        }
+      }
+    },
+    "boundary_heat_flows": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["node_id", "boundary_id", "heat_rejection_w"],
+        "properties": {
+          "node_id": {"type": "string", "minLength": 1},
+          "boundary_id": {"type": "string", "minLength": 1},
+          "heat_rejection_w": {"type": "number"}
+        }
+      }
+    },
+    "total_heat_input_w": {"type": "number"},
+    "total_boundary_heat_rejection_w": {"type": "number"},
+    "total_heat_storage_rate_w": {"type": "number"},
+    "energy_balance_residual_w": {"type": "number"},
+    "maximum_node_temperature_c": {"type": "number"},
+    "model_fidelity": {"const": "reduced_order_lumped_thermal_network"},
+    "physical_validation_status": {"const": "not_physically_validated"}
+  }
+}

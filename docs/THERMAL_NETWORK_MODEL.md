@@ -1,0 +1,72 @@
+# Reduced-order lumped thermal network
+
+**Status:** generic thermal RC network solver implemented; no MI50 thermal parameter set or physical thermal validation is supplied.
+
+Implementation:
+- \`analysis/thermal/model.py\` — evidence-tagged node/link/boundary types and transient/steady solvers.
+- \`tests/test_thermal_network.py\` — synthetic numerical, energy-balance, validation and schema tests.
+- \`schemas/thermal-network-v1.schema.json\` — input network contract.
+- \`schemas/thermal-network-output-v1.schema.json\` — result contract.
+- \`schemas/model-output-fidelity-v1.schema.json\` — generic output fidelity and physical-validation record.
+
+## Model
+
+Each thermal node represents one lumped temperature state \(T_i\), heat capacity \(C_i\) in J/K, and applied heat input \(P_i\) in W. Internal thermal resistors connect nodes; boundary resistors connect nodes to fixed-temperature reservoirs.
+
+The transient energy equation is:
+
+\[
+C_i \frac{dT_i}{dt} =
+P_i +
+\sum_j \frac{T_j-T_i}{R_{ij}} +
+\sum_b \frac{T_b-T_i}{R_{ib}}
+\]
+
+where \(R_{ij}\) and \(R_{ib}\) are explicit thermal resistances in K/W. A boundary reservoir may represent ambient air, an inlet/outlet air node, a coolant, or a fixture. A boundary's temperature is a supplied evidence record, not inferred by the solver.
+
+The transient implementation uses backward (implicit) Euler. For each step, it assembles and solves the coupled linear network:
+
+\[
+\left(\frac{C}{\Delta t}+G\right)T_{k+1}
+=
+\frac{C}{\Delta t}T_k+P+G_bT_b
+\]
+
+The steady-state solver removes the storage term and solves the corresponding linear conductance system. A steady-state solve rejects any connected component that has no path to a fixed-temperature boundary. A transient solve permits an unanchored component; it stores or redistributes energy without inventing a cooling path.
+
+The result includes per-node temperatures and storage rates, signed heat flow through every internal and boundary resistance, total input/rejected/stored power, maximum node temperature, and the energy-balance residual:
+
+\[
+\epsilon_E =
+\sum_i P_i
+-
+\sum_b Q_{b,\mathrm{out}}
+-
+\sum_i C_i\frac{T_{i,k+1}-T_{i,k}}{\Delta t}
+\]
+
+Positive boundary heat flow means heat leaves the modelled node and enters the reservoir. A negative value means the reservoir heats the node. Internal link flows are reported positive from \`node_a\` to \`node_b\`; those flows cancel in the total network balance.
+
+## Evidence and inputs
+
+Every numerical parameter is a \`ParameterEvidence\` record with a value, unit, classification, source and operating conditions. Optional standard uncertainty is not invented or propagated by this first implementation.
+
+| Quantity | Required unit |
+|---|---|
+| Node thermal capacitance | J/K |
+| Node initial temperature | degC |
+| Node heat input | W |
+| Internal/boundary thermal resistance | K/W |
+| Boundary reservoir temperature | degC |
+
+A negative heat input is permitted when explicitly supplied to represent heat extraction. Thermal capacitance and all resistances must be positive. Celsius is used for reported absolute temperatures; only temperature differences enter the linear resistance equations.
+
+## Deliberate limits
+
+This is a small, linear, lumped-parameter network. It assumes constant thermal resistances and capacitances over a solve. It does not calculate those parameters from geometry, materials, contact pressure, TIM thickness, fin efficiency, or fan airflow. It does not implement nonlinear radiation, temperature-dependent properties, phase change, spatial conduction fields, or CFD conjugate heat transfer. The dense linear solver is intended for small component networks, not a large spatial mesh.
+
+**No default MI50 heat split or GPU/HBM/VRM thermal resistance/capacitance is included.** A generic node may be named GPU package, HBM, VRM, heatsink, shroud, or air, but naming a node does not establish its physical boundary or temperature. Those values require measurement, a documented derivation, or explicit hypothetical classification.
+
+The fan-array airflow solver currently predicts a quasi-steady common-plenum flow/pressure operating point. It does not derive a surface heat-transfer coefficient. A user may connect a separately supplied air temperature and thermal resistance to a boundary, but the thermal solver does not claim that the air-side conductance follows from CFM. That coupling requires its own geometry/correlation/measurement evidence.
+
+The model fidelity is \`reduced_order_lumped_thermal_network\`; physical validation status is always \`not_physically_validated\` for this implementation. Software tests verify matrix assembly, energy balance and deterministic execution only. They do not establish MI50 component temperatures or safe operating limits.
