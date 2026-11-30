@@ -9,6 +9,7 @@ const MODEL_FIDELITY = 'reduced_order_common_plenum_affinity_law';
 const FAN_FLOW_MODEL = 'common_plenum_parallel_fans';
 const SPEED_SCALING_MODEL = 'fan_affinity_laws_v1';
 const EVIDENCE_CLASSES = new Set(['manufacturer', 'measured', 'derived', 'hypothetical', 'synthetic']);
+const VALID_FAN_INPUTS = new WeakSet();
 
 function finite(value, name, minimum = null) {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
@@ -99,10 +100,13 @@ export function createFanArrayAirflowInput({
   if (curveSha256 !== null && !/^[0-9a-f]{64}$/.test(curveSha256)) {
     throw new TypeError('curveSha256 must be a lowercase SHA-256 digest when supplied');
   }
-  return Object.freeze({
+  const input = Object.freeze({
     fanId,
     modelId,
-    curvePoints: validateFanCurve(curvePoints, curveSource, fanId),
+    curvePoints: Object.freeze(
+      validateFanCurve(curvePoints, curveSource, fanId)
+        .map((point) => Object.freeze(point)),
+    ),
     curveSource,
     curveSha256,
     referenceSpeedRpm: reference,
@@ -114,6 +118,8 @@ export function createFanArrayAirflowInput({
       operatingSpeedEvidence, 'operatingSpeedEvidence', operating, 'rpm',
     ),
   });
+  VALID_FAN_INPUTS.add(input);
+  return input;
 }
 
 function scaledPoints(fan) {
@@ -235,10 +241,12 @@ export function solveCommonPlenumAirflow(fans, options = {}) {
   if (!Array.isArray(fans) || fans.length < 1) {
     throw new TypeError('at least one fan input is required');
   }
-  const fanIds = fans.map((fan) => fan?.fanId);
-  if (fans.some((fan) => !fan || !Array.isArray(fan.curvePoints))
-      || new Set(fanIds).size !== fanIds.length) {
-    throw new TypeError('fans must be valid inputs with unique fan IDs');
+  if (fans.some((fan) => !VALID_FAN_INPUTS.has(fan))) {
+    throw new TypeError('fans must contain validated inputs created by createFanArrayAirflowInput');
+  }
+  const fanIds = fans.map((fan) => fan.fanId);
+  if (new Set(fanIds).size !== fanIds.length) {
+    throw new TypeError('fan_id values must be unique within an array');
   }
   const system = makeSystem(options);
   const scaled = fans.map(scaledPoints);

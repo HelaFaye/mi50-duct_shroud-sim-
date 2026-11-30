@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
+import { FANS } from '../js/fan_data.js';
 import {
   createFanArrayAirflowInput,
   solveCommonPlenumAirflow,
@@ -163,4 +164,46 @@ test('Advanced workbench provides an explicit four-fan common-plenum solver', ()
   assert.match(html, /affinity-law/i);
   assert.ok(app.includes('solveCommonPlenumAirflow'));
   assert.ok(app.includes('createFanArrayAirflowInput'));
+});
+
+
+test('all embedded manufacturer and digitized P-Q curves pass evidence-tagged airflow input validation', () => {
+  assert.ok(FANS.length >= 4);
+  const inputs = FANS.map((model) => {
+    const classification = model.id.includes('digitized') ? 'derived' : 'manufacturer';
+    const input = createFanArrayAirflowInput({
+      fanId: 'catalog-' + model.id,
+      modelId: model.id,
+      curvePoints: model.points,
+      curveSource: model.source,
+      curveSha256: model.sha256,
+      referenceSpeedRpm: model.rpm,
+      referenceSpeedEvidence: {
+        value: model.rpm, unit: 'rpm', classification,
+        source: model.source,
+        operating_conditions: model.label + '; reference P-Q curve at ' + model.rpm + ' RPM',
+      },
+      operatingSpeedRpm: model.rpm,
+      operatingSpeedEvidence: {
+        value: model.rpm, unit: 'rpm', classification: 'derived',
+        source: 'Catalog reference operating point',
+        operating_conditions: 'Operating RPM intentionally equals reference RPM; no speed scaling applied',
+      },
+    });
+    assert.equal(input.curveSha256, model.sha256);
+    assert.equal(input.curvePoints.length, model.points.length);
+    assert.ok(Object.isFrozen(input));
+    assert.ok(Object.isFrozen(input.curvePoints));
+    assert.ok(input.curvePoints.every(Object.isFrozen));
+    return input;
+  });
+  assert.equal(inputs.length, FANS.length);
+  assert.throws(
+    () => solveCommonPlenumAirflow([{
+      fanId: 'unchecked',
+      modelId: 'unchecked',
+      curvePoints: [[0, 10], [50, 5], [100, 0]],
+    }], { systemPressureMmH2O: 2, systemReferenceFlowCfm: 50 }),
+    /validated inputs created by createFanArrayAirflowInput/,
+  );
 });
