@@ -57,7 +57,7 @@ The project uses Python's standard library for its analysis and tests; no third-
 python3 -m unittest discover -s tests -v
 ```
 
-The combined Python suite currently contains 266 tests covering the deterministic solver, measured-curve solver, sensitivity and uncertainty engines, electrical model, fan datasets, and photogrammetry scale fitting. The browser modules have their own Node test suite (`node --test site/tests/*.test.mjs`). GitHub Actions runs both on Python 3.10, 3.12, and 3.14 for pushes and pull requests.
+The combined Python suite currently contains 267 tests covering the deterministic solver, measured-curve solver, sensitivity and uncertainty engines, electrical model, fan datasets, and photogrammetry scale fitting. The browser modules have their own Node test suite (`node --test site/tests/*.test.mjs`). GitHub Actions runs both on Python 3.10, 3.12, and 3.14 for pushes and pull requests.
 
 ## Fan/system operating-point solver
 
@@ -116,7 +116,7 @@ The default test fixtures are synthetic. Do not interpret their response constan
 
 The M4 virtual controller is implemented under `analysis/fan_array/controller.py`. It runs one independently configured RPM controller per fan. RPM is estimated from tachometer edge-index differences and observed timestamps; control-loop update intervals schedule calculations but do not create RPM samples. The controller supports startup staggering, spin-up boost, PI/PID correction, conditional anti-windup, PWM slew limiting, tach timeout/recovery, watchdog latching, and configurable fail-safe PWM.
 
-All numeric controller settings require matching `ParameterEvidence` records. The included tuning fixtures are synthetic, not measured fan gains or startup settings. Tach timeout cannot distinguish a failed tach sensor from a stalled/disconnected fan. See [the controller contract](docs/FAN_ARRAY_CONTROLLER.md).
+All numeric controller settings require matching `ParameterEvidence` records. The included tuning fixtures are synthetic, not measured fan gains or startup settings. Tach timeout cannot distinguish a failed tach sensor from a stalled/disconnected fan. Controller output traces carry the explicit `virtual_controller_simulation` fidelity label. See [the controller contract](docs/FAN_ARRAY_CONTROLLER.md).
 
 
 The controlled array also exposes `solve_airflow()`, which binds the current simulated RPM states to per-fan reference P–Q curves and calls the common-plenum solver. These operating-speed inputs are explicitly labelled as derived virtual plant state, not physical tachometer RPM. Stopped/faulted fans are rejected because passive blockage and reverse flow are outside the airflow model.

@@ -27,7 +27,10 @@
         "frequency_domain_reduced_order",
         "rans",
         "cht",
-        "aeroacoustic"
+        "aeroacoustic",
+        "reduced_order_fan_dynamics",
+        "virtual_controller_simulation",
+        "reduced_order_common_plenum_affinity_law"
       ]
     },
     "software_status": {

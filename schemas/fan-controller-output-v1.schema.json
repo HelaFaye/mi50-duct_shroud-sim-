@@ -17,7 +17,8 @@
     "integral_percent",
     "output_saturated",
     "last_tach_edge_time_s",
-    "tach_edge_count"
+    "tach_edge_count",
+    "model_fidelity"
   ],
   "properties": {
     "schema_version": {
@@ -79,6 +80,9 @@
     "tach_edge_count": {
       "type": "integer",
       "minimum": 0
+    },
+    "model_fidelity": {
+      "const": "virtual_controller_simulation"
     }
   }
 }

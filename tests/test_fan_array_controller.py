@@ -104,17 +104,39 @@ def make_controller(cfg=None):
 
 
 class ControllerConfigurationTests(unittest.TestCase):
+    def test_controller_output_exposes_explicit_model_fidelity(self):
+        output = make_controller().step(0.05)
+        self.assertEqual(output.model_fidelity, "virtual_controller_simulation")
+
     def test_controller_schemas_are_versioned_and_draft_2020_12(self):
         repo_root = Path(__file__).resolve().parents[1]
         expected = {
             "fan-controller-config-v1.schema.json": "urn:mi50-cooling:schemas:fan-controller-config-v1",
             "fan-controller-output-v1.schema.json": "urn:mi50-cooling:schemas:fan-controller-output-v1",
+            "model-output-fidelity-v1.schema.json": "urn:mi50-cooling:schemas:model-output-fidelity-v1",
+            "model-output-fidelity-v1.schema.json": "urn:mi50-cooling:schemas:model-output-fidelity-v1",
         }
         for filename, schema_id in expected.items():
             with self.subTest(filename=filename):
                 schema = json.loads((repo_root / "schemas" / filename).read_text(encoding="utf-8"))
                 self.assertEqual(schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
                 self.assertEqual(schema["$id"], schema_id)
+                if filename == "model-output-fidelity-v1.schema.json":
+                    accepted = set(schema["properties"]["model_fidelity"]["enum"])
+                    self.assertTrue({
+                        "reduced_order_fan_dynamics",
+                        "virtual_controller_simulation",
+                        "reduced_order_common_plenum_affinity_law",
+                    }.issubset(accepted))
+        fidelity = json.loads(
+            (repo_root / "schemas" / "model-output-fidelity-v1.schema.json").read_text(encoding="utf-8")
+        )
+        accepted = set(fidelity["properties"]["model_fidelity"]["enum"])
+        self.assertTrue({
+            "reduced_order_fan_dynamics",
+            "virtual_controller_simulation",
+            "reduced_order_common_plenum_affinity_law",
+        }.issubset(accepted))
 
     def test_controller_configuration_requires_parameter_evidence_for_every_setting(self):
         base = config()

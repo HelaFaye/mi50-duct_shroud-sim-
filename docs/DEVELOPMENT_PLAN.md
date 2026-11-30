@@ -15,8 +15,8 @@ The central architecture reference is [FAN_ARRAY_DIGITAL_TWIN_ARCHITECTURE.md](F
 - Repository: `HelaFaye/mi50-duct_shroud-sim-`
 - Stable integration branch: `main`
 - Active engineering branch: `wip/fan-array-digital-twin-architecture`
-- Current branch head before this M4 change: `e0a408162b7fcabdfa84ba3b70386efa82385539` (documentation-only commit).
-- Latest verified full CI run: [46515886060](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46515886060), on source commit `1a2530b9d071a0c91dbb59fec3049fbc0bae03b1` (the parent of that documentation-only commit).
+- Current verified branch head: `c28111ff5968aa91592f6b775f01650ddcaadb98`.
+- Latest verified full CI run: [46528803747](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46528803747), on `c28111ff5968aa91592f6b775f01650ddcaadb98`.
 - Python 3.10/3.12/3.14 matrix, browser-module tests, generated site data, Tauri Linux formatting, Rust tests, and desktop compilation all passed.
 - Existing analysis modules, fan data, shroud editor, browser operating-point solver, first-order acoustic budget, JSON presets/share links, and Tauri read-only serial-capture scaffold are retained.
 
@@ -64,7 +64,7 @@ GitHub Actions must pass the configured Python 3.10/3.12/3.14 matrix, browser te
 | M1 | Versioned model contracts and evidence/provenance schemas | v1 contract documented; characterization/array schemas added | Units, provenance, time/event and fidelity semantics are explicit |
 | M2 | Four independent fan dynamics and event-driven tachometer model | Implemented; commit `828b3c0`; full CI run `46513488233` passed | Four-fan PWM/RPM/rotor state; startup/staggering, response, stall, disconnect, tach loss/noise and deterministic traces |
 | M3 | Frequency-domain acoustics | First reduced-order engine implemented; 47 tests pass; full CI run `46515886060` passed | BPF harmonics, complex coherent pressure, broadband PSD, receiver-specific results and phasor tests |
-| M4 | Couple individual fan operation to airflow model | First common-plenum affinity-law slice implemented; CI pending. Virtual controller and nonuniform-flow models remain planned. | Equal-sharing reference retained; unequal/mixed cases only with defensible flow-distribution model |
+| M4 | Virtual RPM controller and airflow integration | Reduced-order software integration implemented; full CI run `46528803747` passed. Physical characterization remains open. | Event-derived RPM feedback, startup staggering, anti-windup, watchdog/fault handling, per-fan common-plenum flow and explicit fidelity labels |
 | M5 | Browser simple/advanced experience | Existing shroud and operating-point UI implemented; new model UI planned | Python/browser parity vectors; simple defaults unchanged; plots accurately labelled |
 | M6 | Desktop simulation/replay, firmware protocol and hardware validation | Read-only serial capture scaffold exists; control integration deferred | Virtual controller and replay precede firmware/hardware coupling |
 
@@ -101,9 +101,9 @@ The first slice is implemented in `analysis/fan_array/airflow.py`; see [`FAN_ARR
 
 The per-fan controller is implemented in `analysis/fan_array/controller.py`. It consumes actual tach edge-index/timestamp observations; control-loop update intervals are scheduling deadlines only and do not create tach measurements. Behavior includes evidence-tagged per-fan setpoints/feed-forward/gains/timing, PI/PID correction, conditional anti-windup, output clamp/slew, spin-up boost, startup staggering, tach timeout/recovery, watchdog latching and fail-safe PWM.
 
-`FanArrayControlSimulator.solve_airflow()` binds current virtual RPM states to per-fan reference P-Q curves and calls the common-plenum solver. Simulated operating RPM is labelled as derived virtual plant state—not a physical tach measurement. The adapter requires an exact fan-ID mapping for reference curves and reference-RPM evidence and rejects stopped/faulted fans.
+`FanArrayControlSimulator.solve_airflow()` binds current virtual RPM states to per-fan reference P-Q curves and calls the common-plenum solver. Simulated operating RPM is labelled as derived virtual plant state—not a physical tach measurement. The adapter requires an exact fan-ID mapping for reference curves and reference-RPM evidence and rejects stopped/faulted fans. Controller outputs use `virtual_controller_simulation`; airflow outputs use `reduced_order_common_plenum_affinity_law`; generic model-fidelity records distinguish both from measured or CFD results.
 
-All numeric control settings require matching ParameterEvidence for value, unit, source, operating conditions, and classification. Test fixtures are synthetic. A tach timeout must not be reported as a confirmed mechanical stall. No PID gains, startup timer, or fail-safe PWM have been physically characterized.
+All numeric control settings require matching ParameterEvidence for value, unit, source, operating conditions, and classification. Controller traces and airflow results carry distinct fidelity labels. Test fixtures are synthetic. A tach timeout must not be reported as a confirmed mechanical stall. No PID gains, startup timer, affinity-law envelope, or fail-safe PWM have been physically characterized.
 
 ## M5 — Browser application
 

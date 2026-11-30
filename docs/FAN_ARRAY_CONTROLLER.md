@@ -69,7 +69,7 @@ A missed controller update interval larger than the watchdog timeout latches `wa
 
 Event times are not rounded to the control-loop period. Future-dated jitter observations remain queued until their timestamp is reached. Controllers with different update periods can share the same array plant.
 
-The coordinator keeps a deterministic output trace. Advancing once by a large duration or in smaller chunks yields the same scheduled update times and commands for unchanged inputs and seeded tachometer models.
+The coordinator keeps a deterministic output trace. Advancing once by a large duration or in smaller chunks yields the same scheduled update times and commands for unchanged inputs and seeded tachometer models. Every `ControllerOutput` carries `model_fidelity = virtual_controller_simulation`; that label identifies the simulated model method and is independent of test status or physical validation.
 
 ## Airflow coupling
 

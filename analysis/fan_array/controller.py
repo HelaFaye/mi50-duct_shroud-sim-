@@ -196,6 +196,7 @@ class ControllerOutput:
     output_saturated: bool
     last_tach_edge_time_s: float | None
     tach_edge_count: int
+    model_fidelity: str = "virtual_controller_simulation"
 
 
 class FanRpmController:
