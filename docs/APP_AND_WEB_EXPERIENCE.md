@@ -141,7 +141,7 @@ The website is a design and analysis tool, not the safety controller. It must ne
 - Any firmware update, array-wide control change, or phase mode that has not passed characterization requires explicit user action and status feedback.
 - Never use an acoustic optimization objective to reduce airflow below a separately enforced thermal/safety constraint.
 
-## 6. Current UI implementation state
+## 6. Current implementation state
 
 The static site now has:
 
@@ -150,9 +150,13 @@ The static site now has:
 - quick fan size/count/row and fan-model selectors;
 - a first-pass airflow and ideal bulk-air temperature-rise summary;
 - the full parameter editor, detailed airflow/system controls, and first-order acoustic budget behind advanced mode;
-- a visible note that the desktop/mobile companion is planned, not downloadable.
+- a desktop-only USB serial monitor panel behind the advanced mode toggle.
 
-The browser implementation does **not** yet include real frequency-resolved acoustic simulation, USB device control, a local native backend, or OpenFOAM integration.
+The Tauri 2 / Rust desktop shell is scaffolded under `apps/desktop/`. Its initial native backend can enumerate serial ports, connect read-only, stream raw RX chunks to the UI, and write timestamped JSONL capture files under the app data directory. There is no serial transmit command, decoded firmware telemetry protocol, fan-control command, or firmware updater. The app has not yet been hardware-tested or packaged for distribution.
+
+The desktop app reuses the existing `site/` frontend. The native backend uses the Rust `serialport` crate and Tauri commands/events. See [`apps/desktop/README.md`](../apps/desktop/README.md).
+
+The browser implementation does **not** include real frequency-resolved acoustic simulation, reliable native USB access, or OpenFOAM integration. The desktop app does not yet include GPU sensor adapters or local simulation-job orchestration. Mobile is still a planned monitor/configure client; this desktop scaffold is not yet a validated mobile application.
 
 ## 7. Acceptance checklist
 
