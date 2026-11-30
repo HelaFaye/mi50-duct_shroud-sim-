@@ -160,6 +160,11 @@ test('Advanced workbench provides an explicit four-fan common-plenum solver', ()
   assert.match(html, /id="airflow-array-controls"/);
   assert.match(html, /id="airflow-array-solve"/);
   assert.match(html, /id="airflow-array-results"/);
+  assert.match(app, /const uncertaintyLabel = fanArrayElement/);
+  assert.match(app, /id: 'airflow-fan-uncertainty-'/);
+  assert.match(app, /standard_uncertainty: standardUncertainty/);
+  assert.match(app, /Operating RPM standard uncertainty:/);
+  assert.match(app, /System curve source/);
   assert.match(html, /common static pressure/i);
   assert.match(html, /affinity-law/i);
   assert.ok(app.includes('solveCommonPlenumAirflow'));

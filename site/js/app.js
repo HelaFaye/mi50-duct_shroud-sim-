@@ -703,12 +703,20 @@ function buildAirflowArrayControls() {
     });
     rpmLabel.append(rpm);
 
+    const uncertaintyLabel = fanArrayElement('label', {}, 'Operating RPM standard uncertainty (optional)');
+    const uncertainty = fanArrayElement('input', {
+      id: 'airflow-fan-uncertainty-' + index,
+      type: 'number', min: 0, step: 0.1, value: '',
+      'aria-label': 'Fan ' + (index + 1) + ' operating RPM standard uncertainty in RPM',
+    });
+    uncertaintyLabel.append(uncertainty);
+
     model.addEventListener('change', () => {
       const selected = FANS.find((fan) => fan.id === model.value);
       if (selected) rpm.value = selected.rpm;
     });
     modelLabel.append(model);
-    fieldset.append(modelLabel, rpmLabel);
+    fieldset.append(modelLabel, rpmLabel, uncertaintyLabel);
 
     const classificationLabel = fanArrayElement('label', {}, 'Operating RPM evidence');
     const classification = fanArrayElement('select', {
@@ -766,6 +774,12 @@ function solveAirflowArrayDemo() {
         throw new Error(fanId + ' operating RPM must be greater than zero');
       }
       const classification = $('airflow-fan-class-' + index).value;
+      const uncertaintyText = $('airflow-fan-uncertainty-' + index).value.trim();
+      const standardUncertainty = uncertaintyText === '' ? undefined : Number(uncertaintyText);
+      if (standardUncertainty !== undefined
+          && (!Number.isFinite(standardUncertainty) || standardUncertainty < 0)) {
+        throw new Error(fanId + ' RPM standard uncertainty must be finite and non-negative');
+      }
       const source = $('airflow-fan-source-' + index).value.trim();
       const conditions = $('airflow-fan-conditions-' + index).value.trim();
       if (!source || !conditions) {
@@ -793,6 +807,7 @@ function solveAirflowArrayDemo() {
           classification,
           source,
           operating_conditions: conditions,
+          ...(standardUncertainty === undefined ? {} : { standard_uncertainty: standardUncertainty }),
         },
       });
     });
@@ -820,6 +835,7 @@ function solveAirflowArrayDemo() {
       ['System pressure drop', fmt(result.system_pressure_drop_mmh2o, 4) + ' mmH₂O'],
       ['Pressure residual', fmt(result.pressure_residual_mmh2o, 9) + ' mmH₂O'],
       ['System model', result.system_model],
+      ['System curve source', result.system_curve_source],
     ]);
     const rows = $('airflow-array-rows');
     rows.replaceChildren(...result.fans.map((fan) => {
@@ -840,6 +856,11 @@ function solveAirflowArrayDemo() {
       'P-Q SHA-256: ' + (fan.fan_curve_sha256 ?? 'not supplied'),
       'Reference RPM: ' + fan.reference_speed_rpm.value + ' (' + fan.reference_speed_rpm.classification + ')',
       'Operating RPM: ' + fan.operating_speed_rpm.value + ' (' + fan.operating_speed_rpm.classification + ')',
+      'Operating RPM standard uncertainty: ' + (
+        fan.operating_speed_rpm.standard_uncertainty === undefined
+          ? 'not supplied'
+          : '±' + fmt(fan.operating_speed_rpm.standard_uncertainty, 3) + ' RPM'
+      ),
       'RPM source: ' + fan.operating_speed_rpm.source,
       'Conditions: ' + fan.operating_speed_rpm.operating_conditions,
     ].join('\n')).join('\n\n');
