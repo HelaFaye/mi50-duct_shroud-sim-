@@ -15,8 +15,8 @@ The central architecture reference is [FAN_ARRAY_DIGITAL_TWIN_ARCHITECTURE.md](F
 - Repository: `HelaFaye/mi50-duct_shroud-sim-`
 - Stable integration branch: `main`
 - Active engineering branch: `wip/fan-array-digital-twin-architecture`
-- Verified current branch head at this plan revision: `1a2530b9d071a0c91dbb59fec3049fbc0bae03b1`
-- Latest verified full CI run at that head: [46515886060](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46515886060)
+- Current branch head before this M4 change: `e0a408162b7fcabdfa84ba3b70386efa82385539` (documentation-only commit).
+- Latest verified full CI run: [46515886060](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46515886060), on source commit `1a2530b9d071a0c91dbb59fec3049fbc0bae03b1` (the parent of that documentation-only commit).
 - Python 3.10/3.12/3.14 matrix, browser-module tests, generated site data, Tauri Linux formatting, Rust tests, and desktop compilation all passed.
 - Existing analysis modules, fan data, shroud editor, browser operating-point solver, first-order acoustic budget, JSON presets/share links, and Tauri read-only serial-capture scaffold are retained.
 
@@ -60,11 +60,11 @@ GitHub Actions must pass the configured Python 3.10/3.12/3.14 matrix, browser te
 
 | ID | Scope | State | Exit criterion |
 |---|---|---|---|
-| M0 | Re-establish branch, tree, test and CI baseline; reconcile tracking docs | Verified at `a38710d` | Reproducible branch and CI record; no unrelated regression |
+| M0 | Re-establish branch, tree, test and CI baseline; reconcile tracking docs | Rechecked at `e0a4081`; source CI run `46515886060` passed on parent `1a2530b` | Reproducible branch and CI record; no unrelated regression |
 | M1 | Versioned model contracts and evidence/provenance schemas | v1 contract documented; characterization/array schemas added | Units, provenance, time/event and fidelity semantics are explicit |
 | M2 | Four independent fan dynamics and event-driven tachometer model | Implemented; commit `828b3c0`; full CI run `46513488233` passed | Four-fan PWM/RPM/rotor state; startup/staggering, response, stall, disconnect, tach loss/noise and deterministic traces |
 | M3 | Frequency-domain acoustics | First reduced-order engine implemented; 47 tests pass; full CI run `46515886060` passed | BPF harmonics, complex coherent pressure, broadband PSD, receiver-specific results and phasor tests |
-| M4 | Couple individual fan operation to airflow model | Planned | Equal-sharing reference retained; unequal/mixed cases only with defensible flow-distribution model |
+| M4 | Couple individual fan operation to airflow model | First common-plenum affinity-law slice implemented; CI pending. Virtual controller and nonuniform-flow models remain planned. | Equal-sharing reference retained; unequal/mixed cases only with defensible flow-distribution model |
 | M5 | Browser simple/advanced experience | Existing shroud and operating-point UI implemented; new model UI planned | Python/browser parity vectors; simple defaults unchanged; plots accurately labelled |
 | M6 | Desktop simulation/replay, firmware protocol and hardware validation | Read-only serial capture scaffold exists; control integration deferred | Virtual controller and replay precede firmware/hardware coupling |
 
@@ -92,6 +92,10 @@ The first reduced-order implementation is in [`analysis/acoustics/`](../analysis
 This is an input-driven model, not an acoustic source estimator. Unequal-frequency tones remain separate lines; beat envelopes, finite-window leakage, partial correlation, WAV ingestion/Welch analysis, one-third-octave and psychoacoustic metrics remain deferred. Absolute SPL requires measured/derived calibrated source, rotor/acoustic phase references, and receiver-path transfer. No physical acoustic validation is available.
 
 ## M4 — Airflow integration
+
+The first reduced-order coupling slice is implemented in analysis/fan_array/airflow.py and documented in FAN_ARRAY_AIRFLOW_COUPLING.md. It uses an explicit fan-affinity-law transformation from each reference-speed P-Q curve, retains per-fan RPM evidence, and solves individual positive-flow contributions at a common static pressure in an ideal common-plenum arrangement. The original identical-fan solver remains unchanged and is the regression reference.
+
+This is a quasi-steady common-plenum model, not a duct-network or fan-interaction solver. It rejects stopped/faulted fans and operating points that require pressure above the minimum fan shutoff; passive blockage, reverse flow, branch losses, leakage, nonuniform inlet conditions, and pressure transients remain unsupported. The MI50 system-curve template is still header-only. The virtual controller is a separate, not-yet-implemented layer.
 
 Retain `analysis/fan_operating_point.py` as the unchanged deterministic screening reference. Keep identical parallel fans with equal flow sharing as an explicit baseline. Add unequal fan sizes/speeds, duct paths, leakage, or nonuniform inlet conditions only with a defensible flow-sharing model and test cases. Preserve no-extrapolation and Python/browser parity.
 

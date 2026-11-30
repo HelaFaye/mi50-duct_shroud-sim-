@@ -7,10 +7,10 @@ _Last updated: 2026-11-30_
 - Repository: `HelaFaye/mi50-duct_shroud-sim-`
 - Stable integration branch: `main`
 - Active engineering branch: `wip/fan-array-digital-twin-architecture`
-- Verified M0 baseline commit: `a38710d2f3636930371ac5085932dcaf66f436d3`
-- M0 baseline full CI: [46481427685](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46481427685)
+- Current branch head before the M4 airflow change: `e0a408162b7fcabdfa84ba3b70386efa82385539` (documentation-only CI record).
+- Latest source commit with a successful full CI run: `1a2530b9d071a0c91dbb59fec3049fbc0bae03b1`.
 - M2 implementation commit: `828b3c02ccacc761a57549e090563c1108d4c70f`
-- Latest verified full CI at the current branch head: [46515886060](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46515886060) — all four jobs passed.
+- Latest verified full CI: [46515886060](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46515886060), run against source commit `1a2530b9d071a0c91dbb59fec3049fbc0bae03b1` (parent of the documentation-only `e0a4081` commit) — all four jobs passed.
 - CI evidence: Python 3.10/3.12/3.14, generated site-data check, browser-module tests, Rust formatting/backend tests, and Tauri Linux compilation all passed.
 - Existing capabilities include the deterministic airflow/operating-point models, fan data, browser shroud editor and STL/OpenSCAD export, simple/advanced web experience, and Tauri read-only serial capture.
 
@@ -35,6 +35,12 @@ The plant remains reduced-order: stall is an ideal immediate rotor lock, and dis
 The first reduced-order layer is in `analysis/acoustics/`. Commit `1a2530b9d071a0c91dbb59fec3049fbc0bae03b1` adds BPF/harmonic source records, explicit rotor-reference and acoustic-phase evidence, receiver-specific complex transfer paths, coherent equal-frequency RMS phasor summation, one-sided broadband PSD propagation and uncorrelated power summation. Frequency-grid/Nyquist, tonal-source, transfer-function, and recording metadata schemas plus a separate model-output fidelity schema are versioned. The isolated fan/acoustic suite passed 47/47 tests. Full CI run [46515886060](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46515886060) passed Python 3.10/3.12/3.14, generated site-data validation, browser-module tests, Rust formatting/backend tests, and Tauri Linux compilation.
 
 This is not a WAV/FFT/Welch ingestion pipeline and does not estimate harmonic amplitude from RPM. Unequal-frequency tones remain separate lines; beat envelopes and finite-window leakage are deferred. Partial broadband correlation is rejected rather than silently ignored. Absolute tonal SPL requires calibrated source amplitude, rotor and acoustic phase references, and measured/derived receiver transfer paths; broadband SPL requires calibrated source PSD and receiver paths but no phase reference. No measured MI50 acoustic data or physical acoustic validation is available.
+
+## M4 — first airflow-coupling slice
+
+Added analysis/fan_array/airflow.py as a quasi-steady common-plenum solver. Each positive-RPM fan retains an independent P-Q curve and operating-speed evidence record; the model explicitly applies fan affinity-law scaling from the curve's reference RPM, inverts each curve at a shared static pressure, and solves the system intersection. FanArrayAirflowInput.from_snapshot() binds operating-speed evidence to an actual FanSnapshot value and rejects stopped or faulted fans.
+
+The legacy identical-fan solver remains unchanged. The tests compare one-fan and identical equal-speed parallel cases against that reference, and exercise unequal-RPM flow contributions, tabulated system curves, short-curve rejection, invalid curve inversion, stopped/faulted inputs, and reverse-flow rejection. This is a reduced-order software model only. Common-plenum pressure equality, affinity-law validity, branch losses, leakage, inactive-fan blockage, fan interaction, and airflow transients remain unvalidated or unmodelled. No MI50 system curve or physical fan-array measurement is available. CI verification for this slice is pending.
 
 ## Progress log
 

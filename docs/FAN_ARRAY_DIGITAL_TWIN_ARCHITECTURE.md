@@ -203,6 +203,10 @@ The chronological baseline and current engineering state are recorded in [`docs/
 
 ### M4 — airflow, fan array, and controls
 
+The first airflow-coupling slice is in analysis/fan_array/airflow.py (see FAN_ARRAY_AIRFLOW_COUPLING.md). It preserves independent fan P-Q curves and applies an explicit fan-affinity-law speed transformation from each curve's reference RPM. A common-plenum pressure solve returns each fan's individual flow. The original identical-fan solver remains unchanged as the equal-speed/equal-curve reference.
+
+This initial model is quasi-steady and assumes common inlet and outlet plenums. It rejects stopped/faulted fans and reverse-flow operating points. Branch pressure losses, leakage, bypass, flow maldistribution, inactive-fan blockage, fan interaction, and dynamic air-system response remain deferred. The virtual controller is not implemented by this airflow slice.
+
 - Couple individual fan operating points to the existing airflow solver.
 - Keep identical parallel fans/equal flow sharing as an explicit baseline.
 - Add mixed fans, unequal RPM, flow maldistribution, leakage, and fan interaction only with defensible models and test cases.
