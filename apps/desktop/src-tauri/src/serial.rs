@@ -382,11 +382,11 @@ pub fn get_serial_status(
 
 #[tauri::command]
 pub fn start_serial_log(app: AppHandle, state: State<'_, SerialState>) -> Result<String, String> {
-    let session = state
+    let session_guard = state
         .session
         .lock()
         .map_err(|_| "Serial session state is unavailable.".to_owned())?;
-    let session = session
+    let session = session_guard
         .as_ref()
         .filter(|session| session.connected.load(Ordering::Acquire))
         .ok_or_else(|| "Connect a serial device before starting a capture.".to_owned())?;
