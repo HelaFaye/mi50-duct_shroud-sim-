@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "description": "Synthetic parity vector for mapping common-plenum total airflow to a supplied thermal boundary resistance table. Not MI50 calibration data.",
+  "curve": {
+    "schema_version": "1.0",
+    "curve_id": "synthetic-airside-rth-v1",
+    "source": "synthetic thermal-airflow parity fixture",
+    "calibration_conditions": "deterministic software test only; no real heatsink or MI50 measurement",
+    "points": [
+      {
+        "flow_cfm": {"value": 0.0, "unit": "CFM", "classification": "synthetic", "source": "synthetic low-flow point", "operating_conditions": "test only"},
+        "resistance_k_per_w": {"value": 4.0, "unit": "K/W", "classification": "measured", "source": "synthetic low-flow resistance", "operating_conditions": "test only"}
+      },
+      {
+        "flow_cfm": {"value": 200.0, "unit": "CFM", "classification": "synthetic", "source": "synthetic high-flow point", "operating_conditions": "test only"},
+        "resistance_k_per_w": {"value": 2.0, "unit": "K/W", "classification": "measured", "source": "synthetic high-flow resistance", "operating_conditions": "test only"}
+      }
+    ]
+  },
+  "expected": {
+    "total_flow_cfm": 123.60679774997898,
+    "interpolation_fraction": 0.6180339887498949,
+    "resistance_k_per_w": 2.76393202250021
+  }
+}

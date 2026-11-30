@@ -293,7 +293,26 @@
             <button id="thermal-reset" class="btn btn-secondary" type="button" disabled>Reset</button>
           </div>
           <a href="../schemas/thermal-network-v1.schema.json">Thermal input schema</a>
-          <p class="field-note">Transient simulation uses implicit Euler. Steady-state solving requires every node to connect to a fixed-temperature boundary. Thermal inputs are separate from the fan-array and common-plenum airflow panels at this stage.</p>
+          <p class="field-note">Transient simulation uses implicit Euler. Steady-state solving requires every node to connect to a fixed-temperature boundary. Thermal inputs remain independent unless an explicit user calibration map links a selected boundary to the latest common-plenum total airflow.</p>
+          <fieldset class="thermal-airflow-coupling">
+            <legend>Optional airflow-indexed boundary resistance</legend>
+            <div class="thermal-airflow-warning">
+              <strong>No default MI50 airflow-to-thermal calibration is supplied.</strong>
+              <span>First solve the common-plenum airflow panel, then provide a measured or explicitly hypothetical Rth-versus-CFM map for the selected thermal boundary. This does not infer a convection coefficient from CFM.</span>
+            </div>
+            <label for="thermal-airflow-boundary-index">Thermal boundary link index
+              <input id="thermal-airflow-boundary-index" type="number" min="0" step="1" value="0">
+            </label>
+            <label for="thermal-airflow-map">Airflow thermal-resistance map JSON
+              <textarea id="thermal-airflow-map" rows="9" spellcheck="false" placeholder="Paste a map matching schemas/airflow-thermal-resistance-v1.schema.json. No calibration values are preloaded."></textarea>
+            </label>
+            <div class="thermal-toolbar">
+              <button id="thermal-airflow-apply" class="btn btn-secondary" type="button" disabled>Apply latest common-plenum airflow</button>
+              <a href="../schemas/airflow-thermal-resistance-v1.schema.json">Calibration-map schema</a>
+            </div>
+            <div id="thermal-airflow-status" class="sim-status warning" role="status">Load a thermal network, solve common-plenum airflow, and supply a user calibration map.</div>
+            <p class="field-note">The boundary link index follows the order in the thermal network JSON. Interpolation is limited to the supplied CFM range; extrapolation is rejected. Standard uncertainty is retained at exact points but is not propagated through interpolation.</p>
+          </fieldset>
         </div>
         <div class="thermal-output" aria-live="polite">
           <div id="thermal-status" class="sim-status warning" role="status">No thermal network loaded. Paste a model and select “Load / validate model”.</div>

@@ -464,3 +464,30 @@ body.desktop-app .companion-note { display: none; }
 @media (max-width: 640px) {
   .airflow-array-controls { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Explicit user calibration for the common-plenum-to-thermal boundary link. */
+.thermal-airflow-coupling {
+  display: grid; gap: 9px; min-width: 0; padding: 10px 11px; margin-top: 10px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2);
+}
+.thermal-airflow-coupling legend { font-size: .88rem; font-weight: 750; padding: 0 4px; }
+.thermal-airflow-coupling > label {
+  display: grid; gap: 4px; font-size: .8rem; font-weight: 650;
+}
+.thermal-airflow-coupling input, .thermal-airflow-coupling textarea {
+  width: 100%; min-width: 0; padding: 8px;
+  border: 1px solid var(--border); border-radius: 7px;
+  color: var(--text); background: var(--surface);
+}
+.thermal-airflow-coupling textarea {
+  min-height: 150px; resize: vertical; font: .73rem/1.45 var(--mono);
+}
+.thermal-airflow-coupling .thermal-toolbar { align-items: center; }
+.thermal-airflow-warning {
+  display: grid; gap: 3px; padding: 8px 9px;
+  border: 1px solid var(--border); border-left: 3px solid var(--warn);
+  border-radius: 7px; background: var(--warn-bg); font-size: .78rem;
+}
+.thermal-airflow-warning span { color: var(--muted); }
+.thermal-airflow-coupling .sim-status { white-space: pre-line; overflow-wrap: anywhere; }

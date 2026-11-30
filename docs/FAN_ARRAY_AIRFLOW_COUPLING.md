@@ -11,7 +11,7 @@ Legacy screening solver: analysis/fan_operating_point.py
 
 This layer connects each fan's current operating RPM to its own P-Q curve. It does not collapse an unequal-speed or mixed-model array into one equivalent fan. Each fan contributes a separate pressure-flow curve; the array solver finds the common static pressure and individual flow contributions.
 
-The model is quasi-steady. Advance the independent fan plants to a virtual time, attach explicit RPM evidence to each snapshot, then solve one airflow operating point. It does not model air-column inertia or pressure transients between snapshots. The Python result's total CFM can be passed to the optional user-calibrated thermal boundary map described in [`THERMAL_AIRFLOW_COUPLING.md`](THERMAL_AIRFLOW_COUPLING.md); the browser panel does not yet couple the layers.
+The model is quasi-steady. Advance the independent fan plants to a virtual time, attach explicit RPM evidence to each snapshot, then solve one airflow operating point. It does not model air-column inertia or pressure transients between snapshots. The Python result's total CFM can be passed to the optional user-calibrated thermal boundary map described in [`THERMAL_AIRFLOW_COUPLING.md`](THERMAL_AIRFLOW_COUPLING.md); the Advanced browser thermal panel now exposes an optional Rth-versus-total-CFM calibration map. It does not infer the map or supply MI50 calibration values; the user must provide the measured or explicitly hypothetical table and reapply it after any new airflow solve.
 
 ## Browser workbench
 

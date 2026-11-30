@@ -25,6 +25,7 @@ import {
 import {
   createFanArrayAirflowInput, solveCommonPlenumAirflow,
 } from './fan_array_airflow.js';
+import { applyAirflowThermalResistanceCurve } from './thermal_airflow.js';
 
 const STORAGE_KEY = 'mi50-shroud-editor-v1';
 const $ = (id) => document.getElementById(id);
@@ -42,6 +43,9 @@ let fanArrayController = null;
 let fanArrayTargets = [700, 700, 700, 700];
 let thermalNetwork = null;
 let thermalInitialConfigText = '';
+let airflowArrayLastResult = null;
+let thermalAirflowLastApplication = null;
+let thermalAirflowAppliedOperatingPoint = null;
 let fanArrayHistory = [];
 let fanArrayRecentEvents = [];
 const FAN_ARRAY_HISTORY_LIMIT = 80;
@@ -829,6 +833,13 @@ function solveAirflowArrayDemo() {
     }
 
     const result = solveCommonPlenumAirflow(fans, options);
+    airflowArrayLastResult = result;
+    syncThermalAirflowAvailability();
+    if (thermalAirflowLastApplication
+        && thermalAirflowAppliedOperatingPoint !== airflowArrayLastResult) {
+      $('thermal-airflow-status').textContent =
+        'The latest common-plenum airflow result changed. Reapply the user calibration map before the next thermal solve.';
+    }
     renderMetrics($('airflow-array-metrics'), [
       ['Total array flow', fmt(result.total_flow_cfm, 3) + ' CFM'],
       ['Common static pressure', fmt(result.common_static_pressure_mmh2o, 4) + ' mmH₂O'],
@@ -869,6 +880,8 @@ function solveAirflowArrayDemo() {
       + ' independent fan curves at one common static pressure. '
       + 'Affinity-law speed scaling is a reduced-order assumption; this is not a measured MI50 operating point.';
   } catch (error) {
+    airflowArrayLastResult = null;
+    syncThermalAirflowAvailability();
     status.className = 'sim-status error';
     status.textContent = 'Common-plenum airflow solve failed: ' + error.message;
     renderMetrics($('airflow-array-metrics'), []);
@@ -882,6 +895,57 @@ function bindAirflowArrayActions() {
   $('airflow-system-mode')?.addEventListener('change', syncAirflowSystemMode);
   $('airflow-array-solve')?.addEventListener('click', solveAirflowArrayDemo);
   syncAirflowSystemMode();
+}
+
+
+function syncThermalAirflowAvailability() {
+  const applyButton = $('thermal-airflow-apply');
+  if (applyButton) {
+    applyButton.disabled = !thermalNetwork || !airflowArrayLastResult;
+  }
+}
+
+function applyThermalAirflowMap() {
+  const status = $('thermal-airflow-status');
+  try {
+    if (!thermalNetwork) throw new Error('Load and validate a thermal network first');
+    if (!airflowArrayLastResult) throw new Error('Solve the common-plenum airflow panel first');
+    const boundaryIndex = Number($('thermal-airflow-boundary-index').value);
+    if (!Number.isInteger(boundaryIndex) || boundaryIndex < 0) {
+      throw new Error('Boundary link index must be a non-negative integer');
+    }
+    const curveConfig = JSON.parse($('thermal-airflow-map').value);
+    const applied = applyAirflowThermalResistanceCurve(thermalNetwork, {
+      boundaryIndex,
+      operatingPoint: airflowArrayLastResult,
+      curveConfig,
+    });
+    thermalAirflowLastApplication = applied;
+    thermalAirflowAppliedOperatingPoint = airflowArrayLastResult;
+    status.className = 'sim-status warning';
+    status.textContent = [
+      'Applied user calibration map ' + applied.curve_id + ' to thermal boundary #'
+        + applied.boundary_index + ' (' + applied.node_id + ' → ' + applied.boundary_id + ').',
+      'Total airflow: ' + fmt(applied.airflow_cfm.value, 3) + ' CFM (derived from the common-plenum model).',
+      'Effective resistance: ' + fmt(applied.resistance_k_per_w.value, 5) + ' K/W ('
+        + applied.resistance_k_per_w.classification + ').',
+      'Calibration bracket: ' + fmt(applied.lower_calibration_flow_cfm, 3) + '–'
+        + fmt(applied.upper_calibration_flow_cfm, 3) + ' CFM; interpolation fraction '
+        + fmt(applied.interpolation_fraction, 6) + '.',
+      'Curve source: ' + applied.curve_source,
+      'Model fidelity: ' + applied.model_fidelity,
+      'Physical validation: ' + applied.physical_validation_status,
+      'Uncertainty propagation: ' + applied.uncertainty_propagation,
+      'Resistance updated. Run a new thermal steady-state or transient solve to use it.',
+    ].join('\n');
+    $('thermal-status').className = 'sim-status warning';
+    $('thermal-status').textContent =
+      'Airflow-indexed thermal boundary resistance updated. Previous thermal results are stale; solve again.';
+    renderThermalOutput();
+  } catch (error) {
+    status.className = 'sim-status error';
+    status.textContent = 'Airflow-to-thermal coupling failed: ' + error.message;
+  }
 }
 
 // ------------------------------------------------------ thermal network
@@ -939,6 +1003,9 @@ function applyThermalConfig() {
     const candidate = createThermalNetwork(parsed);
     thermalNetwork = candidate;
     thermalInitialConfigText = $('thermal-config').value;
+    thermalAirflowLastApplication = null;
+    thermalAirflowAppliedOperatingPoint = null;
+    syncThermalAirflowAvailability();
     $('thermal-steady').disabled = false;
     $('thermal-advance').disabled = false;
     $('thermal-reset').disabled = false;
@@ -950,6 +1017,9 @@ function applyThermalConfig() {
   } catch (error) {
     thermalNetwork = null;
     thermalInitialConfigText = '';
+    thermalAirflowLastApplication = null;
+    thermalAirflowAppliedOperatingPoint = null;
+    syncThermalAirflowAvailability();
     for (const id of ['thermal-steady', 'thermal-advance', 'thermal-reset']) $(id).disabled = true;
     status.className = 'sim-status error';
     status.textContent = 'Thermal model could not be loaded: ' + error.message;
@@ -989,6 +1059,10 @@ function resetThermalDemo() {
   try {
     thermalNetwork = createThermalNetwork(JSON.parse(thermalInitialConfigText));
     resetThermalNetwork(thermalNetwork);
+    thermalAirflowLastApplication = null;
+    thermalAirflowAppliedOperatingPoint = null;
+    syncThermalAirflowAvailability();
+    $('thermal-airflow-status').textContent = 'Thermal network reset. Reapply the user calibration map before the next solve.';
     $('thermal-status').className = 'sim-status warning';
     $('thermal-status').textContent = 'Thermal network reset to the supplied initial temperatures, heat inputs, boundary temperatures and t = 0.';
     renderThermalOutput();
@@ -1000,6 +1074,8 @@ function resetThermalDemo() {
 
 function bindThermalActions() {
   $('thermal-apply')?.addEventListener('click', applyThermalConfig);
+  $('thermal-airflow-apply')?.addEventListener('click', applyThermalAirflowMap);
+  syncThermalAirflowAvailability();
   $('thermal-steady')?.addEventListener('click', solveThermalDemo);
   $('thermal-advance')?.addEventListener('click', advanceThermalDemo);
   $('thermal-reset')?.addEventListener('click', resetThermalDemo);
