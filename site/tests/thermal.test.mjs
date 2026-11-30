@@ -20,12 +20,13 @@ const fixture = JSON.parse(readFileSync(
 ));
 
 function networkConfig() {
+  const source = JSON.parse(JSON.stringify(fixture));
   return {
-    schema_version: fixture.schema_version,
-    model_id: fixture.model_id,
-    nodes: fixture.nodes,
-    internal_links: fixture.internal_links,
-    boundaries: fixture.boundaries,
+    schema_version: source.schema_version,
+    model_id: source.model_id,
+    nodes: source.nodes,
+    internal_links: source.internal_links,
+    boundaries: source.boundaries,
   };
 }
 
