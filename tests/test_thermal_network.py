@@ -186,5 +186,83 @@ class ThermalTransientTests(unittest.TestCase):
             boundary("gpu", resistance=0.0)
 
 
+class SharedThermalParityTests(unittest.TestCase):
+    def test_browser_thermal_network_fixture_matches_python_reference(self):
+        fixture_path = Path(__file__).resolve().parent / "fixtures" / "thermal_network_v1_parity.json"
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+
+        def record(item):
+            return ParameterEvidence(
+                value=item["value"],
+                unit=item["unit"],
+                classification=item["classification"],
+                source=item["source"],
+                operating_conditions=item["operating_conditions"],
+                standard_uncertainty=item.get("standard_uncertainty"),
+            )
+
+        sim = ThermalNetworkSimulator(
+            tuple(
+                ThermalNode(
+                    node_id=item["node_id"],
+                    heat_capacity_j_per_k=record(item["heat_capacity_j_per_k"]),
+                    initial_temperature_c=record(item["initial_temperature_c"]),
+                    heat_input_w=record(item["heat_input_w"]),
+                )
+                for item in fixture["nodes"]
+            ),
+            links=tuple(
+                ThermalLink(
+                    node_a=item["node_a"],
+                    node_b=item["node_b"],
+                    resistance_k_per_w=record(item["resistance_k_per_w"]),
+                )
+                for item in fixture["internal_links"]
+            ),
+            boundaries=tuple(
+                ThermalBoundary(
+                    node_id=item["node_id"],
+                    boundary_id=item["boundary_id"],
+                    temperature_c=record(item["temperature_c"]),
+                    resistance_k_per_w=record(item["resistance_k_per_w"]),
+                )
+                for item in fixture["boundaries"]
+            ),
+        )
+
+        def assert_matches(actual, expected):
+            self.assertEqual(actual.solver_method, expected["solver_method"])
+            self.assertAlmostEqual(actual.time_s, expected["time_s"], places=10)
+            actual_states = {state.node_id: state.temperature_c for state in actual.node_states}
+            self.assertEqual(set(actual_states), set(expected["node_temperatures_c"]))
+            for node_id, value in expected["node_temperatures_c"].items():
+                self.assertAlmostEqual(actual_states[node_id], value, places=9)
+            self.assertAlmostEqual(
+                actual.internal_heat_flows[0].heat_flow_a_to_b_w,
+                expected["internal_heat_flow_w"],
+                places=9,
+            )
+            actual_boundaries = {
+                flow.node_id: flow.heat_rejection_w for flow in actual.boundary_heat_flows
+            }
+            for node_id, value in expected["boundary_heat_rejection_w"].items():
+                self.assertAlmostEqual(actual_boundaries[node_id], value, places=9)
+            self.assertAlmostEqual(
+                actual.total_heat_storage_rate_w,
+                expected["total_heat_storage_rate_w"],
+                places=9,
+            )
+            self.assertAlmostEqual(actual.energy_balance_residual_w, 0.0, places=9)
+
+        transient = sim.advance(fixture["transient_duration_s"])
+        assert_matches(transient, fixture["expected"]["transient"])
+        sim.set_heat_input("package", record(fixture["updates"]["heat_inputs_w"]["package"]))
+        sim.set_boundary_temperature(
+            "ambient", record(fixture["updates"]["boundary_temperatures_c"]["ambient"])
+        )
+        steady = sim.solve_steady_state()
+        assert_matches(steady, fixture["expected"]["steady_state"])
+
+
 if __name__ == "__main__":
     unittest.main()

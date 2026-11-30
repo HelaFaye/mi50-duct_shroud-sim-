@@ -3,11 +3,11 @@
 **Status:** generic thermal RC network solver implemented; no MI50 thermal parameter set or physical thermal validation is supplied.
 
 Implementation:
-- \`analysis/thermal/model.py\` — evidence-tagged node/link/boundary types and transient/steady solvers.
-- \`tests/test_thermal_network.py\` — synthetic numerical, energy-balance, validation and schema tests.
-- \`schemas/thermal-network-v1.schema.json\` — input network contract.
-- \`schemas/thermal-network-output-v1.schema.json\` — result contract.
-- \`schemas/model-output-fidelity-v1.schema.json\` — generic output fidelity and physical-validation record.
+- `analysis/thermal/model.py` — evidence-tagged node/link/boundary types and transient/steady solvers.
+- `tests/test_thermal_network.py` — synthetic numerical, energy-balance, validation and schema tests.
+- `schemas/thermal-network-v1.schema.json` — input network contract.
+- `schemas/thermal-network-output-v1.schema.json` — result contract.
+- `schemas/model-output-fidelity-v1.schema.json` — generic output fidelity and physical-validation record.
 
 ## Model
 
@@ -45,11 +45,11 @@ The result includes per-node temperatures and storage rates, signed heat flow th
 \sum_i C_i\frac{T_{i,k+1}-T_{i,k}}{\Delta t}
 \]
 
-Positive boundary heat flow means heat leaves the modelled node and enters the reservoir. A negative value means the reservoir heats the node. Internal link flows are reported positive from \`node_a\` to \`node_b\`; those flows cancel in the total network balance.
+Positive boundary heat flow means heat leaves the modelled node and enters the reservoir. A negative value means the reservoir heats the node. Internal link flows are reported positive from `node_a` to `node_b`; those flows cancel in the total network balance.
 
 ## Evidence and inputs
 
-Every numerical parameter is a \`ParameterEvidence\` record with a value, unit, classification, source and operating conditions. Optional standard uncertainty is not invented or propagated by this first implementation.
+Every numerical parameter is a `ParameterEvidence` record with a value, unit, classification, source and operating conditions. Optional standard uncertainty is not invented or propagated by this first implementation.
 
 | Quantity | Required unit |
 |---|---|
@@ -61,6 +61,12 @@ Every numerical parameter is a \`ParameterEvidence\` record with a value, unit, 
 
 A negative heat input is permitted when explicitly supplied to represent heat extraction. Thermal capacitance and all resistances must be positive. Celsius is used for reported absolute temperatures; only temperature differences enter the linear resistance equations.
 
+## Python/browser parity
+
+The Python and browser implementations consume the same versioned JSON model structure and evidence record fields. The shared fixture exercises a two-node internal resistance, two paths to a common ambient reservoir, one implicit-Euler step, and a changed-input steady-state solve. Node and Python tests compare node temperatures, internal/boundary heat flows, stored heat and energy residual.
+
+The Advanced browser panel deliberately starts with an empty model editor. Users must paste a network that conforms to the input schema; there is no bundled MI50 thermal preset. The browser implementation is a same-contract port for simulation convenience, not a separate source of thermal parameters.
+
 ## Deliberate limits
 
 This is a small, linear, lumped-parameter network. It assumes constant thermal resistances and capacitances over a solve. It does not calculate those parameters from geometry, materials, contact pressure, TIM thickness, fin efficiency, or fan airflow. It does not implement nonlinear radiation, temperature-dependent properties, phase change, spatial conduction fields, or CFD conjugate heat transfer. The dense linear solver is intended for small component networks, not a large spatial mesh.
@@ -69,4 +75,4 @@ This is a small, linear, lumped-parameter network. It assumes constant thermal r
 
 The fan-array airflow solver currently predicts a quasi-steady common-plenum flow/pressure operating point. It does not derive a surface heat-transfer coefficient. A user may connect a separately supplied air temperature and thermal resistance to a boundary, but the thermal solver does not claim that the air-side conductance follows from CFM. That coupling requires its own geometry/correlation/measurement evidence.
 
-The model fidelity is \`reduced_order_lumped_thermal_network\`; physical validation status is always \`not_physically_validated\` for this implementation. Software tests verify matrix assembly, energy balance and deterministic execution only. They do not establish MI50 component temperatures or safe operating limits.
+The model fidelity is `reduced_order_lumped_thermal_network`; physical validation status is always `not_physically_validated` for this implementation. Software tests verify matrix assembly, energy balance and deterministic execution only. They do not establish MI50 component temperatures or safe operating limits.

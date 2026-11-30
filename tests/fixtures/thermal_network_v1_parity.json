@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0",
+  "model_id": "synthetic-two-node-thermal-parity",
+  "nodes": [
+    {
+      "node_id": "package",
+      "heat_capacity_j_per_k": {"value": 100.0, "unit": "J/K", "classification": "synthetic", "source": "thermal parity fixture", "operating_conditions": "deterministic parity test; not MI50 data"},
+      "initial_temperature_c": {"value": 20.0, "unit": "degC", "classification": "synthetic", "source": "thermal parity fixture", "operating_conditions": "deterministic parity test; not MI50 data"},
+      "heat_input_w": {"value": 10.0, "unit": "W", "classification": "synthetic", "source": "thermal parity fixture", "operating_conditions": "deterministic parity test; not MI50 data"}
+    },
+    {
+      "node_id": "heatsink",
+      "heat_capacity_j_per_k": {"value": 200.0, "unit": "J/K", "classification": "synthetic", "source": "thermal parity fixture", "operating_conditions": "deterministic parity test; not MI50 data"},
+      "initial_temperature_c": {"value": 20.0, "unit": "degC", "classification": "synthetic", "source": "thermal parity fixture", "operating_conditions": "deterministic parity test; not MI50 data"},
+      "heat_input_w": {"value": 0.0, "unit": "W", "classification": "synthetic", "source": "thermal parity fixture", "operating_conditions": "deterministic parity test; not MI50 data"}
+    }
+  ],
+  "internal_links": [
+    {
+      "node_a": "package",
+      "node_b": "heatsink",
+      "resistance_k_per_w": {"value": 1.0, "unit": "K/W", "classification": "synthetic", "source": "thermal parity fixture", "operating_conditions": "deterministic parity test; not MI50 data"}
+    }
+  ],
+  "boundaries": [
+    {
+      "node_id": "package",
+      "boundary_id": "ambient",
+      "temperature_c": {"value": 20.0, "unit": "degC", "classification": "synthetic", "source": "thermal parity fixture", "operating_conditions": "deterministic parity test; not MI50 data"},
+      "resistance_k_per_w": {"value": 2.0, "unit": "K/W", "classification": "synthetic", "source": "thermal parity fixture", "operating_conditions": "deterministic parity test; not MI50 data"}
+    },
+    {
+      "node_id": "heatsink",
+      "boundary_id": "ambient",
+      "temperature_c": {"value": 20.0, "unit": "degC", "classification": "synthetic", "source": "thermal parity fixture", "operating_conditions": "deterministic parity test; not MI50 data"},
+      "resistance_k_per_w": {"value": 4.0, "unit": "K/W", "classification": "synthetic", "source": "thermal parity fixture", "operating_conditions": "deterministic parity test; not MI50 data"}
+    }
+  ],
+  "transient_duration_s": 10.0,
+  "updates": {
+    "heat_inputs_w": {
+      "package": {"value": 20.0, "unit": "W", "classification": "synthetic", "source": "thermal parity fixture update", "operating_conditions": "deterministic parity test; not MI50 data"}
+    },
+    "boundary_temperatures_c": {
+      "ambient": {"value": 25.0, "unit": "degC", "classification": "synthetic", "source": "thermal parity fixture update", "operating_conditions": "deterministic parity test; not MI50 data"}
+    }
+  },
+  "expected": {
+    "transient": {
+      "time_s": 10.0,
+      "solver_method": "implicit_euler",
+      "node_temperatures_c": {"package": 20.873138161273754, "heatsink": 20.041088854648176},
+      "internal_heat_flow_w": 0.8320493066255779,
+      "boundary_heat_rejection_w": {"package": 0.43656908063687716, "heatsink": 0.010272213662044116},
+      "total_heat_storage_rate_w": 9.553158705701072,
+      "energy_balance_residual_w": 0.0
+    },
+    "steady_state": {
+      "time_s": 10.0,
+      "solver_method": "steady_state_linear",
+      "node_temperatures_c": {"package": 53.57142857142857, "heatsink": 47.85714285714286},
+      "internal_heat_flow_w": 5.7142857142857135,
+      "boundary_heat_rejection_w": {"package": 14.285714285714286, "heatsink": 5.714285714285715},
+      "total_heat_storage_rate_w": 0.0,
+      "energy_balance_residual_w": 0.0
+    }
+  }
+}

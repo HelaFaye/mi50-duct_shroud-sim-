@@ -210,6 +210,52 @@
       </div>
     </section>
 
+    <section class="thermal-card panel advanced-only" aria-labelledby="thermal-title">
+      <div class="panel-head">
+        <div><span class="section-tag">05 / THERMAL NETWORK</span><h2 id="thermal-title">Lumped component temperatures</h2></div>
+        <span class="chip">Reduced-order RC model</span>
+      </div>
+      <div class="thermal-warning" role="note">
+        <strong>No default MI50 thermal model is supplied.</strong>
+        <span>Load a network with evidence-tagged heat capacities, heat inputs, thermal resistances and boundary temperatures. This solver does not infer GPU/HBM/VRM heat splits, derive convection from CFM, or provide safe-temperature sign-off.</span>
+      </div>
+      <div class="thermal-layout">
+        <div class="thermal-input">
+          <label for="thermal-config">Thermal network JSON</label>
+          <textarea id="thermal-config" rows="14" spellcheck="false" placeholder="Paste a model matching schemas/thermal-network-v1.schema.json. No model or component parameters are preloaded."></textarea>
+          <div class="thermal-toolbar">
+            <button id="thermal-apply" class="btn btn-primary" type="button">Load / validate model</button>
+            <button id="thermal-steady" class="btn btn-secondary" type="button" disabled>Solve steady state</button>
+          </div>
+          <div class="thermal-toolbar">
+            <label>Transient step
+              <span class="input-unit"><input id="thermal-step" type="number" min="0.001" step="0.1" value="1"><span>s</span></span>
+            </label>
+            <button id="thermal-advance" class="btn btn-secondary" type="button" disabled>Advance</button>
+            <button id="thermal-reset" class="btn btn-secondary" type="button" disabled>Reset</button>
+          </div>
+          <a href="../schemas/thermal-network-v1.schema.json">Thermal input schema</a>
+          <p class="field-note">Transient simulation uses implicit Euler. Steady-state solving requires every node to connect to a fixed-temperature boundary. Thermal inputs are separate from the fan-array and common-plenum airflow panels at this stage.</p>
+        </div>
+        <div class="thermal-output" aria-live="polite">
+          <div id="thermal-status" class="sim-status warning" role="status">No thermal network loaded. Paste a model and select “Load / validate model”.</div>
+          <span id="thermal-time" class="chip">t = 0.00 s</span>
+          <dl id="thermal-metrics" class="metrics"></dl>
+          <div class="thermal-table-wrap">
+            <table class="thermal-table">
+              <caption>Modelled lumped node states</caption>
+              <thead><tr>
+                <th scope="col">Node</th><th scope="col">Temperature</th>
+                <th scope="col">Heat input</th><th scope="col">Heat storage</th>
+              </tr></thead>
+              <tbody id="thermal-rows"></tbody>
+            </table>
+          </div>
+          <pre id="thermal-flows" class="thermal-flows">Internal and boundary heat flows will appear after a solve.</pre>
+        </div>
+      </div>
+    </section>
+
     <section class="acoustics-card panel advanced-only" aria-labelledby="acoustics-title">
       <div class="panel-head"><div><span class="section-tag">04 / ACOUSTICS</span><h2 id="acoustics-title">Noise target &amp; acoustic budget</h2></div><span class="chip">First-order estimate</span></div>
       <div class="acoustics-layout">

@@ -18,6 +18,10 @@ import {
 import {
   createFanArrayControlSimulator, createSyntheticControllerConfig,
 } from './fan_controller.js';
+import {
+  advanceThermalNetwork, createThermalNetwork, resetThermalNetwork,
+  solveThermalSteadyState,
+} from './thermal.js';
 
 const STORAGE_KEY = 'mi50-shroud-editor-v1';
 const $ = (id) => document.getElementById(id);
@@ -33,6 +37,8 @@ let viewer = null;
 let fanArray = createFanArray();
 let fanArrayController = null;
 let fanArrayTargets = [700, 700, 700, 700];
+let thermalNetwork = null;
+let thermalInitialConfigText = '';
 let fanArrayHistory = [];
 let fanArrayRecentEvents = [];
 const FAN_ARRAY_HISTORY_LIMIT = 80;
@@ -663,6 +669,129 @@ function bindFanArrayActions() {
   resetFanArrayDemo();
 }
 
+
+
+// ------------------------------------------------------ thermal network
+function renderThermalOutput(output = null) {
+  const metrics = $('thermal-metrics');
+  const rows = $('thermal-rows');
+  const flows = $('thermal-flows');
+  $('thermal-time').textContent = 't = ' + (thermalNetwork ? thermalNetwork.timeS : 0).toFixed(2) + ' s';
+  if (!thermalNetwork || !output) {
+    renderMetrics(metrics, []);
+    rows.replaceChildren();
+    flows.textContent = 'No thermal solution yet. Load a model and solve steady state or advance virtual time.';
+    return;
+  }
+  renderMetrics(metrics, [
+    ['Solver', output.solver_method === 'implicit_euler' ? 'Implicit Euler' : 'Linear steady state'],
+    ['Maximum node temperature', fmt(output.maximum_node_temperature_c, 2) + ' °C'],
+    ['Total heat input', fmt(output.total_heat_input_w, 3) + ' W'],
+    ['Boundary heat rejection', fmt(output.total_boundary_heat_rejection_w, 3) + ' W'],
+    ['Heat stored', fmt(output.total_heat_storage_rate_w, 3) + ' W'],
+    ['Energy residual', fmt(output.energy_balance_residual_w, 9) + ' W'],
+  ]);
+  rows.replaceChildren(...output.node_states.map((state) => {
+    const row = document.createElement('tr');
+    row.append(
+      fanArrayElement('td', {}, state.node_id),
+      fanArrayElement('td', {}, fmt(state.temperature_c, 3) + ' °C'),
+      fanArrayElement('td', {}, fmt(state.heat_input_w, 3) + ' W'),
+      fanArrayElement('td', {}, fmt(state.heat_storage_rate_w, 3) + ' W'),
+    );
+    return row;
+  }));
+  const internal = output.internal_heat_flows.map((flow) =>
+    flow.node_a + ' → ' + flow.node_b + ': ' + fmt(flow.heat_flow_a_to_b_w, 6) + ' W'
+  );
+  const boundary = output.boundary_heat_flows.map((flow) =>
+    flow.node_id + ' → ' + flow.boundary_id + ': ' + fmt(flow.heat_rejection_w, 6) + ' W'
+  );
+  flows.textContent = [
+    'Internal link heat flows (positive in the declared node_a → node_b direction):',
+    ...(internal.length ? internal : ['None']),
+    '',
+    'Boundary heat flows (positive means heat leaves the modelled node):',
+    ...(boundary.length ? boundary : ['None']),
+    '',
+    'Model fidelity: ' + output.model_fidelity,
+    'Physical validation: ' + output.physical_validation_status,
+  ].join('\n');
+}
+
+function applyThermalConfig() {
+  const status = $('thermal-status');
+  try {
+    const parsed = JSON.parse($('thermal-config').value);
+    const candidate = createThermalNetwork(parsed);
+    thermalNetwork = candidate;
+    thermalInitialConfigText = $('thermal-config').value;
+    $('thermal-steady').disabled = false;
+    $('thermal-advance').disabled = false;
+    $('thermal-reset').disabled = false;
+    status.className = 'sim-status warning';
+    status.textContent = 'Loaded ' + candidate.nodes.length + ' node(s), '
+      + candidate.links.length + ' internal link(s), and '
+      + candidate.boundaries.length + ' boundary link(s). Inputs remain user-supplied and unvalidated physically.';
+    renderThermalOutput();
+  } catch (error) {
+    thermalNetwork = null;
+    thermalInitialConfigText = '';
+    for (const id of ['thermal-steady', 'thermal-advance', 'thermal-reset']) $(id).disabled = true;
+    status.className = 'sim-status error';
+    status.textContent = 'Thermal model could not be loaded: ' + error.message;
+    renderThermalOutput();
+  }
+}
+
+function solveThermalDemo() {
+  if (!thermalNetwork) return;
+  try {
+    const output = solveThermalSteadyState(thermalNetwork);
+    $('thermal-status').className = 'sim-status warning';
+    $('thermal-status').textContent = 'Steady-state solution calculated. This is a reduced-order result, not a physical MI50 temperature prediction.';
+    renderThermalOutput(output);
+  } catch (error) {
+    $('thermal-status').className = 'sim-status error';
+    $('thermal-status').textContent = error.message;
+  }
+}
+
+function advanceThermalDemo() {
+  if (!thermalNetwork) return;
+  try {
+    const duration = Number($('thermal-step').value);
+    const output = advanceThermalNetwork(thermalNetwork, duration);
+    $('thermal-status').className = 'sim-status warning';
+    $('thermal-status').textContent = 'Transient state advanced with implicit Euler. Thermal parameters remain user-supplied and are not physically validated.';
+    renderThermalOutput(output);
+  } catch (error) {
+    $('thermal-status').className = 'sim-status error';
+    $('thermal-status').textContent = error.message;
+  }
+}
+
+function resetThermalDemo() {
+  if (!thermalInitialConfigText) return;
+  try {
+    thermalNetwork = createThermalNetwork(JSON.parse(thermalInitialConfigText));
+    resetThermalNetwork(thermalNetwork);
+    $('thermal-status').className = 'sim-status warning';
+    $('thermal-status').textContent = 'Thermal network reset to the supplied initial temperatures, heat inputs, boundary temperatures and t = 0.';
+    renderThermalOutput();
+  } catch (error) {
+    $('thermal-status').className = 'sim-status error';
+    $('thermal-status').textContent = error.message;
+  }
+}
+
+function bindThermalActions() {
+  $('thermal-apply')?.addEventListener('click', applyThermalConfig);
+  $('thermal-steady')?.addEventListener('click', solveThermalDemo);
+  $('thermal-advance')?.addEventListener('click', advanceThermalDemo);
+  $('thermal-reset')?.addEventListener('click', resetThermalDemo);
+}
+
 // -------------------------------------------------------------- acoustics
 
 function updateAcoustics() {
@@ -757,6 +886,7 @@ async function init() {
   syncControls();
   bindActions();
   bindFanArrayActions();
+  bindThermalActions();
   await initDesktopBridge();
   try {
     const { ShroudViewer } = await import('./viewer.js');
