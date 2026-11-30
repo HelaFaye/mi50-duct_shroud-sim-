@@ -157,7 +157,7 @@
       </div>
       <div class="fan-array-warning" role="note">
         <strong>Not a physical fan characterization.</strong>
-        <span>This Advanced-only demonstration uses an explicitly synthetic 1200 RPM fan model. It is independent of the selected manufacturer P–Q curve and does not represent measured MI50 airflow or controller performance. Closed-loop control remains in the Python reference model.</span>
+        <span>This Advanced-only demonstration uses an explicitly synthetic 1200 RPM fan model and synthetic controller settings. It is independent of the selected manufacturer P–Q curve and does not represent measured MI50 airflow or hardware-tuned control performance. Tach feedback is derived only from simulated tach-edge events.</span>
       </div>
       <div class="fan-array-toolbar">
         <label>Virtual time step
@@ -171,8 +171,11 @@
         </label>
         <button id="fan-array-advance" class="btn btn-primary" type="button">Advance simulation</button>
         <button id="fan-array-reset" class="btn btn-secondary" type="button">Reset virtual array</button>
+        <label class="fan-array-mode"><input id="fan-array-controller-enabled" type="checkbox"> Enable closed-loop RPM controllers</label>
         <span id="fan-array-time" class="chip" aria-live="polite">t = 0.00 s</span>
       </div>
+      <p class="field-note fan-array-controller-note">Manual PWM is the default. Enabling closed-loop control resets the virtual plant and uses tach-edge-derived RPM feedback on scheduled controller updates. Disabling it also resets the plant.</p>
+      <div id="fan-array-targets" class="fan-array-targets" hidden></div>
       <div class="fan-array-layout">
         <div>
           <h3>Independent fan commands</h3>
@@ -193,7 +196,8 @@
             <table class="fan-array-table">
               <caption>Current virtual plant state; tach edges counted in the last time step</caption>
               <thead><tr>
-                <th scope="col">Fan</th><th scope="col">PWM</th><th scope="col">RPM</th>
+                <th scope="col">Fan</th><th scope="col">PWM</th><th scope="col">Control</th>
+                <th scope="col">Target RPM</th><th scope="col">Tach RPM</th><th scope="col">Plant RPM</th>
                 <th scope="col">Rotor phase</th><th scope="col">BPF</th><th scope="col">Fault</th>
                 <th scope="col">Tach</th><th scope="col">Edges</th>
               </tr></thead>
@@ -201,7 +205,7 @@
             </table>
           </div>
           <pre id="fan-array-events" class="fan-array-events" aria-live="polite">No tachometer edges generated yet.</pre>
-          <p class="noise-method">Reduced-order first-order speed response and event-driven tachometer edges. No PID loop, motor electrical model, fan interaction, acoustic prediction, or measured transient parameters are included in this browser demonstration.</p>
+          <p class="noise-method">Reduced-order first-order speed response and event-driven tachometer edges. Closed-loop behavior is a browser port of the Python virtual controller; controller parameters and fan dynamics are synthetic fixtures, not hardware tuning. Tach jitter/dropout, motor electrical dynamics, fan interaction, and physical acoustic predictions are not included.</p>
         </div>
       </div>
     </section>

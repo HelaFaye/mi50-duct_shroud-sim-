@@ -287,6 +287,15 @@ body.desktop-app .companion-note { display: none; }
   border-radius: 8px; background: var(--warn-bg); font-size: .84rem;
 }
 .fan-array-warning span { color: var(--muted); }
+
+.fan-array-mode { display: inline-flex; align-items: center; gap: 7px; font-size: .82rem; font-weight: 650; }
+.fan-array-mode input { margin: 0; accent-color: var(--accent); }
+.fan-array-controller-note { margin: -4px 0 12px; }
+.fan-array-targets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.fan-array-targets[hidden] { display: none; }
+.fan-array-targets label { display: grid; gap: 4px; font-size: .8rem; font-weight: 650; }
+.fan-array-targets input { width: 100%; min-width: 0; }
+
 .fan-array-toolbar {
   display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 16px;
 }
@@ -352,8 +361,9 @@ body.desktop-app .companion-note { display: none; }
 @media (max-width: 960px) {
   .fan-array-layout { grid-template-columns: minmax(0, 1fr); }
   .fan-array-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fan-array-targets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
-  .fan-array-controls { grid-template-columns: minmax(0, 1fr); }
+  .fan-array-controls, .fan-array-targets { grid-template-columns: minmax(0, 1fr); }
   .fan-array-toolbar > button { flex: 1 1 150px; }
 }

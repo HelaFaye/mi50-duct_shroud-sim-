@@ -499,5 +499,107 @@ class FanArrayControlTests(unittest.TestCase):
             self.assertLess(abs(output.measured_rpm - output.target_rpm), 100.0)
 
 
+class SharedBrowserControllerParityTests(unittest.TestCase):
+    def test_browser_controller_trace_matches_python_reference(self):
+        fixture_path = Path(__file__).resolve().parent / "fixtures" / "fan_controller_v1_parity.json"
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+        raw_characterization = fixture["characterization"]
+        fan_characterization = FanCharacterization(
+            model_id=raw_characterization["model_id"],
+            blade_count=raw_characterization["blade_count"],
+            tach_pulses_per_revolution=raw_characterization["tach_pulses_per_revolution"],
+            rpm_pwm_points=tuple(
+                FanSpeedPoint(pwm, evidence(rpm, "rpm"))
+                for pwm, rpm in raw_characterization["rpm_pwm_points"]
+            ),
+            minimum_stable_rpm=evidence(raw_characterization["minimum_stable_rpm"], "rpm"),
+            start_pwm_percent=evidence(raw_characterization["start_pwm_percent"], "%"),
+            minimum_running_pwm_percent=evidence(
+                raw_characterization["minimum_running_pwm_percent"], "%"
+            ),
+            rise_time_constant_s=evidence(raw_characterization["rise_time_constant_s"], "s"),
+            fall_time_constant_s=evidence(raw_characterization["fall_time_constant_s"], "s"),
+        )
+        field_names = {
+            "targetRpm": "target_rpm",
+            "feedForwardPwmPercent": "feed_forward_pwm_percent",
+            "kpPercent": "kp_percent",
+            "kiPercentPerS": "ki_percent_per_s",
+            "kdPercentS": "kd_percent_s",
+            "updateIntervalS": "update_interval_s",
+            "startupDelayS": "startup_delay_s",
+            "startupPwmPercent": "startup_pwm_percent",
+            "startupHoldS": "startup_hold_s",
+            "startupTimeoutS": "startup_timeout_s",
+            "tachTimeoutS": "tach_timeout_s",
+            "watchdogTimeoutS": "watchdog_timeout_s",
+            "recoveryHoldS": "recovery_hold_s",
+            "integralLimitPercent": "integral_limit_percent",
+            "maxPwmSlewRatePercentS": "max_pwm_slew_rate_percent_s",
+            "failSafePwmPercent": "fail_safe_pwm_percent",
+        }
+        raw_config = dict(fixture["config"])
+        raw_evidence = raw_config.pop("parameterEvidence")
+        kwargs = {
+            field_names[name]: raw_config[name]
+            for name in field_names
+            if name in raw_config
+        }
+        parameter_evidence = tuple(
+            (
+                field_names[name],
+                ParameterEvidence(
+                    value=record["value"],
+                    unit=record["unit"],
+                    classification=record["classification"],
+                    source=record["source"],
+                    operating_conditions=record["operatingConditions"],
+                ),
+            )
+            for name, record in raw_evidence.items()
+        )
+        controller = FanRpmController(
+            "fan-1",
+            fan_characterization,
+            RpmControllerConfig(**kwargs, parameter_evidence=parameter_evidence),
+        )
+        outputs = []
+        for action in fixture["actions"]:
+            if action["type"] == "edge":
+                edge = action["edge"]
+                controller.observe_tach_edge(TachometerEdge(
+                    fan_id=edge["fanId"],
+                    edge_index=edge["edgeIndex"],
+                    time_s=edge["timeS"],
+                    observed_time_s=edge["observedTimeS"],
+                    rotor_angle_rad=edge["rotorAngleRad"],
+                ))
+            elif action["type"] == "step":
+                outputs.append(controller.step(action["timeS"]))
+            elif action["type"] == "reset":
+                controller.reset(time_s=action["timeS"])
+
+        self.assertEqual(len(outputs), len(fixture["expected"]))
+        for actual, expected in zip(outputs, fixture["expected"]):
+            with self.subTest(time_s=expected["timeS"]):
+                self.assertEqual(actual.status.value, expected["status"])
+                self.assertEqual(actual.tach_edge_count, expected["tachEdgeCount"])
+                self.assertEqual(actual.output_saturated, expected["outputSaturated"])
+                for actual_value, key in (
+                    (actual.time_s, "timeS"),
+                    (actual.measured_rpm, "measuredRpm"),
+                    (actual.rpm_error, "rpmError"),
+                    (actual.commanded_pwm_percent, "commandedPwmPercent"),
+                    (actual.integral_percent, "integralPercent"),
+                    (actual.last_tach_edge_time_s, "lastTachEdgeTimeS"),
+                ):
+                    expected_value = expected[key]
+                    if expected_value is None:
+                        self.assertIsNone(actual_value)
+                    else:
+                        self.assertAlmostEqual(actual_value, expected_value, places=9)
+                self.assertEqual(actual.model_fidelity, "virtual_controller_simulation")
+
+
 if __name__ == "__main__":
     unittest.main()

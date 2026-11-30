@@ -65,3 +65,18 @@ test('browser fan dynamics module is wired only into the Advanced application co
   assert.match(app, /setFanFault\(fanArray, fanId, fault\.value\)/);
   assert.match(app, /setFanTachometerAvailable\(fanArray, fanId, tach\.checked\)/);
 });
+
+
+test('closed-loop browser controls are explicit, opt-in and Advanced-only', () => {
+  assert.match(html, /id="fan-array-controller-enabled"/);
+  assert.match(html, /id="fan-array-targets"/);
+  assert.match(html, /scope="col">Control/);
+  assert.match(html, /scope="col">Tach RPM/);
+  assert.match(html, /simulated tach-edge events/i);
+  assert.match(app, /createFanArrayControlSimulator/);
+  assert.match(app, /createSyntheticControllerConfig/);
+  assert.match(app, /fanArrayController\\.advance\\(step\\)/);
+  assert.match(app, /fanArrayController\\.setTargetRpm/);
+  assert.match(app, /fanArrayTargets/);
+  assert.match(css, /\\.fan-array-targets/);
+});

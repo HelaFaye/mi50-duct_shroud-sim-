@@ -1,33 +1,31 @@
-# Advanced browser fan-array demonstration
+# Advanced browser fan-array workbench
 
-**Status:** first reduced-order browser fan-plant demonstration implemented; synthetic inputs only. It is not a validated fan model, a controller, or an MI50 airflow prediction.
+**Status:** the first browser fan-plant and virtual RPM-controller slices are implemented with synthetic inputs. They are deterministic software demonstrations, not a validated fan model, an MI50 airflow prediction, or hardware-tuned control firmware.
 
 Implementation:
-- `site/js/fan_array.js` — deterministic browser fan-array plant.
-- `site/js/app.js` — Advanced-only controls, virtual-time advancement, trace table/chart.
-- `site/tests/fan-array.test.mjs` — browser plant tests.
-- `tests/fixtures/fan_array_v1_parity.json` — shared Python/JavaScript parity vector.
-- `tests/test_fan_array_dynamics.py` — Python consumer of the shared vector.
+- \`site/js/fan_array.js\` — deterministic browser fan plant.
+- \`site/js/fan_controller.js\` — browser port of the event-driven virtual RPM controller and fan-array scheduler.
+- \`site/js/app.js\` — Advanced-only open-loop / closed-loop controls, virtual-time advancement, trace table and chart.
+- \`site/tests/fan-array.test.mjs\` — browser plant tests.
+- \`site/tests/fan-controller.test.mjs\` — controller trace, safety, integration and UI-contract tests.
+- \`tests/fixtures/fan_array_v1_parity.json\` — shared Python/JavaScript plant parity vector.
+- \`tests/fixtures/fan_controller_v1_parity.json\` — shared Python/JavaScript controller trace.
+- Python consumers live in \`tests/test_fan_array_dynamics.py\` and \`tests/test_fan_array_controller.py\`.
 
 ## Interface scope
 
-The panel is hidden in simple mode and appears only after the hazard-striped Advanced workbench is opened. It creates four independent fan instances and exposes:
+The panel is hidden in simple mode and appears only after the hazard-striped Advanced workbench is opened. It creates four independent synthetic fan instances and offers two mutually exclusive modes:
 
-- per-fan PWM slider;
-- fault injection for no fault, stalled rotor, and disconnected/coasting rotor;
-- tachometer availability toggle;
-- deterministic virtual-time step and reset;
-- per-fan RPM, rotor phase, blade-pass frequency, fault and tach-availability state;
-- tach edge count for the last time step and a bounded recent edge-event log;
-- an RPM history plot for the four independent fan states.
+- **Manual open loop (default):** per-fan PWM slider, fault injection (none/stalled/disconnected), tachometer-availability toggle, deterministic virtual-time advance/reset, RPM/rotor/BPF display, tach event log and RPM history.
+- **Closed-loop RPM control (opt-in):** enabling the checkbox resets the virtual plant, disables manual PWM sliders, and activates one independent RPM controller per fan. Per-fan targets are editable from 300 to 1200 RPM. Startup delay is staggered by 150 ms per fan. Disabling the controllers or resetting the demo restarts the virtual plant.
 
-The browser demonstration is not the Python controller UI. It does not execute PID, tach-timeout recovery, watchdog, or the Python common-plenum airflow solver. It is a fan-plant visualization and interaction surface only.
+The table shows commanded PWM, controller state, RPM target, tach-derived RPM feedback, simulated plant RPM, rotor phase, BPF, fault, tach availability and edge count. The RPM chart remains the plant state, not the controller's estimated speed.
 
-## Synthetic characterization
+## Synthetic fan and controller settings
 
-The bundled model is deliberately named `synthetic-1200rpm-demo` and has these illustrative values:
+The bundled fan model is named \`synthetic-1200rpm-demo\` and uses the documented illustrative values:
 
-| Parameter | Value |
+| Fan parameter | Value |
 |---|---:|
 | Blade count | 7 |
 | Tach pulses/revolution | 2 |
@@ -38,41 +36,33 @@ The bundled model is deliberately named `synthetic-1200rpm-demo` and has these i
 | Rise time constant | 0.02 s |
 | Fall time constant | 0.25 s |
 
-These values are demonstration fixtures, not published ARCTIC/Noctua measurements or MI50 fan measurements. They are not used by the P-Q steady airflow solver and must not be interpreted as fan-specific acoustic or thermal input data.
+The default controller demonstration uses a 700 RPM target, 55% feed-forward PWM, \(K_p=50\), \(K_i=30\), \(K_d=0\), a 50 ms update interval, 100% startup PWM, 200 ms startup hold, 1.5 s startup timeout, 250 ms tach timeout, 500 ms watchdog timeout, 50 ms recovery hold, 100% integral limit, 100%/s PWM slew limit and 100% fail-safe PWM. All are synthetic settings, not values inferred from any manufacturer P–Q curve or validated on physical hardware. The UI's per-fan startup staggering and target choices are also demonstration settings.
 
-## Plant equations and event semantics
+## Controller/event semantics
 
-For each interval with constant PWM command, speed follows a first-order response:
+The browser controller is a direct port of the reduced-order state machine in \`analysis/fan_array/controller.py\`:
 
-[
-n(t+Delta t) = n^* + (n(t)-n^*)e^{-Delta t/	au}
-]
+- Tach RPM is calculated from tach edge-index differences and observed timestamp differences, including skipped edge indices.
+- A scheduled controller update does not create a tach measurement. If no valid tach interval has been observed, measured RPM remains unavailable.
+- Startup boost is maintained until tach-derived speed reaches the configured feedback threshold and the startup hold criterion is met.
+- The PI/PID update includes derivative-on-measurement, conditional anti-windup, PWM clamp, and optional output slew limiting.
+- Tach timeout enters fail-safe PWM; later tach edges initiate a recovery hold before normal control resumes.
+- An update gap beyond the watchdog timeout latches the watchdog state until reset.
+- Fan controllers run on independent configured update deadlines. All tach events generated before a due tick are delivered before that controller update.
 
-The rotor angle is advanced by the analytic integral of that response:
+The shared \`fan_controller_v1_parity.json\` trace is consumed by Python and Node tests. It checks startup, event-derived RPM, PI/slew output, timeout, recovery, watchdog and reset output values. The JavaScript fan-array integration is separately tested across four independent target speeds and tach-loss recovery.
 
-[
-Delta	heta = rac{2pi}{60}left[
-n^*Delta t + (n(t)-n^*)	au(1-e^{-Delta t/	au})
-ight]
-]
+**Browser observation limitation:** the current JavaScript plant emits deterministic physical edge times and does not yet implement the Python plant's seeded tach-edge dropout or timestamp jitter. Browser v1 therefore does not model those stochastic observation effects. The JavaScript closed-loop port must not be interpreted as a replacement for the Python reference implementation.
 
-The tachometer emits an event when rotor angle crosses the next pulse phase. Event times are located within the interval by deterministic bisection. The browser model does not synthesize tach samples at a polling/update rate. Tach availability suppresses observations while rotor speed and angle continue evolving.
+## Fidelity boundaries and deferred work
 
-A stalled fault is an ideal immediate rotor lock. A disconnected fault removes drive and uses the falling response constant as a simplified coast-down model. Restart resumes from the stopped state after the fault is cleared. These are reduced-order abstractions.
+This slice does not provide:
+- measured RPM/PWM curves or measured transient response constants;
+- electrical motor, supply, PWM carrier, or tach pulse-width dynamics;
+- stochastic tach jitter/dropout, timestamp quantization, delayed observations or clock drift in the browser;
+- rotor-index calibration, phase lock, or phase-control behavior;
+- browser common-plenum P–Q airflow integration;
+- frequency-resolved acoustic prediction, calibrated acoustic amplitudes, or receiver transfer functions;
+- a thermal network or GPU/HBM/VRM component-temperature prediction.
 
-## Python/browser numerical parity
-
-The same JSON fixture is loaded by a Python unittest and a Node test. It checks the fan RPM, unwrapped rotor angle, tach edge count, and final edge index for one specified initial rotor angle, PWM command, and virtual duration. This is a deterministic software parity check; it does not validate the synthetic model against physical fan behavior.
-
-## Limitations and next steps
-
-Not implemented in the browser panel:
-- browser closed-loop PI/PID controller and event-driven feedback;
-- controller startup timeout/watchdog/recovery logic;
-- browser per-fan common-plenum airflow solution;
-- fan motor electrical model, supply dynamics, or measured tach jitter/dropout;
-- rotor optical-index calibration or phase locking;
-- acoustic source amplitude estimation, receiver transfer functions, or acoustic predictions;
-- thermal network and component temperature predictions.
-
-The next browser milestone should port the virtual controller only after a shared Python/JavaScript controller trace format and deterministic parity vectors are specified. The existing Python controller and airflow models remain the reference implementation. Simple mode must remain focused on shroud geometry and the steady first-pass estimate.
+The browser controller and plant consume an explicitly synthetic characterization. They are independent of the selected manufacturer P–Q curve. Python remains the reference controller and plant. Passing Python/Node parity tests demonstrates implementation agreement for the shared deterministic trace; it does not establish physical validity or MI50 cooling performance.
