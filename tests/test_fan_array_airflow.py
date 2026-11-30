@@ -5,17 +5,15 @@ from analysis.fan_array import (
     FanArrayAirflowInput,
     FanArraySimulator,
     FanCharacterization,
-    FanCurve,
     FanFault,
     FanInstance,
     FanSnapshot,
     FanSpeedPoint,
     ParameterEvidence,
-    SystemCurve,
     TachometerConfig,
     solve_fan_array_airflow,
 )
-from analysis.fan_operating_point import solve_operating_point
+from analysis.fan_operating_point import FanCurve, SystemCurve, solve_operating_point
 
 
 def evidence(value, unit, *, classification=EvidenceClass.SYNTHETIC):
