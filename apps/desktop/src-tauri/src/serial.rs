@@ -255,7 +255,7 @@ pub fn connect_serial(
                         let hex = bytes_to_hex(chunk);
 
                         if let Ok(mut log_slot) = log_writer.lock() {
-                            if let Some(writer) = log_slot.as_mut() {
+                            let write_failed = if let Some(writer) = log_slot.as_mut() {
                                 let record = CaptureChunk {
                                     record_type: "rx",
                                     timestamp_unix_ms: timestamp,
@@ -264,16 +264,19 @@ pub fn connect_serial(
                                     byte_count: count,
                                     bytes_hex: hex.clone(),
                                 };
-                                if serde_json::to_writer(&mut *writer, &record).is_err()
+                                serde_json::to_writer(&mut *writer, &record).is_err()
                                     || writer.write_all(b"\n").is_err()
                                     || writer.flush().is_err()
-                                {
-                                    *log_slot = None;
-                                    let _ = thread_app.emit(
-                                        "serial-log-error",
-                                        "Serial log write failed; capture has been stopped.",
-                                    );
-                                }
+                            } else {
+                                false
+                            };
+
+                            if write_failed {
+                                *log_slot = None;
+                                let _ = thread_app.emit(
+                                    "serial-log-error",
+                                    "Serial log write failed; capture has been stopped.",
+                                );
                             }
                         }
 
