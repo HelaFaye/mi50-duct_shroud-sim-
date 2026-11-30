@@ -4,7 +4,7 @@ Engineering research for a configurable cooling system for the AMD Radeon Instin
 
 ## Repository scope at this revision
 
-**This repository revision is a solver and photogrammetry snapshot, not the complete CAD/CFD project.** The README in the initial snapshot described several components that are not present in the checked-in tree. This version distinguishes implemented files from planned work so that users do not mistake roadmap items for available tools.
+**This repository contains tested numerical analysis tools, a browser-based parametric shroud editor/simulator, and a Tauri desktop capture scaffold.** The fan-array digital twin is being developed as a hardware-independent Python reference model. This inventory distinguishes implemented reduced-order models from later, not-yet-implemented control, acoustic, thermal, and CFD capabilities.
 
 The main implemented capabilities are:
 
@@ -14,6 +14,7 @@ The main implemented capabilities are:
 - Weighted photogrammetry scale fitting in `scripts/photogrammetry_scale_fit.py`.
 - MI50 envelope, public-source, physical-measurement, and photogrammetry documentation under `docs/` and at the repository root.
 - A parametric shroud editor and in-browser operating-point/acoustic simulation under `site/`, with watertight STL and OpenSCAD export (see [`docs/SHROUD_EDITOR.md`](docs/SHROUD_EDITOR.md)).
+- A first hardware-independent fan-array dynamics engine under `analysis/fan_array/`, with independent PWM/RPM/rotor states and event-driven tachometer traces (see [`docs/FAN_ARRAY_MODEL_CONTRACTS.md`](docs/FAN_ARRAY_MODEL_CONTRACTS.md)).
 - Automated unit tests under `tests/` and GitHub Actions under `.github/workflows/`.
 
 The following deliverables are **not present in this checkout**: the original OpenSCAD reference models and reference STL meshes, the earlier duct-sizing script, fan-catalog CSV, and a CFD-ready geometry/boundary-condition package. (The parametric editor generates new shroud STL/OpenSCAD files; it is not a restoration of the original models.) They must be restored from their authoritative source or developed in separate changes before the repository can be described as containing them.
@@ -26,7 +27,10 @@ The engineering roadmap, milestone acceptance criteria, branching policy, and cu
 
 - [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md) — milestone plan and engineering gates.
 - [`docs/PROGRESS.md`](docs/PROGRESS.md) — current baseline, completed work, active milestone, and dated progress log.
-- [`docs/UNCERTAINTY_MODEL_SPEC.md`](docs/UNCERTAINTY_MODEL_SPEC.md) — accepted M1 v1.0 uncertainty-data and propagation contract.
+- [`docs/FAN_ARRAY_DIGITAL_TWIN_ARCHITECTURE.md`](docs/FAN_ARRAY_DIGITAL_TWIN_ARCHITECTURE.md) — central thermal, acoustic, airflow, and control architecture.
+- [`docs/FAN_ARRAY_MODEL_CONTRACTS.md`](docs/FAN_ARRAY_MODEL_CONTRACTS.md) — executable fan-array v1 model contract and deferred controller/acoustic interfaces.
+- [`schemas/fan-characterization-v1.schema.json`](schemas/fan-characterization-v1.schema.json) and [`schemas/fan-array-config-v1.schema.json`](schemas/fan-array-config-v1.schema.json) — versioned characterization and array configuration schemas.
+- [`docs/UNCERTAINTY_MODEL_SPEC.md`](docs/UNCERTAINTY_MODEL_SPEC.md) — accepted uncertainty-data and propagation contract.
 - [`docs/M2_UNCERTAINTY_ENGINE.md`](docs/M2_UNCERTAINTY_ENGINE.md) — M2 v1 uncertainty-engine operation, report semantics, and limitations.
 - [`schemas/curve-uncertainty-v1.schema.json`](schemas/curve-uncertainty-v1.schema.json) — structural schema for curve uncertainty sidecars.
 
@@ -48,7 +52,7 @@ The project uses Python's standard library for its analysis and tests; no third-
 python3 -m unittest discover -s tests -v
 ```
 
-The combined Python suite currently contains 163 tests covering the deterministic solver, measured-curve solver, sensitivity and uncertainty engines, electrical model, fan datasets, and photogrammetry scale fitting. The browser modules have their own Node test suite (`node --test site/tests/*.test.mjs`). GitHub Actions runs both on Python 3.10, 3.12, and 3.14 for pushes and pull requests.
+The combined Python suite currently contains 183 tests covering the deterministic solver, measured-curve solver, sensitivity and uncertainty engines, electrical model, fan datasets, and photogrammetry scale fitting. The browser modules have their own Node test suite (`node --test site/tests/*.test.mjs`). GitHub Actions runs both on Python 3.10, 3.12, and 3.14 for pushes and pull requests.
 
 ## Fan/system operating-point solver
 
@@ -96,6 +100,12 @@ python3 analysis/fan_operating_point.py \
 The CSV columns are `flow_cfm,static_pressure_mmh2o`. The template is intentionally header-only. Do not enter the hypothetical 2 mmH₂O at 50 CFM point and label it as measured data. The solver rejects insufficient system-curve range rather than extrapolating.
 
 The model assumes identical fans with equal flow sharing, a steady-state fan curve at one speed, and a consistent static-pressure convention between fan and system data. Series fans, unequal fan sharing, PWM control, transients, flow maldistribution, leakage, and recirculation are not modelled.
+
+## Fan-array dynamic model
+
+The first Python reference model is in `analysis/fan_array/`. It models each fan independently and advances RPM and rotor angle in deterministic virtual time. RPM/PWM operating points, start/minimum-running thresholds, and rise/fall time constants are explicit inputs with evidence metadata. The engine does not infer transient response from static P-Q curves. Tachometer edges are emitted at rotor phase crossings; configurable dropout and timestamp jitter use deterministic per-fan seeds. Stall, disconnection/coast-down, sensor loss, and restart can be injected without hardware.
+
+The default test fixtures are synthetic. Do not interpret their response constants as measured ARCTIC, Noctua, or MI50 properties. The current model is not a PID controller, does not synchronize rotor phase, and does not predict coherent acoustic cancellation. See [the model contract](docs/FAN_ARRAY_MODEL_CONTRACTS.md) for units, provenance, assumptions, and limits.
 
 ## M2 v1 uncertainty propagation
 

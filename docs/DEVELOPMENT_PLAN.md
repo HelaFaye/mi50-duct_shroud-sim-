@@ -1,96 +1,105 @@
-# MI50 cooling project development plan
+# MI50 cooling simulator development plan
 
-_Last updated: 2026-11-22_
+_Last updated: 2026-11-30_
 
-## Purpose
+## Mission
 
-This plan defines the evidence-gated engineering work for the MI50 active-cooling project. A model capability is not physically validated merely because its equations execute or its unit tests pass. Hypothetical inputs, chart digitization, measured data, and validated results must remain distinguishable.
+Develop a hardware-independent, progressively higher-fidelity digital twin for the MI50 cooling system. GitHub Pages remains simple by default, with a conspicuous hazard-striped Advanced workbench for engineering controls. The simulator must run without ESP32 hardware, physical fans, USB, GPU access, or CFD software.
 
-The current repository is a solver/photogrammetry snapshot. CAD, reference STL, duct-sizing, acoustic-budget, and CFD assets that are absent are tracked as recovery/development work, not assumed to exist.
+The desktop companion and eventual hardware are downstream consumers and validation instruments. They must not gate numerical model development.
+
+The central architecture reference is [FAN_ARRAY_DIGITAL_TWIN_ARCHITECTURE.md](FAN_ARRAY_DIGITAL_TWIN_ARCHITECTURE.md). Executable fan-array contracts are in [FAN_ARRAY_MODEL_CONTRACTS.md](FAN_ARRAY_MODEL_CONTRACTS.md).
+
+## Verified working baseline
+
+- Repository: `HelaFaye/mi50-duct_shroud-sim-`
+- Stable integration branch: `main`
+- Active engineering branch: `wip/fan-array-digital-twin-architecture`
+- Verified branch head at plan revision: `a38710d2f3636930371ac5085932dcaf66f436d3`
+- Latest verified full CI run at that head: [46481427685](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46481427685)
+- Python 3.10/3.12/3.14 matrix, browser-module tests, generated site data, Tauri Linux formatting, Rust tests, and desktop compilation all passed.
+- Existing analysis modules, fan data, shroud editor, browser operating-point solver, first-order acoustic budget, JSON presets/share links, and Tauri read-only serial-capture scaffold are retained.
+
+This is a tested software baseline, not physical validation. The MI50 system-curve template is header-only; the 2.0 mmH2O at 50 CFM quadratic reference is hypothetical. The canonical ARCTIC P9 Max manufacturer-workbook dataset contains ten points, has unresolved `C=0.95` notation, and has no published pointwise uncertainty. Its historical 19-point digitization remains a separate comparison artifact. Existing bulk-air temperature rise is an ideal stream energy balance, not a GPU/HBM/VRM temperature model. The browser acoustic budget remains an uncorrelated point-source SPL estimate, not a frequency-resolved coherent acoustic model.
 
 ## Working agreements
 
 ### Branching and integration
 
-- `main` is the stable tested integration baseline.
-- Use a focused `wip/<topic>` branch for an active multi-step workstream. The current workstream is `wip/uncertainty-aware-operating-point`.
-- Keep one coherent objective per WIP branch. Split CAD/CFD restoration into separate branches.
-- Push WIP work and integrate through a pull request only after the acceptance gates pass.
-- Do not report a branch as published until `git ls-remote --heads origin <branch>` confirms it.
+- Keep `main` as the stable integration baseline.
+- Continue simulator work on `wip/fan-array-digital-twin-architecture` until a focused milestone is ready for review.
+- Preserve verified parent history; do not reset, force-push, or modify unrelated work.
+- Re-check the branch head before writes and use compare-and-swap ref updates when publishing commits.
 
-### Evidence and model discipline
+### Evidence and numerical integrity
 
-- Every input has units, provenance, operating condition, and quality classification.
-- Never invent uncertainty values or present hypothetical system resistance as measured MI50 data.
-- Preserve no-extrapolation behavior. An operating point outside either supplied curve domain is unresolved.
-- Keep pressure and flow definitions compatible, including measurement planes and velocity-pressure corrections.
-- Preserve deterministic API/CLI behavior unless a separately reviewed change is justified.
-- Passing tests are software verification, not physical validation.
+- Every numerical input needs units, provenance, operating conditions, and uncertainty classification where known.
+- Distinguish manufacturer data, raw measurements, derived parameters, hypothetical values, and synthetic fixtures.
+- Never invent uncertainty or promote hypothetical MI50 resistance to measured data.
+- Never extrapolate supplied fan/system curves without a separately declared model.
+- Never silently smooth, repair, or discard source anomalies.
+- Preserve deterministic solver behavior and Python/JavaScript parity unless a reviewed change explicitly requires otherwise.
+- Passing tests is software verification, not physical validation.
+- Do not infer transient RPM response from static P-Q data.
+- Do not infer rotor phase or acoustic cancellation from equal RPM or ordinary tach pulses alone.
+- Do not infer component thermal safety from bulk-air temperature rise.
 
-### Local validation and handoff
+### Validation commands
 
-For each overlay or focused change, inspect its diff, run `git diff --check`, compile Python modules, run the complete unittest suite, and inspect status before committing. Update [`PROGRESS.md`](PROGRESS.md) with actual commit and CI evidence. Overlay manifests/application helpers are temporary and should be removed after successful checksum verification unless deliberately intended as repository files.
+```bash
+python3 -m compileall -q analysis scripts tests
+python3 -m unittest discover -s tests -v
+node --test site/tests/*.test.mjs
+python3 scripts/build_site_data.py --check
+git diff --check
+```
 
-## Milestones
+GitHub Actions must pass the configured Python 3.10/3.12/3.14 matrix, browser tests, generated-data check, and Tauri Linux checks. Heavy CFD/acoustic cases remain optional, explicitly provisioned workflows.
 
-| ID | Milestone | State | Depends on |
+## Milestones and priority
+
+| ID | Scope | State | Exit criterion |
 |---|---|---|---|
-| M0 | Repository baseline, scope audit, and automated Python CI | Complete | — |
-| M1 | Specify uncertainty semantics and input-data contract | Complete — v1.0 accepted | M0 |
-| M2 | Propagate curve/input uncertainty through operating-point solver | Implementation in progress — v1 prototype | M1 |
-| M3 | Fan-RPM and system-resistance sensitivity analysis | Deterministic prototype committed and CI-verified; full acceptance remains in progress | M1; M2 for probabilistic comparisons |
-| M4 | Evidence-based thermal model progression | Planned | M2; physical thermal measurements |
-| M5 | Recover or develop revision-specific CAD and CFD assets | Separate workstream | Verified physical geometry and provenance |
+| M0 | Re-establish branch, tree, test and CI baseline; reconcile tracking docs | Verified at `a38710d` | Reproducible branch and CI record; no unrelated regression |
+| M1 | Versioned model contracts and evidence/provenance schemas | v1 contract documented; characterization/array schemas added | Units, provenance, time/event and fidelity semantics are explicit |
+| M2 | Four independent fan dynamics and event-driven tachometer model | First Python reference implementation added; CI verification pending | Four-fan PWM/RPM/rotor state; startup, response, stall, disconnect, tach loss/noise and deterministic traces |
+| M3 | Frequency-domain acoustics | Planned after M2 traces stabilize | BPF harmonics, complex coherent pressure, broadband PSD, receiver-specific results and phasor tests |
+| M4 | Couple individual fan operation to airflow model | Planned | Equal-sharing reference retained; unequal/mixed cases only with defensible flow-distribution model |
+| M5 | Browser simple/advanced experience | Existing shroud and operating-point UI implemented; new model UI planned | Python/browser parity vectors; simple defaults unchanged; plots accurately labelled |
+| M6 | Desktop simulation/replay, firmware protocol and hardware validation | Read-only serial capture scaffold exists; control integration deferred | Virtual controller and replay precede firmware/hardware coupling |
 
-### M0 — Repository baseline and CI
+## M0 — Baseline and documentation reconciliation
 
-**Completed at** `eca4f4493e4df18843932a3e755299645ef1822f`.
+The active workstream is `wip/fan-array-digital-twin-architecture`, not the historical uncertainty-engine branch. The branch head and CI run must be rechecked before each material change. `docs/PROGRESS.md` is the chronological record; this file is forward-looking. The architecture document is the technical authority for layer boundaries and later high-fidelity solver candidates.
 
-Acceptance evidence:
+## M1 — Model contracts
 
-- Repository inventory and absent assets documented.
-- Python modules compile and the unittest suite runs on Python 3.10, 3.12, and 3.14.
-- The original 21-test suite passed locally and on the CI matrix.
-- Main CI run `44953907969` passed all three matrix jobs.
+Version contracts for fan characterization, fan instances/arrays, controller configuration, simulation time/events, tachometer observations, rotor-reference calibration, acoustic sources/recordings, and output fidelity. Require units, provenance, operating conditions, uncertainty classification, and source hashes where appropriate. Schema validation complements semantic checks in Python. Contracts for controller clocks, acoustic sources, and recordings may be specified before their engines exist, but must be marked not implemented until code and tests exist.
 
-### M1 — Uncertainty semantics and input-data contract
+## M2 — Four-fan dynamic model
 
-**Complete — v1.0 accepted on 2026-11-21.** See [`UNCERTAINTY_MODEL_SPEC.md`](UNCERTAINTY_MODEL_SPEC.md).
+Implement the Python reference engine first. Each fan has independent PWM, RPM response, rotor angle, tachometer events, and fault state. Use explicit RPM/PWM characterization and separate rise/fall response parameters; never infer dynamics from static P-Q curves. Use deterministic virtual time and event-driven tach edges. Seed stochastic dropout/noise explicitly. Unmeasured parameters remain hypothetical.
 
-Accepted decisions include explicit per-coordinate coverage, SHA-256-bound sidecars, source-ID shared latent draws, declared independence between distinct source IDs, fail-closed unsupported dependence, four zero-mean correction PDFs, conditional rejection sampling, fixed attempted-trial accounting, exact anchors, and joint output statistics. The structural contract is [`schemas/curve-uncertainty-v1.schema.json`](../schemas/curve-uncertainty-v1.schema.json).
+Tests cover independent four-fan commands/states, analytic response, startup hysteresis, minimum stable speed, rotor integration, event timing, timestep-partition reproducibility, stall/disconnect, tach loss/dropout/noise, and recovery. An embedded controller and motor electrical model are not required for this first slice.
 
-### M2 — Propagate uncertainty through the operating point
+## M3 — Frequency-resolved acoustics
 
-**Implementation in progress.** The first opt-in engine is in [`operating_point_uncertainty.py`](../analysis/operating_point_uncertainty.py); its usage and report are documented in [`M2_UNCERTAINTY_ENGINE.md`](M2_UNCERTAINTY_ENGINE.md).
+Use stable fan RPM and rotor-phase traces. Calculate blade-pass fundamental and harmonics from RPM and blade count. Sum complex pressure for coherent tones after source/receiver transfer functions; combine uncorrelated broadband components as PSD, not coherent pressure or decibels. Add receiver-position and frequency-grid contracts before UI. Test in-phase, anti-phase, and uncorrelated cases; same RPM without calibrated phase is not phase lock.
 
-V1 is limited to tabulated fan and system curves with fixed fan/thermal inputs. Preserve deterministic API/CLI behavior. Use exact CSV hashes, explicit seed/trial count, one draw per shared source ID, no implicit independence beyond the declared v1 assumption, physical curve validation, no extrapolation, fixed attempted-trial accounting, and categorized failures. Report conditional marginal intervals and joint covariance/correlation from the same valid output vectors.
+Start with an inexpensive frequency-domain model and measurement pipeline. Absolute SPL requires a calibrated microphone chain; uncalibrated WAV supports relative dBFS only. Defer transient CFD-derived sources and heavy dependencies.
 
-Acceptance tests include zero-uncertainty recovery, source sharing, seeded reproducibility, strict sidecar validation, anchor handling, unsupported-dependence rejection, invalid-curve accounting, range/root failures, Type 7 quantiles, DKW finite-Monte-Carlo quantile-precision bounds with familywise coverage across outputs, and joint output statistics. Synthetic tests do not constitute MI50 hardware validation. The DKW diagnostic must remain separate from the predictive output interval and must not impose an undocumented automatic sample-size threshold.
+## M4 — Airflow integration
 
-### M3 — Fan-RPM and system-resistance sensitivity
+Retain `analysis/fan_operating_point.py` as the unchanged deterministic screening reference. Keep identical parallel fans with equal flow sharing as an explicit baseline. Add unequal fan sizes/speeds, duct paths, leakage, or nonuniform inlet conditions only with a defensible flow-sharing model and test cases. Preserve no-extrapolation and Python/browser parity.
 
-**Implementation in progress — deterministic scenario-sweep prototype.** The first opt-in implementation is documented in [`M3_SENSITIVITY_ENGINE.md`](M3_SENSITIVITY_ENGINE.md) and implemented in [`operating_point_sensitivity.py`](../analysis/operating_point_sensitivity.py). It calls the existing solver without changing its API or CLI.
+## M5 — Browser application
 
-- Sweep explicit RPM values, identical parallel-fan counts, and positive system-resistance multipliers around an explicit baseline.
-- Keep RPM at the reference-curve speed by default. Affinity-law scaling requires explicit opt-in, labels derived curves, and records constant-density/fixed-geometry/similarity assumptions and Reynolds-regime caveats.
-- Support the existing quadratic screening reference and uniform pressure scaling of a supplied tabulated system curve; preserve the solver's no-extrapolation behavior and retain failed scenarios.
-- Compare every solved scenario with the reference-RPM, baseline-fan-count, resistance-multiplier-1.0 case.
-- Do not infer electrical input from RPM. Keep fan speed, motor/electrical input, and system-resistance changes distinct.
-- The canonical P9 curve is the ten-point manufacturer-workbook extraction, with unresolved `C=0.95` flow notation and no published pointwise uncertainty; the manual digitization remains a comparison artifact. The MI50 system-curve template is empty. Outputs using the quadratic reference are hypothetical screening scenarios, not measured MI50 performance. Probabilistic sweeps remain deferred until M2 is accepted for that use.
+Keep simple mode as default and Advanced workbench opt-in. Add controls only after model tests/contracts exist. Planned advanced outputs include per-fan PWM/RPM/tach traces, rotor phase, spectra, receiver locations, fault injection, and comparative runs. Displayed values carry method/fidelity and provenance; synthetic and hypothetical outputs must not resemble measured MI50 results.
 
-### M4 — Evidence-based thermal model progression
+## M6 — Desktop and hardware
 
-The existing `P/(rho * cp * Q)` result is an ideal bulk-air energy balance, not a GPU junction, HBM, VRM, or heatsink-base temperature.
-
-1. Keep bulk-air rise explicitly named and scoped.
-2. Add a thermal-resistance/network model only with defensible heat paths, component loads, and resistance values.
-3. Keep die, HBM, VRM, heatsink, inlet, and outlet temperatures distinct where data permit.
-4. Validate with sustained-load measurements including board power, fan RPM, inlet/outlet temperature, component telemetry, ambient conditions, workload duration, and sensor calibration.
-
-### M5 — CAD and CFD recovery/development
-
-Treat CAD/CFD restoration as a separate workstream. Recover assets only from an authoritative source or backup with provenance; otherwise measure specimen-specific geometry. Keep MI50 16 GB and 32 GB geometry separate until verified. CFD is not validated without a defined domain, mesh-quality evidence, boundary conditions, fan curves, thermal properties, and convergence evidence.
+Add virtual controller execution and deterministic record/replay before firmware coupling. Then define telemetry/protocol contracts and connect Tauri to the simulator backend. Physical ESP32-S3 work validates the model; it is not required to develop or run it. Defer PCB design, distributed node protocol, and high-fan-count hardware until four-fan model/control gates pass.
 
 ## Definition of done
 
-A milestone is complete only when its changes are traceable, assumptions and limitations are documented, deterministic and edge-case tests pass, the full local suite passes, GitHub Actions passes on the configured Python matrix, and `docs/PROGRESS.md` records the commit, CI evidence, and remaining physical-validation limits.
+A milestone is done only when implementation and interfaces are traceable, assumptions and limitations are documented, deterministic and adversarial tests pass, full local checks pass, GitHub Actions passes, and `docs/PROGRESS.md` records the exact commit/run plus remaining physical-validation gaps. Synthetic software verification alone cannot complete physical-validation work.

@@ -163,53 +163,71 @@ Represent the hardware resource budget as configuration/capability metadata rath
 
 ## 6. Staged implementation and acceptance gates
 
-### Milestone 0 — model contracts and repository structure
+The chronological baseline and current engineering state are recorded in [`docs/PROGRESS.md`](PROGRESS.md); the forward plan is [`docs/DEVELOPMENT_PLAN.md`](DEVELOPMENT_PLAN.md). The executable fan characterization and event contracts are in [`docs/FAN_ARRAY_MODEL_CONTRACTS.md`](FAN_ARRAY_MODEL_CONTRACTS.md).
 
-- Preserve the current airflow solver and Python/JavaScript parity tests.
-- Add documented schemas/contracts for fan characterization, controller configuration, clock/sync traces, rotor-reference calibration, acoustic recordings, and receiver positions.
-- Separate measured values, manufacturer data, inferred model parameters, and hypothetical inputs.
-- Add an explicit fidelity label to every output: analytic/reduced-order, measured, RANS, transient CFD, CHT, or aeroacoustic.
+### M0 — repository baseline
 
-**Exit:** schemas and deterministic unit tests exist; no new high-fidelity dependency is required.
+- Verify the active branch, commit, checked-in tree, Python/browser tests, generated site data, and desktop CI.
+- Reconcile progress and development-plan records against the actual branch.
+- Preserve the existing deterministic airflow solver and Python/JavaScript parity.
 
-### Milestone 1 — one 4-port hub / four-fan bench model
+**Exit:** exact branch/commit and full CI evidence documented; no unrelated regression.
 
-- Model four individual fans, four tach streams, one local clock, one PWM carrier, per-fan duty, RPM response, startup, and stall.
-- Fit fan RPM-versus-duty and speed-response parameters from bench data.
-- Exercise RPM lock and experimental phase control against optical rotor measurements.
-- Process controlled WAV recordings through a calibrated spectral-analysis workflow.
-- Add a coherent tonal-source summation test and keep broadband power summation separate.
-- Couple measured fan curves to the existing MI50 shroud/system model; retain explicit warnings where the MI50 heatsink curve is still hypothetical or absent.
+### M1 — versioned model contracts
 
-**Exit:** repeatable four-fan RPM control simulation; measured tach/rotor observability report; repeatable acoustic A/B data; model prediction error reported against bench measurements.
+- Define fan characterization, fan instances/arrays, controller configuration, virtual time/events, tachometer observations, rotor-reference calibration, acoustic source/recording, receiver, and output-fidelity contracts.
+- Attach units, provenance, operating conditions, uncertainty classification, and source hashes where applicable.
+- Distinguish contracts that are implemented from interfaces reserved for later milestones.
 
-### Milestone 2 — two 4-port hubs / eight fans
+**Exit:** documented schemas/contracts and deterministic fixtures; no high-fidelity dependency.
 
-- Add master clock, two local hub clocks, sequence-matched sync/follow-up messages, packet jitter/loss, and stale-command failover.
-- Validate timing across two physical hubs before using phase-lock claims.
-- Evaluate whether a common array phase objective improves the chosen measurement region without unacceptable increases elsewhere.
-- Validate shared duct and fan interactions against measurements.
+### M2 — deterministic four-fan dynamic model
 
-**Exit:** measured clock-offset distribution and phase-error distribution; controlled A/B spectral results at multiple receiver locations.
+- Model four independent fans with individual PWM, RPM, rotor-angle, tachometer, and fault state.
+- Require explicit RPM/PWM data and rising/falling response parameters; do not derive transient dynamics from static P-Q curves.
+- Implement startup thresholds/hysteresis, minimum stable speed, rotor integration, event-driven tach edges, stall/disconnect, tach loss/dropout/noise, and deterministic recovery.
+- Use synthetic fixtures for algorithms and label unmeasured parameter values hypothetical.
 
-### Milestone 3 — larger arrays
+**Exit:** repeatable four-fan state and event traces, tested across Python 3.10/3.12/3.14. Software tests do not complete physical validation.
 
-- Add hub/fan count through configuration, not hard-coded array dimensions.
-- Revisit tach capture and synchronization hardware resources before selecting an 8-port hub design.
-- Test computational scaling and acoustic optimization across receiver locations.
-- Only then validate the proposed eight-hub/64-fan topology.
+### M3 — frequency-resolved acoustics
 
-**Exit:** demonstrated resource budget, stable timing, and repeatable acoustic/thermal scaling. A 64-fan simulation that merely multiplies a four-fan result is not validation.
+- Compute BPF and harmonics from RPM and blade count.
+- Sum coherent tonal sources as complex pressure after receiver-dependent transfer functions.
+- Combine uncorrelated broadband sources by PSD.
+- Add multiple receiver positions, frequency-grid contracts, narrowband/one-third-octave and calibrated overall metrics.
+- Preserve the distinction between RPM lock and actual rotor-phase observability.
 
-### Milestone 4 — high-fidelity flow, thermal, and aeroacoustic models
+**Exit:** deterministic in-phase/anti-phase phasor tests, broadband power tests, receiver-specific outputs, and calibrated-measurement caveats.
 
-- Calibrate a measured MI50 system curve and validate reduced-order pressure/flow predictions against it.
-- Build a steady RANS case and compare flow/pressure results with bench measurements.
-- Add solid thermal regions and CHT after geometry, power partition, material properties, and thermal contacts are sufficiently evidenced.
-- Add transient CFD and FW-H source prediction for targeted fan/duct configurations; benchmark libAcoustics compatibility before pinning it.
-- Evaluate Bempp-cl or another frequency-domain method only for acoustic propagation questions that the validated source model cannot answer.
+### M4 — airflow, fan array, and controls
 
-**Exit:** documented mesh/time-step independence, boundary-condition provenance, validation errors, and uncertainty. No simulated GPU/HBM/VRM temperature or SPL result is called predictive until compared against calibrated measurements.
+- Couple individual fan operating points to the existing airflow solver.
+- Keep identical parallel fans/equal flow sharing as an explicit baseline.
+- Add mixed fans, unequal RPM, flow maldistribution, leakage, and fan interaction only with defensible models and test cases.
+- Add an independent virtual controller consuming actual tach events, with startup staggering, loop timing, saturation/anti-windup, watchdog and fault response.
+
+**Exit:** integrated reduced-order airflow and dynamic fan array with visible assumptions and fidelity labels.
+
+### M5 — browser integration
+
+- Keep simple mode as default and the hazard-striped Advanced workbench opt-in.
+- Add per-fan configuration, RPM/PWM/tach traces, rotor phase, spectra, receiver locations, fault injection, and comparative runs only after backend tests exist.
+- Preserve Python/JavaScript parity with deterministic test vectors.
+
+**Exit:** ordinary users can configure the system without hardware; advanced outputs expose assumptions and provenance.
+
+### M6 — desktop and hardware integration
+
+- Add virtual controller execution and simulation recording/replay before firmware coupling.
+- Then define telemetry/protocol contracts and validate physical fan/ESP32-S3 behavior.
+- Hardware validates and improves the simulator; it is not a prerequisite for web or desktop simulation.
+
+**Exit:** model-backed desktop workflows and bench comparisons; no required hardware dependency for ordinary simulation.
+
+### Later high-fidelity backends
+
+Steady RANS, CHT, transient CFD, FW-H/libAcoustics, and selected BEM/FEM acoustic propagation remain optional, evidence-gated backends. They require measured geometry, boundary conditions, mesh/time-step convergence, and comparison against calibrated measurements. They are not required by GitHub Pages or ordinary CI.
 
 ## 7. Initial repository organization proposal
 

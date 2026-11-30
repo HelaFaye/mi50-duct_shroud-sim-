@@ -1,96 +1,34 @@
 # MI50 cooling project progress
 
-_Last updated: 2026-11-22_
+_Last updated: 2026-11-30_
 
 ## Current baseline
 
 - Repository: `HelaFaye/mi50-duct_shroud-sim-`
-- Stable branch: `main`
-- Stable baseline commit: `eca4f4493e4df18843932a3e755299645ef1822f`
-- Active engineering branch: `wip/uncertainty-aware-operating-point`
-- Latest verified M2 implementation commit: `0f8e86976c7053c84b72bf3a4dfdcdf408f52e28`
-- M1: **v1.0 accepted** on 2026-11-21 by instruction to proceed with the v0.2 recommendations without amendments.
-- M2: **v1.1 DKW quantile-precision refinement committed, locally validated, and CI-verified; the overall M2 milestone remains in progress.**
-- M3: **deterministic sensitivity prototype and scenario-failure-isolation hardening committed and CI-verified; physical input-data validation and full milestone acceptance remain open.**
+- Stable integration branch: `main`
+- Active engineering branch: `wip/fan-array-digital-twin-architecture`
+- Verified M0 baseline commit: `a38710d2f3636930371ac5085932dcaf66f436d3`
+- Latest verified full CI at that baseline: [46481427685](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46481427685)
+- CI evidence: Python 3.10/3.12/3.14, generated site-data check, browser-module tests, Rust formatting/backend tests, and Tauri Linux compilation all passed.
+- Existing capabilities include the deterministic airflow/operating-point models, fan data, browser shroud editor and STL/OpenSCAD export, simple/advanced web experience, and Tauri read-only serial capture.
 
-## Verified baseline
-
-### M0 — repository and deterministic solver
-
-- The repository contains the deterministic fan/system operating-point solver, fan/system curve data and template, photogrammetry scale fitter, documentation, static site, tests, and Python CI workflow.
-- Absent CAD/OpenSCAD sources, reference STL meshes, older duct-sizing/acoustic scripts, fan catalog, and CFD-ready assets are documented as absent.
-- The solver supports the quadratic screening model and tabulated system curve, identical parallel fans, piecewise-linear interpolation, and no-extrapolation behavior.
-- Original suite: 21/21 tests passed locally on Python 3.14 and on the original CI matrix.
-- Main CI run [44953907969](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/44953907969): Python 3.10, 3.12, and 3.14 passed.
-
-### WIP branch and M1 publication
-
-- WIP branch: `wip/uncertainty-aware-operating-point`.
-- Plan/progress tracking commit: `1a870566f3f412c79972589d93e16ca696a97ea8`.
-- M1 specification and review commit: `3c300ee02a2fbb7da8ae05094239ec1e7dea341f`.
-- Earlier progress-log correction commit: `857e6b91838268250352e44ec0a5ec90d97371b4`.
-- M1 review CI run [44976693486](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/44976693486): Python 3.10, 3.12, and 3.14 passed.
-- M1 v1.0 acceptance and implementation baseline are documented in [`UNCERTAINTY_MODEL_SPEC.md`](UNCERTAINTY_MODEL_SPEC.md).
-
-### M2 v1 prototype committed and verified
-
-- Implementation commit: [`f7f3b1fab65493cfc885befff4bee7c2dfe70a58`](https://github.com/HelaFaye/mi50-duct_shroud-sim-/commit/f7f3b1fab65493cfc885befff4bee7c2dfe70a58).
-- The commit adds the opt-in `analysis/operating_point_uncertainty.py` engine, the v1 sidecar JSON Schema, 30 synthetic uncertainty-engine tests, usage/report documentation, and plan/progress updates.
-- The deterministic solver `analysis/fan_operating_point.py` was not modified by this implementation commit.
-- Local integration verification: `compileall` passed, all 51 tests passed (21 existing + 30 uncertainty tests), `git diff --check` passed, and `python3 -m json.tool` parsed the sidecar schema.
-- GitHub Actions run [44986689330](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/44986689330): Python 3.10, 3.12, and 3.14 all passed compilation and the full unittest step.
-- The GitHub WIP branch head was independently confirmed at `f7f3b1fab65493cfc885befff4bee7c2dfe70a58`.
-- M2 remains **in progress**, not complete. Additional implementation review and acceptance work remain; synthetic tests and CI establish software verification, not hardware validation.
+The baseline is software-verified, not physically validated. The MI50 system-curve template remains header-only. The 2.0 mmH2O at 50 CFM quadratic reference is hypothetical. The canonical P9 Max manufacturer-workbook curve has ten points, unresolved `C=0.95` notation, and no published pointwise uncertainty; historical manual digitization remains separate. Bulk-air temperature rise is not a GPU/HBM/VRM temperature prediction. Browser acoustic budgeting remains an uncorrelated point-source estimate.
 
 ## Current engineering truth
 
-- `data/system_curves/mi50_system_curve_template.csv` is header-only. No measured MI50 system curve is available.
-- The `2.0 mmH2O at 50 CFM` quadratic reference remains a hypothetical screening input and is not supported by M2 v1, which requires tabulated curves.
-- The canonical ARCTIC P9 Max 4300 RPM curve is a ten-point numerical table extracted from the manufacturer CFD workbook. It is not an in-house measurement and has no published pointwise uncertainty. The prior 19-point manual digitization remains unchanged for comparison; workbook flow notation `C=0.95` is unresolved and no additional factor is applied.
-- The previous 60.52 CFM / 2.930 mmH2O operating point is a historical result conditional on the hypothetical system reference and the then-used digitized fan curve; it is not an installed MI50 performance measurement and must not be attributed to the new manufacturer-workbook curve.
-- The previous 8.67 °C value is ideal bulk-air temperature rise at assumed 300 W and calculated airflow, not GPU junction, HBM, VRM, or heatsink temperature.
-- No real MI50 probabilistic result is supported by the current inputs. Synthetic test fixtures are software verification only.
+- The checked-out workstream is the fan-array digital-twin branch, not `wip/uncertainty-aware-operating-point`.
+- The fan-array architecture is the central technical reference. Versioned fan-characterization and array-configuration schemas plus an executable model contract are included in this milestone; controller/acoustic contracts remain explicitly not implemented.
+- The four-fan Python engine is a reduced-order speed/rotor/tachometer plant. Its first-order response constants and PWM/RPM characterization must be explicitly supplied; static P-Q curves do not determine transient dynamics.
+- All new synthetic fixtures are software tests only. Dynamic parameters remain hypothetical until measured. The engine does not yet implement feedback control, phase synchronization, frequency-resolved acoustics, or fan-to-fan aerodynamic interaction.
+- No measured MI50 system curve or physical MI50 performance validation is available.
 
-## Active milestone: M2 — uncertainty propagation
+## Active milestone: M2 — four-fan dynamic model
 
-M1 is complete. Its accepted design baseline is [`UNCERTAINTY_MODEL_SPEC.md`](UNCERTAINTY_MODEL_SPEC.md). The v1 sidecar schema is [`../schemas/curve-uncertainty-v1.schema.json`](../schemas/curve-uncertainty-v1.schema.json), and engine behavior is documented in [`M2_UNCERTAINTY_ENGINE.md`](M2_UNCERTAINTY_ENGINE.md).
+The initial Python implementation introduces independent fan instances, provenance-tagged characterization, bounded RPM/PWM interpolation, separate rise/fall response time constants, rotor integration, tachometer edge events, seeded tach dropout/jitter, stall/disconnect injection, and deterministic virtual-time array coordination.
 
-The committed M2 prototype provides:
+The first-order plant and coast-down/stall behaviors are deliberately reduced-order. A stalled fan is locked immediately; a disconnected fan coasts down using the supplied falling time constant. Those simplifications require future characterization before predictive use. Tachometer phase is an arbitrary edge reference unless calibrated; ordinary two-pulse/revolution tach feedback does not provide absolute blade index.
 
-- an opt-in analysis module without modifying the deterministic solver;
-- strict sidecar validation and exact central-value CSV SHA-256 binding;
-- shared source-ID sampling across fan and system curves;
-- normal, Student-t, uniform, and triangular source distributions;
-- physical-curve rejection sampling and fixed attempted-trial/failure accounting;
-- no extrapolation and no silent curve repair;
-- marginal output intervals plus joint covariance/correlation reporting;
-- 35 uncertainty-engine tests (30 M2 v1 + 5 M2 v1.1), integrated into the 56-test repository suite.
-
-`--minimum-valid-fraction` is optional and has no hidden default. Without it, the report exposes the valid fraction but does not apply a yield threshold; a run with at least two valid roots can still be marked `conditional_result` even when the valid fraction is small. For runs where yield is an acceptance criterion, supply an explicit threshold and inspect `minimum_valid_fraction_met`. At least two valid roots are required for sample standard uncertainties and covariance; that mathematical minimum is not a guarantee that empirical tail quantiles are statistically stable. M2 v1.1 adds distribution-free DKW confidence bounds for finite-Monte-Carlo quantile precision, with 95% default familywise confidence across the four marginal outputs. These bounds use accepted valid-root vectors, are distinct from predictive coverage intervals, and do not impose an automatic sample-size acceptance threshold.
-
-Do not create sidecars with invented uncertainty values or use the engine to claim real MI50 performance. Before real-data use, the fan and system curves need compatible measurement definitions and defensible quantified uncertainty sources. The DKW diagnostic addresses finite Monte Carlo sampling error only; it does not validate the input PDFs, quantify measurement uncertainty, or establish physical performance.
-
-### M2 v1.1 — DKW Monte Carlo quantile precision verified
-
-- Implementation commit: [`0f8e86976c7053c84b72bf3a4dfdcdf408f52e28`](https://github.com/HelaFaye/mi50-duct_shroud-sim-/commit/0f8e86976c7053c84b72bf3a4dfdcdf408f52e28).
-- Report format incremented to 1.1; each output now includes DKW order-statistic confidence bounds for both central empirical coverage endpoints.
-- The default 95% quantile-precision confidence is familywise across all four marginal outputs, using a Bonferroni-adjusted DKW band that is simultaneous over quantile probabilities within each marginal.
-- Conservative order-statistic inversion uses Decimal rank arithmetic and explicitly reports unbounded tail limits as JSON `null` with unbounded flags.
-- Local verification: `compileall` passed, `git diff --check` passed, and all 56 tests passed (21 original + 30 M2 v1 + 5 M2 v1.1).
-- GitHub Actions [run 44999641433](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/44999641433) passed compilation and the full unittest step on Python 3.10, 3.12, and 3.14.
-- The v1.1 commit did not modify the deterministic solver, accepted M1 specification, or v1 sidecar schema.
-- M2 remains in progress pending broader implementation review and eventual evidence-based input data; software tests do not constitute physical validation.
-
-## M3 — deterministic operating-point sensitivity
-
-- Initial implementation commit: [`5919163`](https://github.com/HelaFaye/mi50-duct_shroud-sim-/commit/5919163e348cb757293b92dd0d82eba5dd46c80d).
-- The initial implementation added the opt-in deterministic RPM/fan-count/system-resistance sweep without modifying the deterministic solver API or CLI.
-- Initial local verification: 85/85 tests passed on Python 3.14.7.
-- GitHub Actions run [45011421134](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/45011421134): Python 3.10, 3.12, and 3.14 all passed.
-- Follow-up hardening in commit [`ede1e38`](https://github.com/HelaFaye/mi50-duct_shroud-sim-/commit/ede1e38a70d1d0df93dcb663b57120f9b530a183) retains invalid per-scenario fan and tabulated-system curve transformations as categorized failed rows instead of aborting otherwise valid scenarios. The full suite passes 87/87 locally on Python 3.14.7; [CI run 45012233377](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/45012233377) passed all three Python versions.
-- Affinity-law scaling remains explicit opt-in. Geometric, kinematic, and dynamic similarity, density/compressibility, Reynolds number, and tip-speed Mach number are applicability checks.
-- The canonical P9 Max CSV is now extracted from the inspected ARCTIC `P9 Max - PQ Curve for CFD` workbook. Its source and output hashes, extraction, comparison with the old digitization, and unresolved `C=0.95` notation are recorded in `docs/ARCTIC_P9_MAX_CURVE_PROVENANCE.md`; equivalence of every workbook condition to the plotted PDF curve is not assumed.
-- No measured MI50 system curve or physical MI50 performance validation is available. Quadratic reference scenarios remain hypothetical screening only.
+## Progress log
 
 ## Progress log
 
@@ -114,9 +52,10 @@ Do not create sidecars with invented uncertainty values or use the engine to cla
 | 2026-11-24 | Imported ARCTIC P8 Max (3000 RPM), P12 Max (3300 RPM) and P14 Max (2800 RPM) CFD-workbook curves; added them to the editor | Workbook SHA-256s pinned; verbatim source tables plus solver CSVs derived only by declared transformations (P8 duplicate row dropped; P12 terminal 0.02→0 mmH₂O), enforced by tests. The P12 workbook disagrees with ARCTIC's P12 chart; recorded, not reconciled. |
 | 2026-11-30 | Imported Cybenetics NF-A12x25, NF-A12x25 HS and NF-A12x25 G2 raw P–Q tables (240 rows); measured-curve loader now validates interpolation only for requested PWM settings | PDF SHA-256s pinned; every table cross-checked against the report's Section E summary; raw anomalies (stalled 10% table, ±0.02 mmAq endpoints, small pressure rises) retained, not repaired. |
 | 2026-11-30 | Added a simple-by-default GitHub Pages experience with a hazard-striped Advanced workbench toggle; documented desktop/mobile capability split and staged fan-array digital-twin architecture | UI, docs, and UI-contract test through `1230ae5`; [CI run 46476497857](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46476497857) passed Python 3.10/3.12/3.14 and all browser-module tests, including the new simple-default/advanced-opt-in assertions. Quick mode still uses the hypothetical default system resistance; high-fidelity acoustic/thermal models and companion app binaries are not implemented. |
+| 2026-11-30 | Scaffolded Tauri 2 Linux desktop companion with read-only USB serial discovery/capture and JSONL logging | Added Rust native commands/events, desktop-only advanced UI panel, capture schema, serial frontend adapter, starter icon, and Linux CI. [CI run 46479700155](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46479700155) passed Python 3.10/3.12/3.14, browser tests, Rust formatting, native Rust unit tests, and Tauri desktop `cargo check`. No physical ESP32 serial test, fan-control protocol, packaged installer, or mobile build yet. |
+
+| 2026-11-30 | Added the first deterministic fan-array dynamics engine and v1 model contracts | Added independent fan PWM/RPM/rotor instances, first-order rise/fall speed response with explicit evidence-tagged parameters, event-driven tach edges, seeded dropout/jitter, stall/disconnect injection, and virtual-time array coordination. Added 20 synthetic tests and two JSON Schemas. Isolated test suite: 20/20 passed; compileall, JSON parsing/schema meta-validation, representative four-fan schema validation, and whitespace scan passed. Full repository CI pending. Reduced-order software verification only; no fan dynamics, rotor reference, acoustic, or MI50 physical validation yet. |
 
 ## Update protocol
 
-Append a dated row for each material change. For completed work, record the resulting commit, local test result, CI run URL/result, and remaining physical-validation limits. Do not mark M2 complete solely because synthetic tests pass.
-
-| 2026-11-30 | Scaffolded Tauri 2 Linux desktop companion with read-only USB serial discovery/capture and JSONL logging | Added Rust native commands/events, desktop-only advanced UI panel, capture schema, serial frontend adapter, starter icon, and Linux CI. [CI run 46479700155](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46479700155) passed Python 3.10/3.12/3.14, browser tests, Rust formatting, native Rust unit tests, and Tauri desktop `cargo check`. No physical ESP32 serial test, fan-control protocol, packaged installer, or mobile build yet. |
+Append a dated row for each material change. For completed work, record the implementation commit, relevant local checks, CI run/result, model assumptions, and remaining physical-validation limits. Keep software verification separate from physical validation.

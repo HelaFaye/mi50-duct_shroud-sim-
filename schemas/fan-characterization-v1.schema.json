@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mi50-cooling:schemas:fan-characterization-v1",
+  "title": "MI50 fan characterization v1",
+  "description": "Evidence-tagged steady RPM/PWM and reduced-order dynamic parameters; not a claim of physical validation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "model_id", "blade_count", "tach_pulses_per_revolution", "rpm_pwm_points", "minimum_stable_rpm", "start_pwm_percent", "minimum_running_pwm_percent", "rise_time_constant_s", "fall_time_constant_s"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "model_id": { "type": "string", "minLength": 1 },
+    "blade_count": { "type": "integer", "minimum": 1 },
+    "tach_pulses_per_revolution": { "type": "integer", "minimum": 1 },
+    "rpm_pwm_points": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pwm_percent", "rpm"],
+        "properties": {
+          "pwm_percent": { "type": "number", "minimum": 0, "maximum": 100 },
+          "rpm": { "$ref": "#/$defs/evidenceRpm" }
+        }
+      }
+    },
+    "minimum_stable_rpm": { "$ref": "#/$defs/evidenceRpm" },
+    "start_pwm_percent": { "$ref": "#/$defs/evidencePercent" },
+    "minimum_running_pwm_percent": { "$ref": "#/$defs/evidencePercent" },
+    "rise_time_constant_s": { "$ref": "#/$defs/evidenceSeconds" },
+    "fall_time_constant_s": { "$ref": "#/$defs/evidenceSeconds" }
+  },
+  "$defs": {
+    "evidenceBase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "classification", "source", "operating_conditions"],
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "type": "string", "minLength": 1 },
+        "classification": { "enum": ["manufacturer", "measured", "derived", "hypothetical", "synthetic"] },
+        "source": { "type": "string", "minLength": 1 },
+        "operating_conditions": { "type": "string", "minLength": 1 },
+        "standard_uncertainty": { "type": "number", "minimum": 0 }
+      }
+    },
+    "evidenceRpm": {
+      "allOf": [
+        { "$ref": "#/$defs/evidenceBase" },
+        { "properties": { "unit": { "const": "rpm" }, "value": { "type": "number", "minimum": 0 } } }
+      ]
+    },
+    "evidencePercent": {
+      "allOf": [
+        { "$ref": "#/$defs/evidenceBase" },
+        { "properties": { "unit": { "const": "%" }, "value": { "type": "number", "minimum": 0, "maximum": 100 } } }
+      ]
+    },
+    "evidenceSeconds": {
+      "allOf": [
+        { "$ref": "#/$defs/evidenceBase" },
+        { "properties": { "unit": { "const": "s" }, "value": { "type": "number", "exclusiveMinimum": 0 } } }
+      ]
+    }
+  }
+}

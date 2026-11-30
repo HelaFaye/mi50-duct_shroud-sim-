@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mi50-cooling:schemas:fan-array-config-v1",
+  "title": "MI50 fan-array simulation configuration v1",
+  "description": "A deterministic virtual-time array of independently characterized fan instances.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "time_unit",
+    "fans"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "time_unit": {
+      "const": "s"
+    },
+    "fans": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/fanInstance"
+      }
+    }
+  },
+  "$defs": {
+    "fanInstance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fan_id",
+        "characterization",
+        "initial_rotor_angle_rad",
+        "tachometer"
+      ],
+      "properties": {
+        "fan_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "characterization": {
+          "$ref": "urn:mi50-cooling:schemas:fan-characterization-v1"
+        },
+        "initial_rotor_angle_rad": {
+          "type": "number"
+        },
+        "tachometer": {
+          "$ref": "#/$defs/tachometer"
+        }
+      }
+    },
+    "tachometer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "drop_probability",
+        "timestamp_jitter_std_s",
+        "random_seed",
+        "phase_offset_rad"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "drop_probability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "timestamp_jitter_std_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "random_seed": {
+          "type": "integer"
+        },
+        "phase_offset_rad": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}
