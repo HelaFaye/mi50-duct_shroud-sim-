@@ -31,7 +31,8 @@
         "reduced_order_fan_dynamics",
         "virtual_controller_simulation",
         "reduced_order_common_plenum_affinity_law",
-        "reduced_order_lumped_thermal_network"
+        "reduced_order_lumped_thermal_network",
+        "user_calibrated_airflow_thermal_resistance_map"
       ]
     },
     "software_status": {

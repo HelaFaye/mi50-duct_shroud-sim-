@@ -8,6 +8,7 @@ import {
   advanceThermalNetwork,
   createThermalNetwork,
   resetThermalNetwork,
+  setThermalBoundaryResistance,
   setThermalBoundaryTemperature,
   setThermalHeatInput,
   solveThermalSteadyState,
@@ -65,6 +66,15 @@ test('browser thermal network matches shared Python transient and steady-state p
   setThermalBoundaryTemperature(network, 'ambient', fixture.updates.boundary_temperatures_c.ambient);
   const steady = solveThermalSteadyState(network);
   compare(steady, fixture.expected.steady_state);
+
+  const resistanceUpdate = fixture.updates.boundary_resistances[0];
+  setThermalBoundaryResistance(
+    network,
+    resistanceUpdate.boundary_index,
+    resistanceUpdate.resistance_k_per_w,
+  );
+  const resistanceUpdated = solveThermalSteadyState(network);
+  compare(resistanceUpdated, fixture.expected.boundary_resistance_updated_steady_state);
 });
 
 test('browser implicit Euler reports storage and boundary rejection without losing energy', () => {
@@ -102,6 +112,12 @@ test('evidence units, positive resistances and nonzero time steps are enforced',
   );
   const network = createThermalNetwork(networkConfig());
   assert.throws(() => advanceThermalNetwork(network, 0), /duration_s must be positive/);
+  assert.throws(() => setThermalBoundaryResistance(network, 8, fixture.updates.boundary_resistances[0].resistance_k_per_w), /unknown thermal boundary link index/);
+  assert.throws(
+    () => setThermalBoundaryResistance(network, 0, { ...fixture.updates.boundary_resistances[0].resistance_k_per_w, unit: 'W' }),
+    (error) => error.message.includes("unit 'K/W'"),
+  );
+  assert.throws(() => setThermalBoundaryResistance(network, 0, { ...fixture.updates.boundary_resistances[0].resistance_k_per_w, value: 0 }), /must be positive/);
   assert.throws(
     () => setThermalHeatInput(network, 'package', { ...fixture.updates.heat_inputs_w.package, unit: 'J' }),
     /unit W/,
@@ -113,11 +129,13 @@ test('reset restores initial temperatures, configured heat and boundary conditio
   advanceThermalNetwork(network, fixture.transient_duration_s);
   setThermalHeatInput(network, 'package', fixture.updates.heat_inputs_w.package);
   setThermalBoundaryTemperature(network, 'ambient', fixture.updates.boundary_temperatures_c.ambient);
+  setThermalBoundaryResistance(network, 0, fixture.updates.boundary_resistances[0].resistance_k_per_w);
   resetThermalNetwork(network);
   assert.equal(network.timeS, 0);
   close(network.temperaturesC.get('package'), 20);
   close(network.heatInputsW.get('package').value, 10);
   close(network.boundaryTemperatures.get('ambient').value, 20);
+  close(network.boundaryResistances[0].value, 2);
 });
 
 test('Advanced browser markup provides a schema-driven thermal network workbench', () => {

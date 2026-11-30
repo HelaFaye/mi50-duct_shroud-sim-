@@ -165,6 +165,8 @@ export function createThermalNetwork(config) {
     temperaturesC: new Map(nodes.map((node) => [node.node_id, node.initial_temperature_c.value])),
     heatInputsW: new Map(nodes.map((node) => [node.node_id, node.heat_input_w])),
     boundaryTemperatures,
+    initialBoundaryResistances: boundaries.map((boundary) => boundary.resistance_k_per_w),
+    boundaryResistances: boundaries.map((boundary) => boundary.resistance_k_per_w),
     timeS: 0,
   };
 }
@@ -184,6 +186,15 @@ export function setThermalBoundaryTemperature(network, boundaryId, temperatureC)
   );
 }
 
+export function setThermalBoundaryResistance(network, boundaryIndex, resistanceKPerW) {
+  if (!Number.isInteger(boundaryIndex)) throw new TypeError('boundary_index must be an integer');
+  if (boundaryIndex < 0 || boundaryIndex >= network.boundaries.length) {
+    throw new RangeError('unknown thermal boundary link index: ' + boundaryIndex);
+  }
+  const record = evidence(resistanceKPerW, 'resistance_k_per_w', 'K/W', { positive: true });
+  network.boundaryResistances[boundaryIndex] = record;
+}
+
 export function resetThermalNetwork(network) {
   network.temperaturesC = new Map(network.initialTemperaturesC);
   network.heatInputsW = new Map(network.nodes.map((node) => [node.node_id, node.heat_input_w]));
@@ -191,6 +202,7 @@ export function resetThermalNetwork(network) {
   for (const boundary of network.boundaries) {
     network.boundaryTemperatures.set(boundary.boundary_id, boundary.temperature_c);
   }
+  network.boundaryResistances = [...network.initialBoundaryResistances];
   network.timeS = 0;
 }
 
@@ -220,9 +232,10 @@ function assemble(network, durationS = null) {
     matrix[right][left] -= conductance;
   }
 
-  for (const boundary of network.boundaries) {
+  for (let boundaryIndex = 0; boundaryIndex < network.boundaries.length; boundaryIndex += 1) {
+    const boundary = network.boundaries[boundaryIndex];
     const index = network.nodeIndex.get(boundary.node_id);
-    const conductance = 1 / boundary.resistance_k_per_w.value;
+    const conductance = 1 / network.boundaryResistances[boundaryIndex].value;
     const temperature = network.boundaryTemperatures.get(boundary.boundary_id).value;
     matrix[index][index] += conductance;
     rhs[index] += conductance * temperature;
@@ -263,13 +276,13 @@ function buildOutput(network, solverMethod, previousTemperatures, durationS) {
       network.temperaturesC.get(link.node_a) - network.temperaturesC.get(link.node_b)
     ) / link.resistance_k_per_w.value,
   }));
-  const boundaryFlows = network.boundaries.map((boundary) => ({
+  const boundaryFlows = network.boundaries.map((boundary, boundaryIndex) => ({
     node_id: boundary.node_id,
     boundary_id: boundary.boundary_id,
     heat_rejection_w: (
       network.temperaturesC.get(boundary.node_id)
       - network.boundaryTemperatures.get(boundary.boundary_id).value
-    ) / boundary.resistance_k_per_w.value,
+    ) / network.boundaryResistances[boundaryIndex].value,
   }));
   const nodeStates = network.nodes.map((node) => {
     const temperature = network.temperaturesC.get(node.node_id);

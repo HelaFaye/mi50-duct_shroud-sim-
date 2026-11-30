@@ -3,7 +3,7 @@
 **Status:** generic thermal RC network solver implemented; no MI50 thermal parameter set or physical thermal validation is supplied.
 
 Implementation:
-- `analysis/thermal/model.py` — Python reference implementation of evidence-tagged node/link/boundary types and transient/steady solvers.
+- `analysis/thermal/model.py` — Python reference implementation of evidence-tagged node/link/boundary types and transient/steady solvers, including per-link runtime boundary-resistance updates.
 - `site/js/thermal.js` — browser port using the same snake_case JSON input contract and output fidelity labels.
 - Advanced-only workbench in `site/index.html` and `site/js/app.js` — load a user-supplied network JSON, solve steady state, advance virtual time, and inspect node temperatures and energy flows.
 - `tests/fixtures/thermal_network_v1_parity.json` — shared synthetic transient/steady output vector consumed by Python and Node.
@@ -69,6 +69,10 @@ A negative heat input is permitted when explicitly supplied to represent heat ex
 The Python and browser implementations consume the same versioned JSON model structure and evidence record fields. The shared fixture exercises a two-node internal resistance, two paths to a common ambient reservoir, one implicit-Euler step, and a changed-input steady-state solve. Node and Python tests compare node temperatures, internal/boundary heat flows, stored heat and energy residual.
 
 The Advanced browser panel deliberately starts with an empty model editor. Users must paste a network that conforms to the input schema; there is no bundled MI50 thermal preset. The browser implementation is a same-contract port for simulation convenience, not a separate source of thermal parameters.
+
+## Airflow-indexed boundary resistance
+
+The Python reference also supports a separate, data-driven coupling layer described in [`THERMAL_AIRFLOW_COUPLING.md`](THERMAL_AIRFLOW_COUPLING.md). A common-plenum total-flow result may select/interpolate a user-supplied effective boundary-resistance-versus-CFM map. The link requires its own calibration points, refuses out-of-range flow, and never infers convection from CFM. Interpolated resistance is marked derived; calibration uncertainty is not propagated in this first version. The browser thermal module mirrors the runtime per-boundary resistance setter, but the Advanced browser UI does not yet expose the map editor.
 
 ## Deliberate limits
 

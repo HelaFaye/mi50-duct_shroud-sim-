@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mi50-cooling:schemas:airflow-thermal-resistance-v1",
+  "title": "Airflow-indexed thermal boundary resistance map v1",
+  "description": "User-supplied calibration data mapping total airflow to an effective thermal-boundary resistance. No default MI50 values, correlations, or extrapolation are provided.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "curve_id", "source", "calibration_conditions", "points"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "curve_id": {"type": "string", "minLength": 1},
+    "source": {"type": "string", "minLength": 1},
+    "calibration_conditions": {"type": "string", "minLength": 1},
+    "points": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["flow_cfm", "resistance_k_per_w"],
+        "properties": {
+          "flow_cfm": {"$ref": "#/$defs/evidence"},
+          "resistance_k_per_w": {"$ref": "#/$defs/evidence"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit", "classification", "source", "operating_conditions"],
+      "properties": {
+        "value": {"type": "number", "minimum": 0},
+        "unit": {"enum": ["CFM", "K/W"]},
+        "classification": {"enum": ["manufacturer", "measured", "derived", "hypothetical", "synthetic"]},
+        "source": {"type": "string", "minLength": 1},
+        "operating_conditions": {"type": "string", "minLength": 1},
+        "standard_uncertainty": {"type": "number", "minimum": 0}
+      }
+    }
+  }
+}

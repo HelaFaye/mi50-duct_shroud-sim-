@@ -234,6 +234,10 @@ class ThermalNetworkSimulator:
         self._temperatures_c = dict(self._initial_temperatures_c)
         self._heat_inputs = {node.node_id: node.heat_input_w for node in node_list}
         self._boundary_temperatures = boundary_temperatures
+        self._initial_boundary_resistances = tuple(
+            boundary.resistance_k_per_w for boundary in boundary_list
+        )
+        self._boundary_resistances = list(self._initial_boundary_resistances)
         self.time_s = 0.0
 
     @property
@@ -253,7 +257,29 @@ class ThermalNetworkSimulator:
         _finite(record.value, "temperature_c")
         self._boundary_temperatures[boundary_id] = record
 
+    def set_boundary_resistance(
+        self,
+        boundary_index: int,
+        resistance_k_per_w: ParameterEvidence,
+    ) -> None:
+        """Update one boundary link's resistance without resetting node state."""
+        if isinstance(boundary_index, bool) or not isinstance(boundary_index, int):
+            raise ValueError("boundary_index must be an integer")
+        if boundary_index < 0 or boundary_index >= len(self.boundaries):
+            raise IndexError(f"unknown thermal boundary link index: {boundary_index}")
+        record = _evidence(resistance_k_per_w, "resistance_k_per_w", "K/W")
+        _finite(record.value, "resistance_k_per_w", minimum=0.0)
+        if record.value <= 0.0:
+            raise ValueError("boundary resistance_k_per_w must be positive")
+        self._boundary_resistances[boundary_index] = record
+
+    @property
+    def boundary_resistances(self) -> tuple[ParameterEvidence, ...]:
+        """Current per-link boundary resistance evidence, in configured order."""
+        return tuple(self._boundary_resistances)
+
     def reset(self) -> None:
+
         """Restore initial node temperatures, input powers, boundaries, and time."""
         self._temperatures_c = dict(self._initial_temperatures_c)
         self._heat_inputs = {node.node_id: node.heat_input_w for node in self.nodes}
@@ -261,6 +287,7 @@ class ThermalNetworkSimulator:
             boundary.boundary_id: boundary.temperature_c
             for boundary in self.boundaries
         }
+        self._boundary_resistances = list(self._initial_boundary_resistances)
         self.time_s = 0.0
 
     def _matrix(self, *, duration_s: float | None) -> tuple[list[list[float]], list[float]]:
@@ -285,9 +312,9 @@ class ThermalNetworkSimulator:
             matrix[left][right] -= conductance
             matrix[right][left] -= conductance
 
-        for boundary in self.boundaries:
+        for boundary_index, boundary in enumerate(self.boundaries):
             index = self._node_index[boundary.node_id]
-            conductance = 1.0 / boundary.resistance_k_per_w.value
+            conductance = 1.0 / self._boundary_resistances[boundary_index].value
             temperature = self._boundary_temperatures[boundary.boundary_id].value
             matrix[index][index] += conductance
             rhs[index] += conductance * temperature
@@ -337,9 +364,9 @@ class ThermalNetworkSimulator:
                 heat_rejection_w=(
                     self._temperatures_c[boundary.node_id]
                     - self._boundary_temperatures[boundary.boundary_id].value
-                ) / boundary.resistance_k_per_w.value,
+                ) / self._boundary_resistances[boundary_index].value,
             )
-            for boundary in self.boundaries
+            for boundary_index, boundary in enumerate(self.boundaries)
         )
         states = tuple(
             ThermalNodeState(

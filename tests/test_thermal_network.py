@@ -262,6 +262,13 @@ class SharedThermalParityTests(unittest.TestCase):
         )
         steady = sim.solve_steady_state()
         assert_matches(steady, fixture["expected"]["steady_state"])
+        resistance_update = fixture["updates"]["boundary_resistances"][0]
+        sim.set_boundary_resistance(
+            resistance_update["boundary_index"],
+            record(resistance_update["resistance_k_per_w"]),
+        )
+        updated = sim.solve_steady_state()
+        assert_matches(updated, fixture["expected"]["boundary_resistance_updated_steady_state"])
 
 
 if __name__ == "__main__":
