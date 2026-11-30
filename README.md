@@ -38,7 +38,7 @@ Keep `main` as the validated integration baseline. Perform ongoing engineering w
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000/site/>. The browser opens in a simplified configuration mode; use the hazard-striped **Advanced workbench** control for detailed geometry, fan/system curves, and the existing first-order acoustic budget. Every geometry change rebuilds a watertight mesh and an equivalent OpenSCAD model, and re-solves the operating point with a port of the Python solver. Cooler inlet dimensions and system resistance defaults are placeholders until you measure your card; see [`docs/SHROUD_EDITOR.md`](docs/SHROUD_EDITOR.md). The desktop/mobile companion is planned; it is not yet available for download. See [`docs/APP_AND_WEB_EXPERIENCE.md`](docs/APP_AND_WEB_EXPERIENCE.md) for the capability split.
+Then open <http://localhost:8000/site/>. The browser opens in a simplified configuration mode; use the hazard-striped **Advanced workbench** control for detailed geometry, fan/system curves, and the existing first-order acoustic budget. Every geometry change rebuilds a watertight mesh and an equivalent OpenSCAD model, and re-solves the operating point with a port of the Python solver. Cooler inlet dimensions and system resistance defaults are placeholders until you measure your card; see [`docs/SHROUD_EDITOR.md`](docs/SHROUD_EDITOR.md). The Tauri desktop companion is scaffolded under [`apps/desktop/`](apps/desktop/) with read-only USB serial capture; it is not yet hardware-validated or available as a packaged download. See [`apps/desktop/README.md`](apps/desktop/README.md) for build instructions and [`docs/APP_AND_WEB_EXPERIENCE.md`](docs/APP_AND_WEB_EXPERIENCE.md) for the capability split.
 
 ## Run the tests
 
