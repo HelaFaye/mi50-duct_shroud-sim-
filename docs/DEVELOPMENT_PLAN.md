@@ -43,7 +43,7 @@ For each overlay or focused change, inspect its diff, run `git diff --check`, co
 | M5 | Recover or develop revision-specific CAD and CFD assets | Separate workstream | Verified physical geometry and provenance |
 | M6 | Port measured-fan operating-point solver to the browser editor | Implemented and CI-verified; installed-system calibration remains open | Raw measured fan datasets; Python measured-solver reference |
 | M7 | MI50 passive-system resistance metrology and curve qualification | Protocol and capture templates prepared; physical measurements pending | Identified specimen/configuration; calibrated flow and differential-pressure measurements |
-| M8 | Parametric sensitivity analysis of raw measured fan datasets | Deterministic engine implemented; CI verification pending | M6 measured-fan solver/data; explicit hypothetical system-resistance scenario grid |
+| M8 | Parametric sensitivity analysis of raw measured fan datasets | Deterministic engine implemented; CI test-fixture correction committed; rerun pending | M6 measured-fan solver/data; explicit hypothetical system-resistance scenario grid |
 
 ### M0 — Repository baseline and CI
 
@@ -111,7 +111,7 @@ The separately audited faster exact solver has not been selected or modified by 
 
 ### M8 — Parametric sensitivity analysis of raw measured fan datasets
 
-**Deterministic engine implemented; CI verification pending.** See [MEASURED_FAN_RESISTANCE_SWEEP.md](MEASURED_FAN_RESISTANCE_SWEEP.md).
+**Deterministic engine implemented; one test-fixture mismatch corrected after CI run [46565379783]; follow-up CI pending.** See [MEASURED_FAN_RESISTANCE_SWEEP.md](MEASURED_FAN_RESISTANCE_SWEEP.md).
 
 - Evaluate all four raw Noctua Cybenetics datasets directly through the measured-fan operating-point solver; do not derive monotonic curves or alter raw measurements.
 - Sweep caller-selected measured PWM settings, one to four identical parallel fans, and an explicit positive list of quadratic system-resistance multipliers.

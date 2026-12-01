@@ -75,7 +75,10 @@ class MeasuredResistanceSweepTests(unittest.TestCase):
         self.assertEqual(dataset["baseline"]["resistance_multiplier"], 1.0)
 
     def test_resistance_multiplier_changes_flow_in_expected_direction(self):
-        report = self.run_sweep(pwm_values=[100], fan_counts=[1], resistance_multipliers=[0.5, 1.0, 2.0])
+        report = self.run_sweep(
+            pwm_values=[100], fan_counts=[1], resistance_multipliers=[0.5, 1.0, 2.0],
+            baseline_fan_count=1,
+        )
         scenarios = report["scenarios"]
         flows = [item["roots"][0]["total_flow_cfm"] for item in scenarios]
         self.assertGreater(flows[0], flows[1])
