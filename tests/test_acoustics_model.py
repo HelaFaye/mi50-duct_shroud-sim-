@@ -77,6 +77,8 @@ class AcousticSchemaTests(unittest.TestCase):
             "acoustic-tonal-source-v1.schema.json": "urn:mi50-cooling:schemas:acoustic-tonal-source-v1",
             "acoustic-transfer-function-v1.schema.json": "urn:mi50-cooling:schemas:acoustic-transfer-function-v1",
             "acoustic-recording-v1.schema.json": "urn:mi50-cooling:schemas:acoustic-recording-v1",
+            "acoustic-broadband-source-v1.schema.json": "urn:mi50-cooling:schemas:acoustic-broadband-source-v1",
+            "acoustic-workbench-v1.schema.json": "urn:mi50-cooling:schemas:acoustic-workbench-v1",
             "model-output-fidelity-v1.schema.json": "urn:mi50-cooling:schemas:model-output-fidelity-v1",
         }
         for filename, schema_id in expected.items():
@@ -318,6 +320,71 @@ class BroadbandPsdTests(unittest.TestCase):
         source = self.source("fan-a", (1, 1, 1))
         with self.assertRaisesRegex(ValueError, "unique"):
             sum_uncorrelated_broadband((source, source), self.receiver, (path("mic", "fan-a", frequencies=(0, 4)),))
+
+
+
+
+class AcousticBrowserParityTests(unittest.TestCase):
+    def test_browser_workbench_fixture_matches_python_reference_for_each_receiver(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        fixture = json.loads(
+            (repo_root / "tests" / "fixtures" / "acoustic_workbench_v1_parity.json")
+            .read_text(encoding="utf-8")
+        )
+        config = fixture["config"]
+        grid = AcousticFrequencyGrid(
+            sample_rate_hz=config["frequency_grid"]["sample_rate_hz"],
+            sample_count=config["frequency_grid"]["sample_count"],
+        )
+        receivers = tuple(
+            AcousticReceiver(item["receiver_id"], tuple(item["position_m"]))
+            for item in config["receivers"]
+        )
+        def parameter(record):
+            return ParameterEvidence(**record)
+        tones = tuple(TonalSource(
+            fan_id=item["fan_id"], rpm=item["rpm"], blade_count=item["blade_count"],
+            rotor_angle_rad=item["rotor_angle_rad"], harmonic_number=item["harmonic_number"],
+            amplitude=parameter(item["amplitude"]),
+            rotor_reference_offset_rad=parameter(item["rotor_reference_offset_rad"]),
+            source_phase_offset_rad=parameter(item["source_phase_offset_rad"]),
+            calibrated_absolute_pressure=item["calibrated_absolute_pressure"],
+        ) for item in config["tonal_sources"])
+        paths = tuple(AcousticTransferFunction(
+            receiver_id=item["receiver_id"], source_id=item["source_id"],
+            calibrated_absolute=item["calibrated_absolute"],
+            points=tuple(TransferPoint(
+                frequency_hz=point["frequency_hz"],
+                gain_real=parameter(point["gain_real"]),
+                gain_imag=parameter(point["gain_imag"]),
+            ) for point in item["points"]),
+        ) for item in config["transfer_functions"])
+        broadband = tuple(BroadbandSourceSpectrum(
+            source_id=item["source_id"], frequency_grid=grid,
+            psd_values=tuple(item["psd_values"]), unit=item["unit"],
+            classification=item["classification"], source=item["source"],
+            operating_conditions=item["operating_conditions"],
+            calibrated_absolute=item["calibrated_absolute"],
+        ) for item in config["broadband_sources"])
+        for receiver in receivers:
+            with self.subTest(receiver=receiver.receiver_id):
+                expected = fixture["expected"][receiver.receiver_id]
+                tonal = sum_coherent_tones(tones, receiver, grid, paths)
+                self.assertEqual(len(tonal), len(expected["tonal_lines"]))
+                for actual, wanted in zip(tonal, expected["tonal_lines"]):
+                    self.assertAlmostEqual(actual.frequency_hz, wanted["frequency_hz"], places=11)
+                    self.assertEqual(actual.source_ids, tuple(wanted["source_ids"]))
+                    self.assertAlmostEqual(actual.complex_amplitude_rms.real, wanted["real"], places=11)
+                    self.assertAlmostEqual(actual.complex_amplitude_rms.imag, wanted["imag"], places=11)
+                    self.assertAlmostEqual(actual.amplitude_magnitude_rms, wanted["magnitude"], places=11)
+                    self.assertIsNone(actual.spl_db)
+                    self.assertFalse(actual.calibrated_absolute_pressure)
+                spectrum = sum_uncorrelated_broadband(broadband, receiver, paths)
+                self.assertEqual(spectrum.psd_values, tuple(expected["broadband"]["psd_values"]))
+                self.assertAlmostEqual(spectrum.mean_square, expected["broadband"]["mean_square"], places=10)
+                self.assertAlmostEqual(spectrum.rms_amplitude, expected["broadband"]["rms_amplitude"], places=10)
+                self.assertFalse(spectrum.calibrated_absolute)
+                self.assertIsNone(spectrum.spl_db)
 
 
 if __name__ == "__main__":

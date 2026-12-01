@@ -491,3 +491,20 @@ body.desktop-app .companion-note { display: none; }
 }
 .thermal-airflow-warning span { color: var(--muted); }
 .thermal-airflow-coupling .sim-status { white-space: pre-line; overflow-wrap: anywhere; }
+
+
+/* Advanced-only frequency-domain acoustic workbench */
+.frequency-acoustics-workbench { display:grid; gap:11px; margin-top:22px; padding-top:20px; border-top:1px solid var(--border); }
+.frequency-acoustics-heading { display:flex; justify-content:space-between; align-items:start; gap:12px; flex-wrap:wrap; }
+.frequency-acoustics-heading h3 { margin:4px 0 0; font-size:1.12rem; }
+.frequency-acoustics-warning { display:grid; gap:4px; padding:11px 13px; border:1px solid var(--border); border-left:4px solid var(--warn); border-radius:8px; background:var(--warn-bg); font-size:.86rem; }
+.frequency-acoustics-warning span { color:var(--muted); }
+.frequency-acoustics-workbench > label { font-size:.9rem; font-weight:700; }
+.frequency-acoustics-workbench textarea { width:100%; min-width:0; box-sizing:border-box; padding:11px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); font:.82rem/1.5 var(--mono); resize:vertical; }
+.frequency-acoustics-toolbar { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+.frequency-acoustics-toolbar a { font-size:.84rem; }
+.frequency-acoustics-output { max-height:520px; overflow:auto; margin:0; padding:13px; border:1px solid var(--border); border-radius:8px; background:var(--surface-2); color:var(--text); font:.78rem/1.5 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; }
+@media (max-width:680px) {
+  .frequency-acoustics-toolbar > button { flex:1 1 100%; }
+  .frequency-acoustics-heading .chip { white-space:normal; }
+}

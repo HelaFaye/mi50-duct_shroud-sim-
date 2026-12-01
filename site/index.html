@@ -334,7 +334,7 @@
     </section>
 
     <section class="acoustics-card panel advanced-only" aria-labelledby="acoustics-title">
-      <div class="panel-head"><div><span class="section-tag">04 / ACOUSTICS</span><h2 id="acoustics-title">Noise target &amp; acoustic budget</h2></div><span class="chip">First-order estimate</span></div>
+      <div class="panel-head"><div><span class="section-tag">04 / ACOUSTICS</span><h2 id="acoustics-title">Noise budget &amp; frequency-domain model</h2></div><span class="chip">Multiple fidelity levels</span></div>
       <div class="acoustics-layout">
         <form class="acoustic-fields" id="noise-form" autocomplete="off">
           <label>Identical fans running<input id="noise-fan-count" type="number" min="1" max="16" step="1" value="1"></label>
@@ -357,7 +357,29 @@
           <p class="noise-method">Assumes identical, uncorrelated point sources, free-field inverse-square loss, and energy summation. Does not predict blade tones, beating, resonances, or flow noise.</p>
         </div>
       </div>
-    </section>
+    
+      <div class="frequency-acoustics-workbench" aria-labelledby="frequency-acoustics-title">
+        <div class="frequency-acoustics-heading">
+          <div><span class="section-tag">FREQUENCY-DOMAIN MODEL · V1</span><h3 id="frequency-acoustics-title">Tonal and broadband receiver analysis</h3></div>
+          <span class="chip">Input-driven reduced-order model</span>
+        </div>
+        <div class="frequency-acoustics-warning" role="note">
+          <strong>No fan acoustic source spectra or receiver transfer functions are preloaded.</strong>
+          <span>Supply evidence-tagged source amplitudes/PSD, rotor and acoustic phase references, receiver positions, and complex transfer samples. RPM determines BPF; it does not determine loudness. Absolute SPL requires every applicable calibration gate to pass.</span>
+        </div>
+        <label for="acoustic-config">Frequency-domain workbench JSON</label>
+        <textarea id="acoustic-config" rows="18" spellcheck="false" autocomplete="off" placeholder="Paste a configuration matching schemas/acoustic-workbench-v1.schema.json. No synthetic preset or MI50 acoustic values are preloaded."></textarea>
+        <div class="frequency-acoustics-toolbar">
+          <button id="acoustic-run" class="btn btn-primary" type="button">Run frequency-domain analysis</button>
+          <button id="acoustic-clear" class="btn btn-secondary" type="button">Clear inputs and results</button>
+          <a href="../schemas/acoustic-workbench-v1.schema.json">Workbench schema</a>
+          <a href="../docs/FREQUENCY_DOMAIN_ACOUSTICS.md">Model and calibration requirements</a>
+        </div>
+        <div id="acoustic-status" class="sim-status warning" role="status">Paste evidence-tagged inputs and run the model. No acoustic calculation is performed by the simple configurator.</div>
+        <pre id="acoustic-output" class="frequency-acoustics-output" aria-live="polite">No frequency-domain result generated.</pre>
+        <p class="noise-method">Coherent tones combine only at exactly equal frequencies and remain separate from broadband PSD. Broadband powers are summed only under the explicit uncorrelated assumption. Complex transfer interpolation is bounded; extrapolation, beat-envelope reconstruction, finite-window leakage, partial correlation, and psychoacoustic weighting are not implemented. Software output is not physical acoustic validation.</p>
+      </div>
+</section>
 
     <section class="companion-note panel basic-only" aria-labelledby="companion-title">
       <span class="section-tag">DESKTOP &amp; MOBILE COMPANION</span>

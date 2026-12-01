@@ -1,0 +1,531 @@
+{
+  "fixture_version": "1.0",
+  "description": "Synthetic software parity vectors only; no fan characterization or physical acoustic validation.",
+  "config": {
+    "schema_version": "1.0",
+    "model_id": "synthetic-two-receiver-acoustic-parity",
+    "frequency_grid": {
+      "schema_version": "1.0",
+      "sample_rate_hz": 800,
+      "sample_count": 8
+    },
+    "receivers": [
+      {
+        "schema_version": "1.0",
+        "receiver_id": "mic-near",
+        "position_m": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "schema_version": "1.0",
+        "receiver_id": "mic-far",
+        "position_m": [
+          2,
+          0,
+          1
+        ]
+      }
+    ],
+    "tonal_sources": [
+      {
+        "schema_version": "1.0",
+        "fan_id": "fan-a",
+        "rpm": 1200,
+        "blade_count": 7,
+        "rotor_angle_rad": 0,
+        "harmonic_number": 1,
+        "amplitude": {
+          "value": 1,
+          "unit": "relative",
+          "classification": "synthetic",
+          "source": "synthetic browser/Python parity fixture",
+          "operating_conditions": "software-only; no acoustic measurements"
+        },
+        "rotor_reference_offset_rad": {
+          "value": 0,
+          "unit": "rad",
+          "classification": "synthetic",
+          "source": "synthetic fixture phase reference",
+          "operating_conditions": "no physical rotor index"
+        },
+        "source_phase_offset_rad": {
+          "value": 0,
+          "unit": "rad",
+          "classification": "synthetic",
+          "source": "synthetic fixture phase",
+          "operating_conditions": "no acoustic phase calibration"
+        },
+        "calibrated_absolute_pressure": false
+      },
+      {
+        "schema_version": "1.0",
+        "fan_id": "fan-b",
+        "rpm": 1200,
+        "blade_count": 7,
+        "rotor_angle_rad": 0.2243994752564138,
+        "harmonic_number": 1,
+        "amplitude": {
+          "value": 1,
+          "unit": "relative",
+          "classification": "synthetic",
+          "source": "synthetic browser/Python parity fixture",
+          "operating_conditions": "software-only; no acoustic measurements"
+        },
+        "rotor_reference_offset_rad": {
+          "value": 0,
+          "unit": "rad",
+          "classification": "synthetic",
+          "source": "synthetic fixture phase reference",
+          "operating_conditions": "no physical rotor index"
+        },
+        "source_phase_offset_rad": {
+          "value": 0,
+          "unit": "rad",
+          "classification": "synthetic",
+          "source": "synthetic fixture phase",
+          "operating_conditions": "no acoustic phase calibration"
+        },
+        "calibrated_absolute_pressure": false
+      },
+      {
+        "schema_version": "1.0",
+        "fan_id": "fan-c",
+        "rpm": 1210,
+        "blade_count": 7,
+        "rotor_angle_rad": 0,
+        "harmonic_number": 1,
+        "amplitude": {
+          "value": 0.5,
+          "unit": "relative",
+          "classification": "synthetic",
+          "source": "synthetic browser/Python parity fixture",
+          "operating_conditions": "software-only; no acoustic measurements"
+        },
+        "rotor_reference_offset_rad": {
+          "value": 0,
+          "unit": "rad",
+          "classification": "synthetic",
+          "source": "synthetic fixture phase reference",
+          "operating_conditions": "no physical rotor index"
+        },
+        "source_phase_offset_rad": {
+          "value": 0,
+          "unit": "rad",
+          "classification": "synthetic",
+          "source": "synthetic fixture phase",
+          "operating_conditions": "no acoustic phase calibration"
+        },
+        "calibrated_absolute_pressure": false
+      },
+      {
+        "schema_version": "1.0",
+        "fan_id": "fan-a",
+        "rpm": 1200,
+        "blade_count": 7,
+        "rotor_angle_rad": 0.05,
+        "harmonic_number": 2,
+        "amplitude": {
+          "value": 0.25,
+          "unit": "relative",
+          "classification": "synthetic",
+          "source": "synthetic browser/Python parity fixture",
+          "operating_conditions": "software-only; no acoustic measurements"
+        },
+        "rotor_reference_offset_rad": {
+          "value": 0,
+          "unit": "rad",
+          "classification": "synthetic",
+          "source": "synthetic fixture phase reference",
+          "operating_conditions": "no physical rotor index"
+        },
+        "source_phase_offset_rad": {
+          "value": 0,
+          "unit": "rad",
+          "classification": "synthetic",
+          "source": "synthetic fixture phase",
+          "operating_conditions": "no acoustic phase calibration"
+        },
+        "calibrated_absolute_pressure": false
+      }
+    ],
+    "broadband_sources": [
+      {
+        "schema_version": "1.0",
+        "source_id": "fan-a",
+        "psd_values": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "unit": "relative2_per_Hz",
+        "classification": "synthetic",
+        "source": "synthetic broadband parity fixture",
+        "operating_conditions": "five bins on 0–400 Hz grid; software-only",
+        "calibrated_absolute": false
+      },
+      {
+        "schema_version": "1.0",
+        "source_id": "fan-b",
+        "psd_values": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "unit": "relative2_per_Hz",
+        "classification": "synthetic",
+        "source": "synthetic broadband parity fixture",
+        "operating_conditions": "five bins on 0–400 Hz grid; software-only",
+        "calibrated_absolute": false
+      }
+    ],
+    "transfer_functions": [
+      {
+        "schema_version": "1.0",
+        "receiver_id": "mic-near",
+        "source_id": "fan-a",
+        "calibrated_absolute": false,
+        "points": [
+          {
+            "frequency_hz": 0,
+            "gain_real": {
+              "value": 1,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            },
+            "gain_imag": {
+              "value": 0,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            }
+          },
+          {
+            "frequency_hz": 400,
+            "gain_real": {
+              "value": 1,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            },
+            "gain_imag": {
+              "value": 0,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            }
+          }
+        ]
+      },
+      {
+        "schema_version": "1.0",
+        "receiver_id": "mic-near",
+        "source_id": "fan-b",
+        "calibrated_absolute": false,
+        "points": [
+          {
+            "frequency_hz": 0,
+            "gain_real": {
+              "value": 1,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            },
+            "gain_imag": {
+              "value": 0,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            }
+          },
+          {
+            "frequency_hz": 400,
+            "gain_real": {
+              "value": 1,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            },
+            "gain_imag": {
+              "value": 0,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            }
+          }
+        ]
+      },
+      {
+        "schema_version": "1.0",
+        "receiver_id": "mic-near",
+        "source_id": "fan-c",
+        "calibrated_absolute": false,
+        "points": [
+          {
+            "frequency_hz": 0,
+            "gain_real": {
+              "value": 0.5,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            },
+            "gain_imag": {
+              "value": 0,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            }
+          },
+          {
+            "frequency_hz": 400,
+            "gain_real": {
+              "value": 0.5,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            },
+            "gain_imag": {
+              "value": 0,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            }
+          }
+        ]
+      },
+      {
+        "schema_version": "1.0",
+        "receiver_id": "mic-far",
+        "source_id": "fan-a",
+        "calibrated_absolute": false,
+        "points": [
+          {
+            "frequency_hz": 0,
+            "gain_real": {
+              "value": 0.5,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            },
+            "gain_imag": {
+              "value": 0,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            }
+          },
+          {
+            "frequency_hz": 400,
+            "gain_real": {
+              "value": 0.5,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            },
+            "gain_imag": {
+              "value": 0,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            }
+          }
+        ]
+      },
+      {
+        "schema_version": "1.0",
+        "receiver_id": "mic-far",
+        "source_id": "fan-b",
+        "calibrated_absolute": false,
+        "points": [
+          {
+            "frequency_hz": 0,
+            "gain_real": {
+              "value": 0,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            },
+            "gain_imag": {
+              "value": 0.5,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            }
+          },
+          {
+            "frequency_hz": 400,
+            "gain_real": {
+              "value": 0,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            },
+            "gain_imag": {
+              "value": 0.5,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            }
+          }
+        ]
+      },
+      {
+        "schema_version": "1.0",
+        "receiver_id": "mic-far",
+        "source_id": "fan-c",
+        "calibrated_absolute": false,
+        "points": [
+          {
+            "frequency_hz": 0,
+            "gain_real": {
+              "value": 0.25,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            },
+            "gain_imag": {
+              "value": 0,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            }
+          },
+          {
+            "frequency_hz": 400,
+            "gain_real": {
+              "value": 0.25,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            },
+            "gain_imag": {
+              "value": 0,
+              "unit": "1",
+              "classification": "synthetic",
+              "source": "synthetic transfer parity fixture",
+              "operating_conditions": "constant transfer 0–400 Hz; software-only"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "mic-near": {
+      "tonal_lines": [
+        {
+          "frequency_hz": 140,
+          "source_ids": [
+            "fan-a",
+            "fan-b"
+          ],
+          "real": 1,
+          "imag": 1,
+          "magnitude": 1.4142135623730951
+        },
+        {
+          "frequency_hz": 141.16666666666669,
+          "source_ids": [
+            "fan-c"
+          ],
+          "real": 0.25,
+          "imag": 0,
+          "magnitude": 0.25
+        },
+        {
+          "frequency_hz": 280,
+          "source_ids": [
+            "fan-a"
+          ],
+          "real": 0.19121054682112212,
+          "imag": 0.16105442180942275,
+          "magnitude": 0.25
+        }
+      ],
+      "broadband": {
+        "psd_values": [
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "mean_square": 1200,
+        "rms_amplitude": 34.64101615137755
+      }
+    },
+    "mic-far": {
+      "tonal_lines": [
+        {
+          "frequency_hz": 140,
+          "source_ids": [
+            "fan-a",
+            "fan-b"
+          ],
+          "real": 0,
+          "imag": 0,
+          "magnitude": 0
+        },
+        {
+          "frequency_hz": 141.16666666666669,
+          "source_ids": [
+            "fan-c"
+          ],
+          "real": 0.125,
+          "imag": 0,
+          "magnitude": 0.125
+        },
+        {
+          "frequency_hz": 280,
+          "source_ids": [
+            "fan-a"
+          ],
+          "real": 0.09560527341056106,
+          "imag": 0.08052721090471138,
+          "magnitude": 0.125
+        }
+      ],
+      "broadband": {
+        "psd_values": [
+          0.75,
+          0.75,
+          0.75,
+          0.75,
+          0.75
+        ],
+        "mean_square": 300,
+        "rms_amplitude": 17.320508075688775
+      }
+    }
+  }
+}

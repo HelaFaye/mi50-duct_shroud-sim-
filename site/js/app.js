@@ -26,6 +26,7 @@ import {
   createFanArrayAirflowInput, solveCommonPlenumAirflow,
 } from './fan_array_airflow.js';
 import { applyAirflowThermalResistanceCurve } from './thermal_airflow.js';
+import { runAcousticWorkbench } from './acoustics.js';
 
 const STORAGE_KEY = 'mi50-shroud-editor-v1';
 const $ = (id) => document.getElementById(id);
@@ -1109,6 +1110,37 @@ function updateAcoustics() {
     : r.within_target ? 'Within the target.' : 'Over the target: use quieter or slower fans, fewer fans, or more distance.';
 }
 
+
+function runFrequencyAcousticAnalysis() {
+  const status = $('acoustic-status');
+  const output = $('acoustic-output');
+  try {
+    const result = runAcousticWorkbench(JSON.parse($('acoustic-config').value));
+    output.textContent = JSON.stringify(result, null, 2);
+    const lineCount = result.receivers.reduce((sum, receiver) => sum + receiver.tonal_lines.length, 0);
+    const psdCount = result.receivers.filter((receiver) => receiver.broadband_spectrum !== null).length;
+    status.className = 'sim-status warning';
+    status.textContent = 'Calculated ' + lineCount + ' receiver-specific tonal line(s) across '
+      + result.receivers.length + ' receiver(s); broadband PSD evaluated for ' + psdCount
+      + ' receiver(s). Fidelity: ' + result.model_fidelity
+      + '. Physical validation: ' + result.physical_validation_status + '.';
+  } catch (error) {
+    output.textContent = 'No valid result. ' + error.message;
+    status.className = 'sim-status error';
+    status.textContent = 'Frequency-domain analysis failed: ' + error.message;
+  }
+}
+function clearFrequencyAcousticAnalysis() {
+  $('acoustic-config').value = '';
+  $('acoustic-output').textContent = 'No frequency-domain result generated.';
+  $('acoustic-status').className = 'sim-status warning';
+  $('acoustic-status').textContent = 'Inputs and results cleared. No source spectra or receiver transfer functions are preloaded.';
+}
+function bindAcousticWorkbenchActions() {
+  $('acoustic-run')?.addEventListener('click', runFrequencyAcousticAnalysis);
+  $('acoustic-clear')?.addEventListener('click', clearFrequencyAcousticAnalysis);
+}
+
 // ---------------------------------------------------------------- exports
 
 function bindActions() {
@@ -1177,6 +1209,7 @@ async function init() {
   bindFanArrayActions();
   bindAirflowArrayActions();
   bindThermalActions();
+  bindAcousticWorkbenchActions();
   await initDesktopBridge();
   try {
     const { ShroudViewer } = await import('./viewer.js');

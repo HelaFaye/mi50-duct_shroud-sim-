@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mi50-cooling:schemas:acoustic-broadband-source-v1",
+  "title": "MI50 acoustic broadband source spectrum v1",
+  "description": "One-sided PSD values on the enclosing workbench frequency grid. No source spectrum is inferred.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source_id",
+    "psd_values",
+    "unit",
+    "classification",
+    "source",
+    "operating_conditions",
+    "calibrated_absolute"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "psd_values": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "unit": {
+      "enum": [
+        "Pa2_per_Hz",
+        "relative2_per_Hz"
+      ]
+    },
+    "classification": {
+      "enum": [
+        "manufacturer",
+        "measured",
+        "derived",
+        "hypothetical",
+        "synthetic"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "operating_conditions": {
+      "type": "string",
+      "minLength": 1
+    },
+    "calibrated_absolute": {
+      "type": "boolean"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "calibrated_absolute": {
+            "const": true
+          }
+        },
+        "required": [
+          "calibrated_absolute"
+        ]
+      },
+      "then": {
+        "properties": {
+          "unit": {
+            "const": "Pa2_per_Hz"
+          },
+          "classification": {
+            "enum": [
+              "measured",
+              "derived"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
