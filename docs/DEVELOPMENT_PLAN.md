@@ -43,7 +43,7 @@ For each overlay or focused change, inspect its diff, run `git diff --check`, co
 | M5 | Recover or develop revision-specific CAD and CFD assets | Separate workstream | Verified physical geometry and provenance |
 | M6 | Port measured-fan operating-point solver to the browser editor | Implemented and CI-verified; installed-system calibration remains open | Raw measured fan datasets; Python measured-solver reference |
 | M7 | MI50 passive-system resistance metrology and curve qualification | Protocol and capture templates prepared; physical measurements pending | Identified specimen/configuration; calibrated flow and differential-pressure measurements |
-| M8 | Parametric sensitivity analysis of raw measured fan datasets | Deterministic engine implemented; CI test-fixture correction committed; rerun pending | M6 measured-fan solver/data; explicit hypothetical system-resistance scenario grid |
+| M8 | Parametric sensitivity analysis of raw measured fan datasets | Deterministic engine and regression suite implemented and CI-verified; scenario-report execution and browser/editor integration remain follow-on work | M6 measured-fan solver/data; explicit hypothetical system-resistance scenario grid |
 
 ### M0 — Repository baseline and CI
 
@@ -111,7 +111,7 @@ The separately audited faster exact solver has not been selected or modified by 
 
 ### M8 — Parametric sensitivity analysis of raw measured fan datasets
 
-**Deterministic engine implemented; one test-fixture mismatch corrected after CI run [46565379783]; follow-up CI pending.** See [MEASURED_FAN_RESISTANCE_SWEEP.md](MEASURED_FAN_RESISTANCE_SWEEP.md).
+**Deterministic engine and regression suite implemented and CI-verified.** CI run [46568925852](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46568925852) passed Python 3.10, 3.12, and 3.14; each job passed 193 Python tests and 19 browser tests, compilation, and generated-data freshness. See [MEASURED_FAN_RESISTANCE_SWEEP.md](MEASURED_FAN_RESISTANCE_SWEEP.md).
 
 - Evaluate all four raw Noctua Cybenetics datasets directly through the measured-fan operating-point solver; do not derive monotonic curves or alter raw measurements.
 - Sweep caller-selected measured PWM settings, one to four identical parallel fans, and an explicit positive list of quadratic system-resistance multipliers.
@@ -119,7 +119,7 @@ The separately audited faster exact solver has not been selected or modified by 
 - Compare each dataset against its own explicitly selected baseline. Emit relative changes only when both scenario and baseline each have exactly one isolated mathematical intersection. Retain multiple roots, no-root cases, coincident intervals, and solver errors without selecting a preferred root.
 - Use each PWM table's actual point-level RPM and telemetry. Do not apply affinity-law scaling. Array current/power remain estimates under the identical-fan assumption.
 - Keep this engine separate from M3's monotonic FanCurve affinity-law sweep, M2 uncertainty propagation, and the browser measured solver. Do not add a separate shroud K term to the total-system quadratic screening family.
-- Acceptance requires regression tests over synthetic roots and all four repository datasets, source-hash reporting, JSON serialization, Python 3.10/3.12/3.14 CI, and documentation that keeps every output conditional on hypothetical system resistance.
+- Acceptance evidence now includes regression tests over synthetic roots and all four repository datasets, source-hash reporting, JSON serialization, Python 3.10/3.12/3.14 CI, and documentation that keeps every output conditional on hypothetical system resistance. The 1,152-case example scenario grid is documented but has not yet been executed into a result report; browser/editor integration remains separate follow-on work.
 
 ### M4 — Evidence-based thermal model progression
 
