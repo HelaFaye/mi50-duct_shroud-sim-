@@ -1,6 +1,6 @@
 # MI50 cooling project development plan
 
-_Last updated: 2026-11-22_
+_Last updated: 2026-11-30_
 
 ## Purpose
 
@@ -41,6 +41,7 @@ For each overlay or focused change, inspect its diff, run `git diff --check`, co
 | M3 | Fan-RPM and system-resistance sensitivity analysis | Deterministic prototype committed and CI-verified; full acceptance remains in progress | M1; M2 for probabilistic comparisons |
 | M4 | Evidence-based thermal model progression | Planned | M2; physical thermal measurements |
 | M5 | Recover or develop revision-specific CAD and CFD assets | Separate workstream | Verified physical geometry and provenance |
+| M6 | Port measured-fan operating-point solver to the browser editor | Implemented and CI-verified; installed-system calibration remains open | Raw measured fan datasets; Python measured-solver reference |
 
 ### M0 — Repository baseline and CI
 
@@ -77,6 +78,19 @@ Acceptance tests include zero-uncertainty recovery, source sharing, seeded repro
 - Compare every solved scenario with the reference-RPM, baseline-fan-count, resistance-multiplier-1.0 case.
 - Do not infer electrical input from RPM. Keep fan speed, motor/electrical input, and system-resistance changes distinct.
 - The canonical P9 curve is the ten-point manufacturer-workbook extraction, with unresolved `C=0.95` flow notation and no published pointwise uncertainty; the manual digitization remains a comparison artifact. The MI50 system-curve template is empty. Outputs using the quadratic reference are hypothetical screening scenarios, not measured MI50 performance. Probabilistic sweeps remain deferred until M2 is accepted for that use.
+
+### M6 — Measured-fan solver in the browser editor
+
+**Browser implementation and Python/JavaScript parity are CI-verified.** The Python reference remains `analysis/measured_fan_operating_point.py`; the browser port is `site/js/measured_fan_solver.js`. It remains separate from the strict monotonic `FanCurve`/standard browser solver and does not normalize the Cybenetics observations.
+
+- Four Noctua Cybenetics raw tables are generated into `site/js/measured_fan_data.js` by `scripts/build_site_data.py`. The source CSVs remain authoritative; generated data carries exact SHA-256, report, frame, PWM, and point-level telemetry metadata. `--check` verifies generated-data freshness.
+- The Advanced fan selector uses the selected report's PWM table directly. Point-level RPM, current, and power are interpolated at each mathematical operating point; no affinity-law speed scaling is applied.
+- The solver retains signed pressure and pressure reversals, reports every segment-bounded isolated intersection and coincident interval, and does not extrapolate. Multiple roots are mathematical properties of the interpolated measurements, not proof of multiple physical stable states.
+- The measured solver does not include the separate shroud-loss coefficient. The editor rejects nonzero shroud K rather than silently omitting it. The quadratic 2 mmH₂O at 50 CFM reference remains a hypothetical screening input; a supplied tabulated system curve is preferred when compatible measurements exist.
+- CI run [46562282300](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46562282300) passed 176 Python tests and 19 browser-module tests on Python 3.10, 3.12, and 3.14.
+- Software verification does not establish installed MI50 airflow, GPU temperatures, measured fan-array electrical behavior, or physical multi-root stability. No pointwise uncertainty model is inferred from the Cybenetics reports.
+
+The separately audited faster exact solver has not been selected or modified by this milestone; that remains a distinct solver decision.
 
 ### M4 — Evidence-based thermal model progression
 
