@@ -73,7 +73,7 @@ class SiteDataFreshnessTests(unittest.TestCase):
         self.assertEqual(actual, expected, "run python3 scripts/build_site_data.py")
 
 
-@unittest.skipUnless(NODE, "Node.js is not installed")
+    @unittest.skipUnless(NODE, "Node.js is not installed")
     def test_embedded_measured_fan_data_module_matches_raw_source_csvs(self):
         expected = build_site_data.build_measured()
         actual = (ROOT / "site" / "js" / "measured_fan_data.js").read_text(encoding="utf-8")
