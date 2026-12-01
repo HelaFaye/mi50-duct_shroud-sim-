@@ -19,7 +19,7 @@ test('frequency-domain engine is Advanced-only and no acoustic presets are prelo
   assert.ok(html.includes('acoustic-workbench-v1.schema.json'));
   assert.ok(app.includes("from './acoustics.js'"));
   assert.match(app, /runAcousticWorkbench/);
-  assert.match(app, /bindAcousticWorkbenchActions\\(\\)/);
+  assert.ok(app.includes('bindAcousticWorkbenchActions()'));
   assert.match(engine, /frequency_domain_reduced_order/);
   assert.match(engine, /not_physically_validated/);
 });
