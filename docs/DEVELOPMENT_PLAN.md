@@ -15,8 +15,8 @@ The central architecture reference is [FAN_ARRAY_DIGITAL_TWIN_ARCHITECTURE.md](F
 - Repository: `HelaFaye/mi50-duct_shroud-sim-`
 - Stable integration branch: `main`
 - Active engineering branch: `wip/fan-array-digital-twin-architecture`
-- Latest fully CI-validated implementation commit: `850427238bf7f2922419d168f31ece364acc323c` (full four-job run [46536802692](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46536802692)).
-- Current active-branch head: `15edb83b1017e9a3cac309e636384dc6e27b91d6`; workflow [46540532876](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46540532876) passed the Python 3.10/3.12/3.14 matrix (291 tests) and all 55 browser tests. Tauri Linux remained in progress when this update was prepared.
+- Latest fully CI-validated implementation commit: `15edb83b1017e9a3cac309e636384dc6e27b91d6` (workflow [46540532876](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46540532876) passed Python 3.10/3.12/3.14, 291 tests per matrix run; all 55 browser tests; and Tauri Linux).
+- Current active-branch head: `e6ac0ce9d3414438db00c88556662a44fb98a8b5` (documentation-only follow-up to the validated implementation commit above). Its documentation workflow [46540751145](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46540751145) passed all four jobs, including Tauri Linux.
 - Full workflow [46536802692](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46536802692) passed Python 3.10/3.12/3.14 and Tauri Linux. The controller/browser port workflow [46535066862](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46535066862) also passed all four jobs.
 - Configured Python 3.10/3.12/3.14 matrix, browser-module tests, generated site data, Tauri Linux formatting, Rust tests, and desktop compilation are the acceptance gates.
 - Existing analysis modules, fan data, shroud editor, browser operating-point solver, first-order acoustic budget, JSON presets/share links, and Tauri read-only serial-capture scaffold are retained.
