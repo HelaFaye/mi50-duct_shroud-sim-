@@ -36,7 +36,8 @@
     "pressure_tap_geometry_and_tubing": "",
     "velocity_pressure_correction": "not_assessed",
     "fan_curve_reference_compatibility": "unverified",
-    "fan_curve_compatibility_evidence": ""
+    "fan_curve_compatibility_evidence": "",
+    "pressure_sign_conversion_description": ""
   },
   "flow_measurement": {
     "instrument_id": "",
@@ -98,5 +99,17 @@
     "corrections_applied": [],
     "reviewer_decision": ""
   },
-  "notes": ""
+  "notes": "",
+  "comparison_fan_curves": [],
+  "uncertainty_evaluation": {
+    "status": "not_assessed",
+    "evaluation_report_path": "",
+    "evaluation_report_sha256": "",
+    "source_records": null,
+    "known_shared_effects": null,
+    "known_dependencies": null,
+    "cross_quantity_covariance_or_correlation_record": "",
+    "probability_model_status": "not_approved",
+    "notes": "Do not treat null dependency fields as evidence of independence. Populate only after a documented uncertainty evaluation."
+  }
 }
