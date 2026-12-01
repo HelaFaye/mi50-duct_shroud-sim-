@@ -1,6 +1,6 @@
 # MI50 cooling project progress
 
-_Last updated: 2026-11-22_
+_Last updated: 2026-11-30_
 
 ## Current baseline
 
@@ -9,6 +9,7 @@ _Last updated: 2026-11-22_
 - Stable baseline commit: `eca4f4493e4df18843932a3e755299645ef1822f`
 - Active engineering branch: `wip/uncertainty-aware-operating-point`
 - Latest verified M2 implementation commit: `0f8e86976c7053c84b72bf3a4dfdcdf408f52e28`
+- Latest measured-fan browser implementation: `c1bc31e1846d50b96f2c81e36025a57d80f52a21`; CI run [46562282300](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46562282300) passed all three Python/browser matrix jobs.
 - M1: **v1.0 accepted** on 2026-11-21 by instruction to proceed with the v0.2 recommendations without amendments.
 - M2: **v1.1 DKW quantile-precision refinement committed, locally validated, and CI-verified; the overall M2 milestone remains in progress.**
 - M3: **deterministic sensitivity prototype and scenario-failure-isolation hardening committed and CI-verified; physical input-data validation and full milestone acceptance remain open.**
@@ -117,3 +118,5 @@ Do not create sidecars with invented uncertainty values or use the engine to cla
 ## Update protocol
 
 Append a dated row for each material change. For completed work, record the resulting commit, local test result, CI run URL/result, and remaining physical-validation limits. Do not mark M2 complete solely because synthetic tests pass.
+
+| 2026-11-30 | Ported the measured-fan operating-point solver to the browser editor and exposed four Noctua Cybenetics datasets | Commits `d237612` (separate browser solver and six synthetic edge-case parity vectors), `0ad9c79` (generated measured data module and source-hash freshness check), `6191ad8` (PWM controls, multiple-root UI, signed-pressure chart), and `c1bc31e` (UI contract assertion correction). Embedded 312 raw source rows: NF-A12x25 80, NF-A12x25 HS 80, NF-A12x25 G2 80, NF-A14x25 G2 72. Raw CSVs and signed pressure/reversals are preserved; source SHA-256 values are embedded with report metadata. CI [46562282300](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46562282300) passed Python 3.10/3.12/3.14 with 176 tests each, plus all 19 browser tests on each matrix job; generated-data freshness passed. The measured solver rejects nonzero shroud-loss K, does not use affinity scaling, and does not validate the MI50 cooler/system curve. The quadratic 2 mmH₂O @ 50 CFM remains hypothetical; no physical MI50 or multi-fan calibration is claimed. The faster exact solver remains a separate unselected decision. |

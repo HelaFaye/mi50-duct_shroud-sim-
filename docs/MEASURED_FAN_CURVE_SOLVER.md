@@ -1,6 +1,6 @@
 # Measured fan-curve operating-point analysis
 
-_Status: initial isolated implementation for the Cybenetics NF-A14x25 G2 raw data. It is separate from the strict M2/M3 `FanCurve` model and does not alter the raw CSV._
+_Status: Python reference and browser port implemented; four Cybenetics Noctua datasets are selectable in the browser editor. This solver remains separate from the strict M2/M3 `FanCurve` model and does not alter raw CSVs._
 
 ## Purpose
 
@@ -62,6 +62,27 @@ Cybenetics reports an expanded apparatus-level static-pressure uncertainty of ±
 The optional `--pressure-expanded-uncertainty-pa` argument explicitly supplies an apparatus-level source uncertainty for diagnostic comparison. For Cybenetics report 25FN140A, use `0.6727` Pa, which converts to approximately `0.068596` mmH2O. The report includes per-PWM maximum adjacent pressure increases and this comparison to make the caveat visible. It does not repair the measured curve or remove roots. Do not pass this value when analyzing a different source unless that source independently specifies the same uncertainty.
 
 The report's airflow expanded-uncertainty equation is stated as valid only from 2.4 CFM upward; it is not applied to zero-flow measurements. No pointwise uncertainty distribution or covariance model is inferred by this solver.
+
+## Browser editor integration
+
+The browser implementation is `site/js/measured_fan_solver.js`; it deliberately remains separate from the standard monotonic `site/js/solver.js` path. Four generated datasets are exposed through `site/js/measured_fan_data.js`:
+
+| Model | Report | Raw rows | PWM settings |
+|---|---:|---:|---|
+| NF-A12x25 | 25FN4A | 80 | 10–100% in 10% steps |
+| NF-A12x25 HS | 25FN125A | 80 | 10–100% in 10% steps |
+| NF-A12x25 G2 | 25FN195A | 80 | 10–100% in 10% steps |
+| NF-A14x25 G2 | 25FN140A | 72 | 20–100% in 10% steps |
+
+The source CSVs are not transformed into solver-ready monotonic curves. `scripts/build_site_data.py` embeds each source row in original order, together with its SHA-256 and report/frame/PWM metadata. The normal CI generated-data check verifies that the embedded module still matches those source files. The selected PWM setting is validated when loaded: the stalled NF-A12x25 10% table, for example, retains its repeated flow coordinates and is rejected for interpolation rather than repaired.
+
+In the editor, the measured-fan group uses the actual point-level RPM at the chosen PWM. The measured solver does not expose affinity-law scaling. At each isolated operating point it interpolates pressure, RPM, current, and power; current and power multiplied by fan count are labeled estimates. The chart supports signed pressure and multiple roots. Every root is retained in the result and in the 1–4-fan comparison; no "preferred" root is silently selected.
+
+**Current v1 UI boundary:** measured-fan analysis refuses a nonzero separate shroud-loss coefficient because that loss model is not yet combined with this solver. Use K = 0 for this path; this means shroud loss is excluded, not that it was measured as zero. The system resistance still comes from either the user's tabulated curve or the hypothetical one-point quadratic. The default 2 mmH₂O at 50 CFM reference is not a measured MI50 cooler curve. The bulk-air temperature remains an ideal energy-balance estimate, not component temperature.
+
+CI parity evidence: [run 46562282300](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46562282300) passed 176 Python tests and 19 Node/browser tests under Python 3.10, 3.12, and 3.14. The shared synthetic fixture covers unique, multiple, coincident, absent, truncated-domain, and nonzero-minimum-flow cases. This is software verification, not installed MI50 or acoustic/thermal validation.
+
+To run the site locally, start `python3 -m http.server 8000` from the repository root and open `http://localhost:8000/site/`.
 
 ## Electrical telemetry
 
