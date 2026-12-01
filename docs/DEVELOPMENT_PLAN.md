@@ -42,6 +42,7 @@ For each overlay or focused change, inspect its diff, run `git diff --check`, co
 | M4 | Evidence-based thermal model progression | Planned | M2; physical thermal measurements |
 | M5 | Recover or develop revision-specific CAD and CFD assets | Separate workstream | Verified physical geometry and provenance |
 | M6 | Port measured-fan operating-point solver to the browser editor | Implemented and CI-verified; installed-system calibration remains open | Raw measured fan datasets; Python measured-solver reference |
+| M7 | MI50 passive-system resistance metrology and curve qualification | Protocol and capture templates prepared; physical measurements pending | Identified specimen/configuration; calibrated flow and differential-pressure measurements |
 
 ### M0 — Repository baseline and CI
 
@@ -91,6 +92,20 @@ Acceptance tests include zero-uncertainty recovery, source sharing, seeded repro
 - Software verification does not establish installed MI50 airflow, GPU temperatures, measured fan-array electrical behavior, or physical multi-root stability. No pointwise uncertainty model is inferred from the Cybenetics reports.
 
 The separately audited faster exact solver has not been selected or modified by this milestone; that remains a distinct solver decision.
+
+
+### M7 — MI50 passive-system resistance metrology and curve qualification
+
+**Protocol and capture templates prepared; no physical MI50 system measurements have been recorded.** See [MI50_SYSTEM_CURVE_MEASUREMENT.md](MI50_SYSTEM_CURVE_MEASUREMENT.md).
+
+- Measure the passive air path for one identified specimen and one frozen shroud/cooler configuration. The curve is total flow versus differential static-pressure loss; the production fan pressure rise remains a separate fan-curve input.
+- Prefer an external flow bench/auxiliary blower so the passive system can be characterized without powering the MI50 or using the evaluated fan as the sole source of operating points.
+- Define upstream/downstream static-pressure planes, sign convention, flow basis, and compatibility with the selected fan curve before collecting data. Static-pressure labels or matching units alone do not prove compatible reference planes.
+- Preserve all raw readings, source order, repeats, sweep direction, zero checks, native units, calibration records, ambient conditions, and instrument uncertainty. Use the JSON run-metadata and CSV raw-log templates.
+- Derive a separate solver CSV with documented conversions and repeat aggregation. Keep the solver's exact (0, 0) anchor as a model convention, not a claimed measurement. Do not sort/repair raw data, smooth pressure reversals, or force a non-monotonic table through the current validator.
+- For a system curve that includes the shroud and cooler, set the measured-fan path's separate shroud K to zero to prevent double-counting. The current measured-fan solver rejects nonzero K.
+- Do not generate an M2 system-curve sidecar until the measurement uncertainty sources, shared effects, dependencies, and probability model are evaluated under the accepted M1 contract.
+- Physical-measurement acceptance requires configuration identity, pressure-plane/flow-basis compatibility, traceable instrument metadata, raw-to-derived provenance, solver-domain coverage, and a clean solver validation. Passing the software tests alone is not hardware validation.
 
 ### M4 — Evidence-based thermal model progression
 

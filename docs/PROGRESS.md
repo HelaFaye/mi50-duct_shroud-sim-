@@ -7,7 +7,8 @@ _Last updated: 2026-11-30_
 - Repository: `HelaFaye/mi50-duct_shroud-sim-`
 - Stable branch: `main`
 - Stable baseline commit: `eca4f4493e4df18843932a3e755299645ef1822f`
-- Active engineering branch: `wip/uncertainty-aware-operating-point`
+- Previous measured-fan implementation branch: `wip/uncertainty-aware-operating-point` (latest documentation commit `36df93c50260f1aeab1176a47c88c426fac64aed`).
+- Active engineering branch: `wip/mi50-system-resistance-metrology` (branched from `36df93c50260f1aeab1176a47c88c426fac64aed`).
 - Latest verified M2 implementation commit: `0f8e86976c7053c84b72bf3a4dfdcdf408f52e28`
 - Latest measured-fan browser implementation: `c1bc31e1846d50b96f2c81e36025a57d80f52a21`; CI run [46562282300](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46562282300) passed all three Python/browser matrix jobs.
 - M1: **v1.0 accepted** on 2026-11-21 by instruction to proceed with the v0.2 recommendations without amendments.
@@ -92,6 +93,15 @@ Do not create sidecars with invented uncertainty values or use the engine to cla
 - Affinity-law scaling remains explicit opt-in. Geometric, kinematic, and dynamic similarity, density/compressibility, Reynolds number, and tip-speed Mach number are applicability checks.
 - The canonical P9 Max CSV is now extracted from the inspected ARCTIC `P9 Max - PQ Curve for CFD` workbook. Its source and output hashes, extraction, comparison with the old digitization, and unresolved `C=0.95` notation are recorded in `docs/ARCTIC_P9_MAX_CURVE_PROVENANCE.md`; equivalence of every workbook condition to the plotted PDF curve is not assumed.
 - No measured MI50 system curve or physical MI50 performance validation is available. Quadratic reference scenarios remain hypothetical screening only.
+
+## M7 — MI50 system-resistance metrology preparation
+
+- Focused branch: \`wip/mi50-system-resistance-metrology\`, based on the measured-fan browser milestone at \`36df93c50260f1aeab1176a47c88c426fac64aed\`.
+- Added a measurement protocol defining the passive system boundary, pressure/flow reference conditions, external-flow-bench procedure, raw-to-derived reduction, shroud-loss accounting, and acceptance gate.
+- Added a raw measurement log template and run-metadata JSON template. The existing solver CSV template remains header-only.
+- Restored the missing \`data/mi50_measurement_template.csv\` referenced by the physical inspection guide.
+- No hardware measurements, derived system curve, instrument uncertainty model, or M2 sidecar have been created. The new templates contain headers/placeholders only.
+- CI for the metrology-preparation change is pending at the time of this entry.
 
 ## Progress log
 

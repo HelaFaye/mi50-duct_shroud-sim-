@@ -102,7 +102,10 @@ obtain a point; an external flow bench with the heatsink/duct assembly can
 characterize pressure drop without a powered GPU.
 
 The template CSV contains no sample values by design. Do not put the earlier
-2 mmH2O-at-50-CFM placeholder into it and label that measured data.
+2 mmH2O-at-50-CFM placeholder into it and label that measured data. The detailed
+system boundary, pressure/flow reference conditions, raw capture templates,
+reduction requirements, and acceptance gate are in
+[MI50_SYSTEM_CURVE_MEASUREMENT.md](MI50_SYSTEM_CURVE_MEASUREMENT.md).
 
 ## Thermal interpretation and limitations
 

@@ -1,0 +1,102 @@
+{
+  "schema_version": "mi50-system-curve-run-metadata-v1",
+  "status": "template",
+  "run_id": "",
+  "started_at_utc": "",
+  "ended_at_utc": "",
+  "specimen": {
+    "specimen_id": "",
+    "sku": "",
+    "memory_capacity_gib": null,
+    "board_vendor": "",
+    "board_revision": "",
+    "cooler_identifier": "",
+    "mechanical_state": ""
+  },
+  "configuration": {
+    "configuration_id": "",
+    "shroud_preset_path": "",
+    "shroud_preset_sha256": "",
+    "geometry_or_export_sha256": "",
+    "fan_plate_description": "",
+    "fan_opening_count": null,
+    "fan_frame_mm": null,
+    "fan_opening_spacing_mm": null,
+    "orientation": "",
+    "seal_and_leakage_description": "",
+    "included_components": [],
+    "excluded_components": []
+  },
+  "system_boundary": {
+    "flow_direction": "",
+    "upstream_plane_description": "",
+    "downstream_plane_description": "",
+    "pressure_quantity": "differential_static_pressure",
+    "pressure_sign_convention": "p_static_upstream_minus_p_static_downstream",
+    "pressure_tap_geometry_and_tubing": "",
+    "velocity_pressure_correction": "not_assessed",
+    "fan_curve_reference_compatibility": "unverified",
+    "fan_curve_compatibility_evidence": ""
+  },
+  "flow_measurement": {
+    "instrument_id": "",
+    "instrument_model": "",
+    "calibration_record_id": "",
+    "calibration_date": "",
+    "range_native_units": "",
+    "resolution_native_units": "",
+    "native_unit": "",
+    "flow_basis": "unknown",
+    "standard_reference_conditions": null,
+    "expanded_uncertainty_native_units": null,
+    "coverage_factor": null,
+    "validity_range_and_notes": ""
+  },
+  "pressure_measurement": {
+    "instrument_id": "",
+    "instrument_model": "",
+    "calibration_record_id": "",
+    "calibration_date": "",
+    "range_native_units": "",
+    "resolution_native_units": "",
+    "native_unit": "",
+    "expanded_uncertainty_native_units": null,
+    "coverage_factor": null,
+    "zero_check_before": "",
+    "zero_check_after": "",
+    "validity_range_and_notes": ""
+  },
+  "environment": {
+    "ambient_temperature_c": null,
+    "barometric_pressure_pa": null,
+    "relative_humidity_percent": null,
+    "air_density_kg_m3": null,
+    "air_density_method": ""
+  },
+  "flow_source": {
+    "source_type": "",
+    "model_or_identifier": "",
+    "control_method": "",
+    "setting_description": "",
+    "fixture_losses_excluded_from_measurement": ""
+  },
+  "data_files": {
+    "raw_measurement_log": "",
+    "raw_measurement_log_sha256": "",
+    "derived_solver_curve": "",
+    "derived_solver_curve_sha256": ""
+  },
+  "reduction": {
+    "status": "not_performed",
+    "excluded_observations_and_reasons": "",
+    "repeat_aggregation_method": "",
+    "flow_and_pressure_unit_conversions": "",
+    "flow_basis_conversion": "",
+    "zero_flow_anchor_treatment": "solver model anchor (0 CFM, 0 mmH2O); raw zero-flow readings remain in the measurement log",
+    "derived_point_ordering": "",
+    "monotonicity_review": "not_performed",
+    "corrections_applied": [],
+    "reviewer_decision": ""
+  },
+  "notes": ""
+}
