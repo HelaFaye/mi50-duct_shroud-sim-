@@ -84,6 +84,12 @@ CI parity evidence: [run 46562282300](https://github.com/HelaFaye/mi50-duct_shro
 
 To run the site locally, start `python3 -m http.server 8000` from the repository root and open `http://localhost:8000/site/`.
 
+## Parametric system-resistance screening
+
+The separate tool analysis/measured_fan_sensitivity.py evaluates multiple raw measured datasets over an explicit hypothetical quadratic system-resistance grid. It does not convert those observations into standard FanCurve inputs and does not alter the measured-fan solver.
+
+See [MEASURED_FAN_RESISTANCE_SWEEP.md](MEASURED_FAN_RESISTANCE_SWEEP.md) for the four-dataset command, resistance multiplier semantics, per-dataset baseline policy, and interpretation limits. Its output is deterministic screening only; no resistance multiplier is an uncertainty bound or a measured MI50 value.
+
 ## Electrical telemetry
 
 At every isolated root, the solver linearly interpolates the point-level RPM, current, and power at the per-fan flow. Estimated array current and power are the interpolated per-fan values multiplied by fan count. These are explicitly labelled estimates under the identical-fan assumption; they are not separate measurements of a multi-fan installation.

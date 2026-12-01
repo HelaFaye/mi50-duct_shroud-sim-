@@ -8,7 +8,8 @@ _Last updated: 2026-11-30_
 - Stable branch: `main`
 - Stable baseline commit: `eca4f4493e4df18843932a3e755299645ef1822f`
 - Previous measured-fan implementation branch: `wip/uncertainty-aware-operating-point` (latest documentation commit `36df93c50260f1aeab1176a47c88c426fac64aed`).
-- Active engineering branch: `wip/mi50-system-resistance-metrology` (branched from `36df93c50260f1aeab1176a47c88c426fac64aed`).
+- Physical metrology preparation branch: `wip/mi50-system-resistance-metrology` (latest commit `bf695375957115e95f33bfe34bff0ab46a3bbcfe`; CI run [46563794448](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46563794448) passed).
+- Active software branch: `wip/measured-fan-resistance-sweep` (branched from the verified metrology preparation commit).
 - Latest verified M2 implementation commit: `0f8e86976c7053c84b72bf3a4dfdcdf408f52e28`
 - Latest measured-fan browser implementation: `c1bc31e1846d50b96f2c81e36025a57d80f52a21`; CI run [46562282300](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46562282300) passed all three Python/browser matrix jobs.
 - M1: **v1.0 accepted** on 2026-11-21 by instruction to proceed with the v0.2 recommendations without amendments.
@@ -96,12 +97,21 @@ Do not create sidecars with invented uncertainty values or use the engine to cla
 
 ## M7 — MI50 system-resistance metrology preparation
 
-- Focused branch: `wip/mi50-system-resistance-metrology`, based on the measured-fan browser milestone at `36df93c50260f1aeab1176a47c88c426fac64aed`.
+- Focused branch: `wip/mi50-system-resistance-metrology`, based on the measured-fan browser milestone at `36df93c50260f1aeab1176a47c88c426fac64aed`; latest documentation/test commit `bf695375957115e95f33bfe34bff0ab46a3bbcfe`.
 - Added a measurement protocol defining the passive system boundary, pressure/flow reference conditions, external-flow-bench procedure, raw-to-derived reduction, shroud-loss accounting, and acceptance gate.
 - Added a raw measurement log template and run-metadata JSON template. The existing solver CSV template remains header-only.
 - Restored the missing `data/mi50_measurement_template.csv` referenced by the physical inspection guide.
 - No hardware measurements, derived system curve, instrument uncertainty model, or M2 sidecar have been created. The new templates contain headers/placeholders only.
-- CI for the metrology-preparation change is pending at the time of this entry.
+- CI run [46563794448](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46563794448) passed on Python 3.10, 3.12, and 3.14. This verifies templates and documentation only; no physical readings or system curve were produced.
+
+## M8 — Measured-fan parametric resistance screening
+
+- Focused branch: \`wip/measured-fan-resistance-sweep\`.
+- Initial implementation commit: \`624212f24782770f2f76e74529376a87068e0ec0\`.
+- Added \`analysis/measured_fan_sensitivity.py\`, which sweeps raw measured-fan PWM curves, one-to-four parallel fan counts, and explicit quadratic system-resistance multipliers.
+- The base system reference and every multiplier remain hypothetical. No MI50 system curve is inferred. Each dataset uses its own baseline, and relative comparisons are suppressed unless both cases have exactly one isolated mathematical intersection.
+- Added ten synthetic engine tests at the initial implementation commit; expanded tests over all four repository datasets and CLI JSON output are in the next validation increment.
+- Python 3.10/3.12/3.14 CI is pending for the active branch. The M7 physical measurement dependency remains open and does not block this deterministic screening work.
 
 ## Progress log
 

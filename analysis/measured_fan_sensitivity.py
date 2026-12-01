@@ -9,6 +9,7 @@ and does not perform uncertainty propagation.
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import math
@@ -142,6 +143,8 @@ def run_measured_resistance_sweep(
         raw_path = Path(raw_path_value)
         raw_bytes = raw_path.read_bytes()
         curves = load_measured_fan_curves(raw_path, pwms)
+        with raw_path.open("r", encoding="utf-8-sig", newline="") as handle:
+            source_record_count = sum(1 for _ in csv.DictReader(handle))
         dataset_scenarios: list[dict[str, Any]] = []
 
         for pwm in pwms:
@@ -200,11 +203,15 @@ def run_measured_resistance_sweep(
         )
         for scenario in dataset_scenarios:
             scenario["baseline_comparison"] = _comparison(scenario, baseline_root)
+        dataset_status_counts = {key: 0 for key in status_counts}
+        for item in dataset_scenarios:
+            dataset_status_counts[item["status"]] += 1
         dataset_reports.append({
             "dataset_id": dataset_id,
             "source_path": str(raw_path),
             "source_sha256": hashlib.sha256(raw_bytes).hexdigest(),
-            "source_measurement_record_count": sum(len(curve.points) for curve in curves.values()),
+            "source_measurement_record_count": source_record_count,
+            "selected_measurement_record_count": sum(len(curve.points) for curve in curves.values()),
             "selected_pwm_settings": list(pwms),
             "pwm_curve_diagnostics": [
                 {
@@ -217,6 +224,7 @@ def run_measured_resistance_sweep(
                 }
                 for pwm in pwms
             ],
+            "scenario_status_counts": dataset_status_counts,
             "baseline": {
                 "pwm_percent": baseline_pwm,
                 "fan_count_parallel": baseline_fan_count,
@@ -225,7 +233,6 @@ def run_measured_resistance_sweep(
                 "unique_root": baseline_scenario["roots"][0] if baseline_root else None,
                 "relative_comparisons_available": baseline_root is not None,
             },
-            "scenarios": dataset_scenarios,
         })
         results.extend(dataset_scenarios)
 

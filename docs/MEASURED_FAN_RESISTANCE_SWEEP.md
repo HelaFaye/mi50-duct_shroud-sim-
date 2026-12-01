@@ -1,0 +1,81 @@
+# Measured-fan parametric system-resistance sensitivity
+
+_Status: deterministic screening engine implemented; all system-resistance values remain explicit hypothetical inputs. No MI50 system curve is measured._
+
+## Purpose
+
+The separate Python tool, analysis/measured_fan_sensitivity.py, evaluates raw measured fan curves over a caller-selected family of quadratic system-resistance scenarios. It is distinct from M3's affinity-law sensitivity engine and M2 uncertainty propagation.
+
+This permits comparison of the four imported Noctua Cybenetics datasets without inventing an MI50 cooler pressure-drop curve. It answers conditional questions such as how a measured fan table behaves as the assumed system resistance increases or decreases. It does not identify which resistance scenario represents an MI50.
+
+## Inputs and scenario definition
+
+Each dataset is supplied as a separate ID=PATH pair:
+
+| Dataset ID | Fan | Cybenetics report | Raw records |
+|---|---|---:|---:|
+| nf_a12x25 | NF-A12x25 | 25FN4A | 80 |
+| nf_a12x25_hs | NF-A12x25 HS | 25FN125A | 80 |
+| nf_a12x25_g2 | NF-A12x25 G2 | 25FN195A | 80 |
+| nf_a14x25_g2 | NF-A14x25 G2 | 25FN140A | 72 |
+
+The caller explicitly supplies measured PWM settings, identical parallel-fan counts, a base quadratic reference pressure and total reference flow, positive resistance multipliers including 1.0, and a baseline PWM/fan count present in the scenario grid.
+
+For base pressure p_ref at reference total flow Q_ref:
+
+\[
+K_0 = \frac{p_\mathrm{ref}}{Q_\mathrm{ref}^2}.
+\]
+
+Each scenario uses:
+
+\[
+K_s = m_s K_0,\qquad \Delta p_s(Q)=K_s Q^2.
+\]
+
+Only the coefficient changes; the reference flow and curve family remain fixed. This is an explicit screening assumption, not evidence that a geometric change scales the system curve uniformly.
+
+An illustrative grid is 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4. These are dimensionless scenario choices, **not a confidence interval, probable range, tolerance, or measured bracket**. The example uses 2 mmH₂O at 50 CFM only to remain comparable with the editor's existing hypothetical reference.
+
+## Reproducible four-dataset example
+
+Run from the repository root:
+
+~~~bash
+mkdir -p results
+python3 -m analysis.measured_fan_sensitivity \
+  --dataset nf_a12x25=data/fan_curves/noctua_nf_a12x25_cybenetics_25FN4A_raw.csv \
+  --dataset nf_a12x25_hs=data/fan_curves/noctua_nf_a12x25_hs_cybenetics_25FN125A_raw.csv \
+  --dataset nf_a12x25_g2=data/fan_curves/noctua_nf_a12x25_g2_cybenetics_25FN195A_raw.csv \
+  --dataset nf_a14x25_g2=data/fan_curves/noctua_nf_a14x25_g2_cybenetics_25FN140A_raw.csv \
+  --pwms 20,30,40,50,60,70,80,90,100 \
+  --fan-counts 1,2,3,4 \
+  --system-resistance-multipliers 0.25,0.5,0.75,1,1.5,2,3,4 \
+  --system-pressure-mmh2o 2.0 \
+  --system-reference-flow-cfm 50 \
+  --baseline-pwm 100 \
+  --baseline-fan-count 2 \
+  --output results/measured_fan_resistance_screening.json
+~~~
+
+This grid contains 1,152 scenarios (4 datasets × 9 PWM settings × 4 fan counts × 8 multipliers). It deliberately omits the stalled NF-A12x25 10% table from the common grid. The raw source remains unchanged, and the measured-curve loader continues to reject that setting when explicitly requested.
+
+## Baselines and comparisons
+
+Each fan dataset receives its own baseline: the selected PWM, fan count, and resistance multiplier 1.0. This avoids treating products with different frame sizes and source test envelopes as interchangeable.
+
+Relative changes are emitted only when both baseline and scenario each have exactly one isolated mathematical intersection. For no-root, multiple-root, coincident, or solver-error cases, relative comparisons are unavailable with an explicit reason. The tool never selects one root to manufacture a relative comparison.
+
+Each scenario retains the measured solver's status, full common flow domain, all roots, interpolated point-level RPM/current/power, and array electrical estimates. Array current and power remain per-fan telemetry multiplied by fan count; they are not multi-fan measurements. No affinity-law RPM scaling is applied.
+
+## Interpretation limits
+
+- **No MI50 resistance is inferred.** The reference and multipliers are hypothetical scenario inputs.
+- **No fan curve is repaired.** Source ordering, signed terminal pressure, local pressure reversals, and source hashes are retained.
+- **No extrapolation is allowed.** Operating points outside the measured common fan-flow domain are not invented.
+- **Multiple roots remain multiple mathematical intersections.** They are not proof of multiple stable physical states.
+- **No uncertainty is synthesized.** Resistance multipliers are deterministic scenario choices, not random variables or uncertainty bounds. Cybenetics apparatus uncertainty is not converted into pointwise distributions.
+- **No thermal conclusion is generated.** This module does not calculate GPU, HBM, VRM, or heatsink temperatures.
+- **No separate shroud K is added.** The quadratic scenario represents the total assumed system resistance for this analysis.
+
+All outputs must remain labelled **conditional screening under hypothetical system resistance**, not measured MI50 airflow, validated cooling performance, or uncertainty coverage.

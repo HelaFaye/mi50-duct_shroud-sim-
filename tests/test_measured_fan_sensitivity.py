@@ -149,5 +149,53 @@ class MeasuredResistanceSweepTests(unittest.TestCase):
         self.assertIn("hypothetical_screening_reference", rendered)
 
 
+    def test_all_four_repository_datasets_are_processed_without_repair(self):
+        root = Path(__file__).resolve().parents[1]
+        datasets = [
+            ("nf_a12x25", root / "data/fan_curves/noctua_nf_a12x25_cybenetics_25FN4A_raw.csv"),
+            ("nf_a12x25_hs", root / "data/fan_curves/noctua_nf_a12x25_hs_cybenetics_25FN125A_raw.csv"),
+            ("nf_a12x25_g2", root / "data/fan_curves/noctua_nf_a12x25_g2_cybenetics_25FN195A_raw.csv"),
+            ("nf_a14x25_g2", root / "data/fan_curves/noctua_nf_a14x25_g2_cybenetics_25FN140A_raw.csv"),
+        ]
+        report = self.run_sweep(
+            datasets=datasets,
+            pwm_values=[20, 30, 40, 50, 60, 70, 80, 90, 100],
+            fan_counts=[1, 2],
+            resistance_multipliers=[1.0],
+            baseline_pwm=100,
+            baseline_fan_count=2,
+        )
+        self.assertEqual(report["run"]["dataset_count"], 4)
+        self.assertEqual(report["run"]["scenario_count"], 72)
+        self.assertEqual(
+            [item["source_measurement_record_count"] for item in report["datasets"]],
+            [80, 80, 80, 72],
+        )
+        self.assertEqual(report["run"]["status_counts"]["solver_error"], 0)
+        self.assertEqual(len({item["source_sha256"] for item in report["datasets"]}), 4)
+
+    def test_cli_emits_valid_json_for_one_dataset(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from analysis.measured_fan_sensitivity import main
+
+        output = StringIO()
+        with redirect_stdout(output):
+            result = main([
+                "--dataset", f"synthetic={self.source}",
+                "--pwms", "100",
+                "--fan-counts", "1",
+                "--system-resistance-multipliers", "1",
+                "--system-pressure-mmh2o", "2",
+                "--system-reference-flow-cfm", "50",
+                "--baseline-pwm", "100",
+                "--baseline-fan-count", "1",
+            ])
+        self.assertEqual(result, 0)
+        report = json.loads(output.getvalue())
+        self.assertEqual(report["run"]["scenario_count"], 1)
+        self.assertEqual(report["datasets"][0]["dataset_id"], "synthetic")
+
+
 if __name__ == "__main__":
     unittest.main()

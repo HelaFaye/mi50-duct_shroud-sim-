@@ -13,7 +13,7 @@ The current repository is a solver/photogrammetry snapshot. CAD, reference STL, 
 ### Branching and integration
 
 - `main` is the stable tested integration baseline.
-- Use a focused `wip/<topic>` branch for an active multi-step workstream. The current workstream is `wip/mi50-system-resistance-metrology`; the prior measured-fan implementation remains on `wip/uncertainty-aware-operating-point`.
+- Use a focused `wip/<topic>` branch for an active multi-step workstream. The current software workstream is `wip/measured-fan-resistance-sweep`. Physical system-resistance acquisition is separately tracked on `wip/mi50-system-resistance-metrology`; the measured-fan browser implementation remains on `wip/uncertainty-aware-operating-point`.
 - Keep one coherent objective per WIP branch. Split CAD/CFD restoration into separate branches.
 - Push WIP work and integrate through a pull request only after the acceptance gates pass.
 - Do not report a branch as published until `git ls-remote --heads origin <branch>` confirms it.
@@ -43,6 +43,7 @@ For each overlay or focused change, inspect its diff, run `git diff --check`, co
 | M5 | Recover or develop revision-specific CAD and CFD assets | Separate workstream | Verified physical geometry and provenance |
 | M6 | Port measured-fan operating-point solver to the browser editor | Implemented and CI-verified; installed-system calibration remains open | Raw measured fan datasets; Python measured-solver reference |
 | M7 | MI50 passive-system resistance metrology and curve qualification | Protocol and capture templates prepared; physical measurements pending | Identified specimen/configuration; calibrated flow and differential-pressure measurements |
+| M8 | Parametric sensitivity analysis of raw measured fan datasets | Deterministic engine implemented; CI verification pending | M6 measured-fan solver/data; explicit hypothetical system-resistance scenario grid |
 
 ### M0 — Repository baseline and CI
 
@@ -106,6 +107,19 @@ The separately audited faster exact solver has not been selected or modified by 
 - For a system curve that includes the shroud and cooler, set the measured-fan path's separate shroud K to zero to prevent double-counting. The current measured-fan solver rejects nonzero K.
 - Do not generate an M2 system-curve sidecar until the measurement uncertainty sources, shared effects, dependencies, and probability model are evaluated under the accepted M1 contract.
 - Physical-measurement acceptance requires configuration identity, pressure-plane/flow-basis compatibility, traceable instrument metadata, raw-to-derived provenance, solver-domain coverage, and a clean solver validation. Passing the software tests alone is not hardware validation.
+
+
+### M8 — Parametric sensitivity analysis of raw measured fan datasets
+
+**Deterministic engine implemented; CI verification pending.** See [MEASURED_FAN_RESISTANCE_SWEEP.md](MEASURED_FAN_RESISTANCE_SWEEP.md).
+
+- Evaluate all four raw Noctua Cybenetics datasets directly through the measured-fan operating-point solver; do not derive monotonic curves or alter raw measurements.
+- Sweep caller-selected measured PWM settings, one to four identical parallel fans, and an explicit positive list of quadratic system-resistance multipliers.
+- Use the same hypothetical base pressure/flow reference across the selected datasets; label it as a screening input, not a measured MI50 curve. The multiplier list is a deterministic design-space grid, not a probable range or uncertainty interval.
+- Compare each dataset against its own explicitly selected baseline. Emit relative changes only when both scenario and baseline each have exactly one isolated mathematical intersection. Retain multiple roots, no-root cases, coincident intervals, and solver errors without selecting a preferred root.
+- Use each PWM table's actual point-level RPM and telemetry. Do not apply affinity-law scaling. Array current/power remain estimates under the identical-fan assumption.
+- Keep this engine separate from M3's monotonic FanCurve affinity-law sweep, M2 uncertainty propagation, and the browser measured solver. Do not add a separate shroud K term to the total-system quadratic screening family.
+- Acceptance requires regression tests over synthetic roots and all four repository datasets, source-hash reporting, JSON serialization, Python 3.10/3.12/3.14 CI, and documentation that keeps every output conditional on hypothetical system resistance.
 
 ### M4 — Evidence-based thermal model progression
 
