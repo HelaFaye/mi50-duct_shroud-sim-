@@ -96,10 +96,10 @@ Do not create sidecars with invented uncertainty values or use the engine to cla
 
 ## M7 — MI50 system-resistance metrology preparation
 
-- Focused branch: \`wip/mi50-system-resistance-metrology\`, based on the measured-fan browser milestone at \`36df93c50260f1aeab1176a47c88c426fac64aed\`.
+- Focused branch: `wip/mi50-system-resistance-metrology`, based on the measured-fan browser milestone at `36df93c50260f1aeab1176a47c88c426fac64aed`.
 - Added a measurement protocol defining the passive system boundary, pressure/flow reference conditions, external-flow-bench procedure, raw-to-derived reduction, shroud-loss accounting, and acceptance gate.
 - Added a raw measurement log template and run-metadata JSON template. The existing solver CSV template remains header-only.
-- Restored the missing \`data/mi50_measurement_template.csv\` referenced by the physical inspection guide.
+- Restored the missing `data/mi50_measurement_template.csv` referenced by the physical inspection guide.
 - No hardware measurements, derived system curve, instrument uncertainty model, or M2 sidecar have been created. The new templates contain headers/placeholders only.
 - CI for the metrology-preparation change is pending at the time of this entry.
 
