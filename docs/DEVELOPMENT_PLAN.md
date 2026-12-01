@@ -44,6 +44,7 @@ For each overlay or focused change, inspect its diff, run `git diff --check`, co
 | M6 | Port measured-fan operating-point solver to the browser editor | Implemented and CI-verified; installed-system calibration remains open | Raw measured fan datasets; Python measured-solver reference |
 | M7 | MI50 passive-system resistance metrology and curve qualification | Protocol and capture templates prepared; physical measurements pending | Identified specimen/configuration; calibrated flow and differential-pressure measurements |
 | M8 | Parametric sensitivity analysis of raw measured fan datasets | Deterministic engine and regression suite implemented and CI-verified; scenario-report execution and browser/editor integration remain follow-on work | M6 measured-fan solver/data; explicit hypothetical system-resistance scenario grid |
+| M9 | Fan blade-pass kinematic pitch screen | Browser-side BPF and nearest-note estimate implemented; acoustic validation remains open | Measured operating-point RPM or explicitly configured curve RPM; user-supplied blade count |
 
 ### M0 — Repository baseline and CI
 
@@ -120,6 +121,19 @@ The separately audited faster exact solver has not been selected or modified by 
 - Use each PWM table's actual point-level RPM and telemetry. Do not apply affinity-law scaling. Array current/power remain estimates under the identical-fan assumption.
 - Keep this engine separate from M3's monotonic FanCurve affinity-law sweep, M2 uncertainty propagation, and the browser measured solver. Do not add a separate shroud K term to the total-system quadratic screening family.
 - Acceptance evidence now includes regression tests over synthetic roots and all four repository datasets, source-hash reporting, JSON serialization, Python 3.10/3.12/3.14 CI, and documentation that keeps every output conditional on hypothetical system resistance. The 1,152-case example scenario grid is documented but has not yet been executed into a result report; browser/editor integration remains separate follow-on work.
+
+### M9 — Fan blade-pass kinematic pitch screen
+
+**Browser-side BPF screen implemented.** It reuses the selected fan operating point and computes (f_{BPF}=B\times RPM/60) from an explicitly entered blade count. The UI shows BPF and nearest equal-tempered pitch/cents error for every mathematical root.
+
+- For measured fan datasets, use the point-level RPM interpolated by the measured-fan operating-point solver. Do not replace it with affinity-law scaling.
+- For standard manufacturer curves, use the configured curve RPM and label it as a curve-speed assumption, not a tach measurement.
+- Keep the BPF calculation separate from the broadband SPL budget. No BPF amplitude, harmonic levels, timbre, resonance, beating, or transient response is inferred.
+- Do not assign a default blade count. The user must enter the actual count for the exact fan model.
+- The identical-fan solver still applies one PWM setting to all parallel fans. Four fans in this model do not represent four independently controlled musical voices.
+- Acceptance tests cover the BPF equation, pitch/cents conversion, invalid blade counts/RPM, and browser wiring. These are software tests, not acoustic or hardware validation.
+
+See [FAN_ACOUSTIC_SIMULATION.md](FAN_ACOUSTIC_SIMULATION.md). Physical completion still requires the candidate fan's blade count, safe RPM limits, BPF spectrum, and step response.
 
 ### M4 — Evidence-based thermal model progression
 
