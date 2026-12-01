@@ -61,15 +61,29 @@ jobs:
           print(f"- Datasets: **{report['run']['dataset_count']}**")
           print("- System resistance: **hypothetical screening input**")
           print()
-          print("| Dataset | Baseline status | Baseline flow | Unique | Multiple | No root | Coincident | Errors |")
-          print("|---|---:|---:|---:|---:|---:|---:|---:|")
+          print("| Dataset | Baseline | Baseline flow | Grid total-flow span | Δflow vs baseline | Unique | Multiple | No root | Coincident | Errors |")
+          print("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|")
           for dataset in report["datasets"]:
               baseline = dataset["baseline"]
               root = baseline["unique_root"]
               flow = f"{root['total_flow_cfm']:.3f} CFM" if root else "—"
+              scenarios = [item for item in report["scenarios"] if item["dataset_id"] == dataset["dataset_id"]]
+              solved_flows = [
+                  item["roots"][0]["total_flow_cfm"]
+                  for item in scenarios
+                  if item["status"] == "unique_intersection" and len(item["roots"]) == 1
+              ]
+              relative_changes = [
+                  item["baseline_comparison"]["changes_from_baseline"]["total_flow_cfm"]["relative_change_percent"]
+                  for item in scenarios
+                  if item["baseline_comparison"]["available"]
+                  and item["baseline_comparison"]["changes_from_baseline"]["total_flow_cfm"]["relative_change_percent"] is not None
+              ]
+              flow_span = f"{min(solved_flows):.2f}–{max(solved_flows):.2f} CFM" if solved_flows else "—"
+              delta_span = f"{min(relative_changes):+.1f}% to {max(relative_changes):+.1f}%" if relative_changes else "unavailable"
               counts = dataset["scenario_status_counts"]
               print(
-                  f"| {dataset['dataset_id']} | {baseline['status']} | {flow} | "
+                  f"| {dataset['dataset_id']} | {baseline['status']} | {flow} | {flow_span} | {delta_span} | "
                   f"{counts['unique_intersection']} | {counts['multiple_intersections']} | "
                   f"{counts['no_positive_intersection']} | {counts['coincident_segment']} | "
                   f"{counts['solver_error']} |"
