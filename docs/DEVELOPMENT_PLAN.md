@@ -111,7 +111,7 @@ The separately audited faster exact solver has not been selected or modified by 
 
 ### M8 — Parametric sensitivity analysis of raw measured fan datasets
 
-**Python engine and regression suite are CI-verified; the browser/editor sweep, app-entry syntax check, and artifact workflow are now implemented with combined CI pending.** The Python baseline CI run [46568925852](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46568925852) passed Python 3.10, 3.12, and 3.14 with 193 Python tests and 19 browser tests per job. See [MEASURED_FAN_RESISTANCE_SWEEP.md](MEASURED_FAN_RESISTANCE_SWEEP.md).
+**Python engine and regression suite are CI-verified; the browser/editor sweep, app-entry syntax check, and artifact workflow are implemented. The 1,152-scenario JSON artifact has been generated successfully; the latest three-version CI matrix is still completing.** The Python baseline CI run [46568925852](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46568925852) passed Python 3.10, 3.12, and 3.14 with 193 Python tests and 19 browser tests per job. See [MEASURED_FAN_RESISTANCE_SWEEP.md](MEASURED_FAN_RESISTANCE_SWEEP.md).
 
 - Evaluate all four raw Noctua Cybenetics datasets directly through the measured-fan operating-point solver; do not derive monotonic curves or alter raw measurements.
 - Sweep caller-selected measured PWM settings, one to four identical parallel fans, and an explicit positive list of quadratic system-resistance multipliers.
@@ -120,7 +120,7 @@ The separately audited faster exact solver has not been selected or modified by 
 - Use each PWM table's actual point-level RPM and telemetry. Do not apply affinity-law scaling. Array current/power remain estimates under the identical-fan assumption.
 - Keep this engine separate from M3's monotonic FanCurve affinity-law sweep, M2 uncertainty propagation, and the browser measured solver. Do not add a separate shroud K term to the total-system quadratic screening family.
 - The browser editor now exposes the deterministic sweep for all four embedded measured datasets, including adjustable scenario dimensions, per-dataset baseline/status summaries, and JSON export. Its default regression evaluates all 1,152 scenarios. The CLI workflow generates the matching JSON as a 30-day Actions artifact and writes a compact result summary into the run summary.
-- Acceptance evidence includes synthetic-root tests, all four repository datasets, source-hash reporting, JSON serialization, Python 3.10/3.12/3.14 CI, 23 browser tests, and documentation that keeps every output conditional on hypothetical system resistance. The first combined CI run is pending; a completed artifact run is not yet claimed.
+- Acceptance evidence includes synthetic-root tests, all four repository datasets, source-hash reporting, JSON serialization, Python 3.10/3.12/3.14 CI, 23 browser tests, and documentation that keeps every output conditional on hypothetical system resistance. Report generation CI [46606056979](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46606056979) passed and uploaded the full JSON artifact. The cross-version regression run [46606056932](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46606056932) has passed Python 3.10 and 3.12; Python 3.14 remains queued. The workflow now mirrors its per-dataset status table to both the run summary and log for review.
 
 ### M4 — Evidence-based thermal model progression
 
