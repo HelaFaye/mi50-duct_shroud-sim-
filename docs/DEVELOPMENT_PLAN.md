@@ -13,7 +13,7 @@ The current repository is a solver/photogrammetry snapshot. CAD, reference STL, 
 ### Branching and integration
 
 - `main` is the stable tested integration baseline.
-- Use a focused `wip/<topic>` branch for an active multi-step workstream. The current workstream is `wip/uncertainty-aware-operating-point`.
+- Use a focused `wip/<topic>` branch for an active multi-step workstream. The current workstream is `wip/mi50-system-resistance-metrology`; the prior measured-fan implementation remains on `wip/uncertainty-aware-operating-point`.
 - Keep one coherent objective per WIP branch. Split CAD/CFD restoration into separate branches.
 - Push WIP work and integrate through a pull request only after the acceptance gates pass.
 - Do not report a branch as published until `git ls-remote --heads origin <branch>` confirms it.

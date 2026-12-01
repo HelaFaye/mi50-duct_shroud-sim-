@@ -73,4 +73,6 @@ The current plan and work log are maintained in:
 - [`DEVELOPMENT_PLAN.md`](DEVELOPMENT_PLAN.md) — milestones and acceptance gates.
 - [`PROGRESS.md`](PROGRESS.md) — tested baseline, completed work, active work, and dated log.
 
-The next engineering milestone is M1: specify uncertainty semantics and the fan/system curve input-data contract. Do not begin Monte Carlo implementation until the uncertainty types, distribution assumptions, correlations, and physically valid curve-sampling method are documented and reviewed.
+The preceding inventory is a historical scope audit of the initial repository snapshot, not a current milestone report. M1 was subsequently accepted, M2 and M3 remain in progress, and M6's measured-fan browser implementation is CI-verified. The current M7 workstream prepares measured MI50 system-resistance acquisition; no physical MI50 system curve is available yet.
+
+Use [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) for current milestone definitions and acceptance gates, and [PROGRESS.md](PROGRESS.md) for the current branch, commits, CI evidence, and remaining validation work. Do not infer current milestone status from the initial-snapshot inventory above.
