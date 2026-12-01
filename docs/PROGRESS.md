@@ -145,8 +145,10 @@ Do not create sidecars with invented uncertainty values or use the engine to cla
 - The browser editor now accepts an explicit rotor blade count and reports BPF plus nearest note/cents for each solved operating-point root. Measured-fan RPM comes from the existing point-level interpolation; the measured P–Q solver and source datasets are unchanged.
 - The blade-pass estimate is separate from the broadband SPL budget. It does not estimate acoustic amplitude, harmonic level, resonance, timbre, or transient response. No default blade count is supplied.
 - Added five focused JavaScript tests and extended the measured-fan UI contract test. The initial CI attempt exposed an over-tight cents assertion; the test was corrected to accommodate the approximately 0.021-cent difference between 196 Hz and equal-tempered G3.
-- Corrected-head pull-request CI status: pending verification. Do not treat the initial failed run as a pass.
+- Corrected-head CI passed on `7a2b85293204ccc3d725d6f16e226e76bf263d56`: [run 46600537133](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46600537133) succeeded on Python 3.10, 3.12, and 3.14. The separate run [46600529527](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46600529527) also passed on the same head. Earlier failed attempts were due to the corrected cents-test tolerance and are superseded by these runs.
 - Physical validation remains open: identify the actual fan blade count, safe RPM range and tach PPR, then measure BPF prominence and RPM step response. Hypothetical system resistance remains hypothetical; no sound-level or cooling validation is inferred.
+
+| 2026-11-30 | Added fan blade-pass pitch screen to measured-fan editor | Branch `wip/fan-acoustic-kinematics`; draft PR [#1](https://github.com/HelaFaye/mi50-duct_shroud-sim-/pull/1) targets `wip/measured-fan-resistance-sweep`. Commit `7a2b85293204ccc3d725d6f16e226e76bf263d56`; CI runs [46600537133](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46600537133) and [46600529527](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46600529527) passed on Python 3.10/3.12/3.14. Uses point-level measured RPM and explicit user blade count to report BPF/nearest pitch; no acoustic amplitude, transient model, or physical validation. PR remains draft/unmerged. |
 
 ## Update protocol
 
