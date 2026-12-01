@@ -106,9 +106,9 @@ Do not create sidecars with invented uncertainty values or use the engine to cla
 
 ## M8 — Measured-fan parametric resistance screening
 
-<status>Complete — deterministic Python and browser screening; CI-verified.</status>
+**Status: Complete — deterministic Python and browser screening; CI-verified.**
 
-- Branch: `wip/measured-fan-resistance-sweep`; current implementation/documentation head before this progress update: `4a98d32f06fa473f0972af47341c2562775bba46`.
+- Branch: `wip/measured-fan-resistance-sweep`.
 - Python engine: `analysis/measured_fan_sensitivity.py`. Browser implementation: `site/js/measured_fan_sensitivity.js`. The browser panel exposes PWM, fan count, resistance multiplier, base reference, and per-dataset baseline inputs; it summarizes statuses and exports the complete JSON report.
 - Default reproducible screen: four raw Noctua Cybenetics datasets × 9 PWM settings (20–100%) × 4 fan counts (1–4) × 8 resistance multipliers = **1,152 scenarios**. The stalled NF-A12x25 10% table is preserved in source but deliberately excluded from this shared grid.
 - Report workflow [46606563253](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46606563253) passed and uploaded [`measured-fan-resistance-screening` artifact](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46606563253/artifacts/15466011900), artifact ID `15466011900`, 226,231 bytes, expiry **2026-12-31**. It includes source hashes and all 1,152 scenario records. The run summary and logs include per-dataset baselines, flow ranges, and status counts.
