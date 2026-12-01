@@ -29,7 +29,7 @@ The engineering roadmap, milestone acceptance criteria, branching policy, and cu
 - [`docs/UNCERTAINTY_MODEL_SPEC.md`](docs/UNCERTAINTY_MODEL_SPEC.md) — accepted M1 v1.0 uncertainty-data and propagation contract.
 - [`docs/M2_UNCERTAINTY_ENGINE.md`](docs/M2_UNCERTAINTY_ENGINE.md) — M2 v1 uncertainty-engine operation, report semantics, and limitations.
 - [`docs/MI50_SYSTEM_CURVE_MEASUREMENT.md`](docs/MI50_SYSTEM_CURVE_MEASUREMENT.md) — system-resistance measurement boundaries, raw data capture, reduction, and acceptance gates.
-- [`docs/MEASURED_FAN_RESISTANCE_SWEEP.md`](docs/MEASURED_FAN_RESISTANCE_SWEEP.md) — CI-verified four-dataset deterministic screening across hypothetical system resistance, including browser controls, a 1,152-scenario result, and the downloadable Actions report artifact.
+- [`docs/MEASURED_FAN_RESISTANCE_SWEEP.md`](docs/MEASURED_FAN_RESISTANCE_SWEEP.md) — CI-verified four-dataset deterministic screening across hypothetical system resistance, including browser controls, a 1,152-scenario result, the downloadable Actions report artifact, and M9 airflow/electrical trade-off charts.
 - [`schemas/curve-uncertainty-v1.schema.json`](schemas/curve-uncertainty-v1.schema.json) — structural schema for curve uncertainty sidecars.
 
 Keep `main` as the validated integration baseline. Perform ongoing engineering work on focused `wip/<topic>` branches and merge through pull requests after local validation and CI pass. Update the progress log when a milestone changes state or an engineering decision changes.
@@ -50,7 +50,7 @@ The project uses Python's standard library for its analysis and tests; no third-
 python3 -m unittest discover -s tests -v
 ```
 
-The combined Python suite currently contains 193 tests covering the deterministic solver, measured-curve solver, sensitivity and uncertainty engines, electrical model, fan datasets, and photogrammetry scale fitting. The browser modules have 24 Node tests (`node --test site/tests/*.test.mjs`), including the full 1,152-scenario measured-fan sweep. GitHub Actions runs both suites on Python 3.10, 3.12, and 3.14 for pushes and pull requests.
+The combined Python suite currently contains 193 tests covering the deterministic solver, measured-curve solver, sensitivity and uncertainty engines, electrical model, fan datasets, and photogrammetry scale fitting. The browser modules have 27 Node tests (`node --test site/tests/*.test.mjs`), including the full 1,152-scenario measured-fan sweep. GitHub Actions runs both suites on Python 3.10, 3.12, and 3.14 for pushes and pull requests.
 
 ## Fan/system operating-point solver
 

@@ -9,6 +9,8 @@ const app=readFileSync(resolve(root,'site/js/app.js'),'utf8');
 const data=readFileSync(resolve(root,'site/js/measured_fan_data.js'),'utf8');
 const chart=readFileSync(resolve(root,'site/js/chart.js'),'utf8');
 const sensitivity=readFileSync(resolve(root,'site/js/measured_fan_sensitivity.js'),'utf8');
+const response=readFileSync(resolve(root,'site/js/measured_fan_response.js'),'utf8');
+const responseChart=readFileSync(resolve(root,'site/js/measured_fan_response_chart.js'),'utf8');
 test('measured fan controls use a separate raw-data solver path',()=>{
  assert.match(html,/id="sim-measured-pwm-row" hidden/);
  assert.match(html,/id="sim-measured-pwm"/);
@@ -25,6 +27,14 @@ test('measured fan controls use a separate raw-data solver path',()=>{
  assert.match(app,/runMeasuredFanSensitivitySweep/);
  assert.match(app,/runBrowserMeasuredSensitivity/);
  assert.match(sensitivity,/baseline_comparison/);
+ assert.match(html,/sensitivity-response-panel/);
+ assert.match(html,/sensitivity-response-flow-chart/);
+ assert.match(html,/sensitivity-response-power-chart/);
+ assert.match(app,/selectMeasuredFanResponse/);
+ assert.match(app,/drawMeasuredFanResponseChart/);
+ assert.match(response,/scenario\.roots\.length === 1/);
+ assert.match(responseChart,/Math\.log10/);
+ assert.match(responseChart,/flushSegment/);
 });
 test('pressure–flow chart includes signed measurements and multiple intersections',()=>{
  assert.match(chart,/Math\.min\(0,\.\.\.allPressure\)/);

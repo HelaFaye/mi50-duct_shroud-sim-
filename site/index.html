@@ -138,7 +138,37 @@
             <thead><tr><th scope="col">Dataset</th><th scope="col">Baseline flow</th><th scope="col">Grid total-flow span</th><th scope="col">Δflow vs baseline</th><th scope="col">Unique</th><th scope="col">Multiple</th><th scope="col">No root</th><th scope="col">Coincident</th><th scope="col">Errors</th><th scope="col">Comparisons</th></tr></thead>
             <tbody id="sensitivity-summary-body"><tr><td colspan="10">Run the sweep to populate this table.</td></tr></tbody>
           </table>
-        </div>
+        </div>        <section id="sensitivity-response-panel" class="sensitivity-response-panel" hidden aria-labelledby="sensitivity-response-title">
+          <div class="panel-head">
+            <div><span class="section-tag">M9 / RESISTANCE RESPONSE</span><h3 id="sensitivity-response-title">Airflow and electrical trade-off</h3></div>
+            <span class="chip">One selected configuration</span>
+          </div>
+          <p class="field-note">Select one raw dataset, PWM setting, and parallel-fan count. The plots follow that configuration across the hypothetical resistance multipliers from the M8 run. The horizontal axis is logarithmic so multiplicative changes are spaced evenly.</p>
+          <div class="sensitivity-response-controls">
+            <label>Measured fan dataset<select id="sensitivity-response-dataset"></select></label>
+            <label>Measured PWM setting<select id="sensitivity-response-pwm"></select></label>
+            <label>Parallel fan count<select id="sensitivity-response-fans"></select></label>
+          </div>
+          <p id="sensitivity-response-status" class="sim-status warning" role="status">Run the M8 sweep to populate the response plots.</p>
+          <div class="sensitivity-response-charts">
+            <figure class="response-chart-card">
+              <figcaption>Total airflow response</figcaption>
+              <svg id="sensitivity-response-flow-chart" viewBox="0 0 720 320" role="img" aria-label="Total airflow versus hypothetical system-resistance multiplier"></svg>
+            </figure>
+            <figure class="response-chart-card">
+              <figcaption>Estimated array electrical power response</figcaption>
+              <svg id="sensitivity-response-power-chart" viewBox="0 0 720 320" role="img" aria-label="Estimated array electrical power versus hypothetical system-resistance multiplier"></svg>
+            </figure>
+          </div>
+          <div class="table-scroll">
+            <table class="sweep sensitivity-response-table">
+              <caption>Selected configuration — scenario details (only unique roots have numeric outputs)</caption>
+              <thead><tr><th scope="col">Resistance</th><th scope="col">Solver status</th><th scope="col">Roots</th><th scope="col">Total flow</th><th scope="col">Array power est.</th><th scope="col">Δflow</th><th scope="col">Δpower</th><th scope="col">RPM</th></tr></thead>
+              <tbody id="sensitivity-response-body"><tr><td colspan="8">Run the M8 sweep to populate this table.</td></tr></tbody>
+            </table>
+          </div>
+          <p class="noise-method">Array power is interpolated per-fan electrical telemetry multiplied by fan count; it is an estimate, not a multi-fan measurement. Scenarios with no unique isolated intersection are not plotted or assigned an arbitrary root. These curves are not measured MI50 operating limits or physical predictions.</p>
+        </section>
         <p class="noise-method">A mathematical intersection is conditional on compatible static-pressure measurement bases and reference planes. Compatibility between Cybenetics measurements and a future MI50 fixture has not been established. Array electrical totals are estimates, not multi-fan measurements.</p>
       </section>
     </section>

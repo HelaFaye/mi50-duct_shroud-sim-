@@ -95,6 +95,15 @@ The browser implementation is in `site/js/measured_fan_sensitivity.js`; it calls
 
 The dedicated workflow `.github/workflows/measured-fan-screening.yml` runs the same Python CLI grid on pushes affecting this workstream and on manual dispatch. It creates the full JSON under `results/`, writes a per-dataset summary to the workflow run summary, and uploads the JSON as the `measured-fan-resistance-screening` artifact for 30 days. The generated result is an artifact rather than a checked-in simulation claim; its source hashes and complete scenario rows remain in the JSON report.
 
+## M9 browser resistance-response visualization
+
+The M9 view selects one dataset, actual measured PWM setting, and parallel-fan count from the M8 scenario report. It plots total airflow and estimated array electrical power separately against the system-resistance multiplier. The multiplier axis is logarithmic because the inputs represent multiplicative changes from a shared hypothetical base reference.
+
+The response selector is implemented in `site/js/measured_fan_response.js`; SVG rendering is in `site/js/measured_fan_response_chart.js`. The view consumes M8 report rows and does not alter the measured-fan solver.
+
+Only rows with status `unique_intersection`, exactly one mathematical intersection, and exactly one root record provide numeric chart values. A multiple-root scenario is not reduced to its first root. No-root, coincident, solver-error, and missing-scenario rows remain visible in the detail table and create gaps in the response lines.
+
+Array electrical power remains a per-fan telemetry interpolation multiplied by fan count. It is an estimate, not a direct multi-fan measurement. The plotted resistance values remain hypothetical; this chart does not establish the MI50 pressure-drop curve, compatibility of pressure reference planes, installed airflow, or thermal performance.
 ## Interpretation limits
 
 - **No MI50 resistance is inferred.** The reference and multipliers are hypothetical scenario inputs.

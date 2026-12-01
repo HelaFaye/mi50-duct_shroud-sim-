@@ -8,6 +8,8 @@ import { FANS } from './fan_data.js';
 import { MEASURED_FANS } from './measured_fan_data.js';
 import { loadMeasuredFanCurve, solveMeasuredOperatingPoints } from './measured_fan_solver.js';
 import { runMeasuredFanSensitivitySweep, summarizeMeasuredFanSensitivity } from './measured_fan_sensitivity.js';
+import { selectMeasuredFanResponse } from './measured_fan_response.js';
+import { drawMeasuredFanResponseChart } from './measured_fan_response_chart.js';
 import {
   CFM_TO_M3_S, acousticBudget, affinityScale, fanCurve, interpolateElectrical, sampleCurves,
   solveOperatingPoint, systemCurve,
@@ -364,6 +366,52 @@ function parseSensitivityList(id, label) {
   return values;
 }
 
+function populateMeasuredFanResponseControls(report) {
+  const datasetSelect = $('sensitivity-response-dataset');
+  const pwmSelect = $('sensitivity-response-pwm');
+  const fanSelect = $('sensitivity-response-fans');
+  datasetSelect.replaceChildren(...report.datasets.map((dataset) => new Option(dataset.label, dataset.dataset_id)));
+  pwmSelect.replaceChildren(...report.inputs.pwm_settings_percent.map((pwm) => new Option(pwm + '% PWM', String(pwm))));
+  fanSelect.replaceChildren(...report.inputs.fan_counts_parallel.map((count) => new Option(count + ' fan' + (count === 1 ? '' : 's'), String(count))));
+  datasetSelect.value = report.datasets[0].dataset_id;
+  pwmSelect.value = String(report.inputs.baseline_definition.pwm_percent);
+  fanSelect.value = String(report.inputs.baseline_definition.fan_count_parallel);
+  $('sensitivity-response-panel').hidden = false;
+  renderMeasuredFanResponse();
+}
+
+function renderMeasuredFanResponse() {
+  if (!lastSensitivityReport) return;
+  const response = selectMeasuredFanResponse(lastSensitivityReport, {
+    datasetId: $('sensitivity-response-dataset').value,
+    pwmPercent: Number($('sensitivity-response-pwm').value),
+    fanCount: Number($('sensitivity-response-fans').value),
+  });
+  drawMeasuredFanResponseChart($('sensitivity-response-flow-chart'), response, 'flow');
+  drawMeasuredFanResponseChart($('sensitivity-response-power-chart'), response, 'power');
+  const body = $('sensitivity-response-body');
+  body.replaceChildren(...response.points.map((point) => {
+    const values = [
+      point.resistance_multiplier + '×', point.status, point.mathematical_intersection_count,
+      point.total_flow_cfm === null ? '—' : fmt(point.total_flow_cfm, 3) + ' CFM',
+      point.array_power_w_estimate === null ? '—' : fmt(point.array_power_w_estimate, 3) + ' W',
+      point.relative_flow_change_percent === null ? '—' : (point.relative_flow_change_percent >= 0 ? '+' : '') + fmt(point.relative_flow_change_percent, 1) + '%',
+      point.relative_power_change_percent === null ? '—' : (point.relative_power_change_percent >= 0 ? '+' : '') + fmt(point.relative_power_change_percent, 1) + '%',
+      point.interpolated_fan_speed_rpm === null ? '—' : fmt(point.interpolated_fan_speed_rpm, 0) + ' RPM',
+    ];
+    const row = document.createElement('tr');
+    row.append(...values.map((value) => Object.assign(document.createElement('td'), { textContent: String(value) })));
+    return row;
+  }));
+  const baseline = lastSensitivityReport.inputs.baseline_definition;
+  const status = $('sensitivity-response-status');
+  status.className = 'sim-status warning';
+  status.textContent = response.unique_intersection_count + ' of ' + response.points.length
+    + ' resistance scenarios have one isolated intersection for ' + response.dataset_label + ', '
+    + response.pwm_percent + '% PWM, ' + response.fan_count_parallel + ' fan(s). '
+    + 'Baseline comparison uses ' + baseline.pwm_percent + '% PWM / ' + baseline.fan_count_parallel
+    + ' fan(s) / 1.0× resistance for each dataset. Unavailable cases are left as gaps; no root is selected from multiple-root cases.';
+}
 function runBrowserMeasuredSensitivity() {
   const status = $('sensitivity-status');
   const body = $('sensitivity-summary-body');
@@ -403,11 +451,13 @@ function runBrowserMeasuredSensitivity() {
     });
     body.replaceChildren(...rows);
     lastSensitivityReport = report;
+    populateMeasuredFanResponseControls(report);
     $('sensitivity-download').disabled = false;
     status.className = 'sim-status warning';
     status.textContent = 'Completed ' + report.run.scenario_count.toLocaleString() + ' deterministic scenarios across '
       + report.run.dataset_count + ' datasets. System resistance is hypothetical; this is not an MI50 performance prediction.';
   } catch (error) {
+    $('sensitivity-response-panel').hidden = true;
     const row = document.createElement('tr');
     const cell = document.createElement('td');
     cell.colSpan = 10;
@@ -529,12 +579,17 @@ function bindSimControls() {
     if (!lastSensitivityReport) return;
     download('measured_fan_resistance_screening.json', JSON.stringify(lastSensitivityReport, null, 2), 'application/json');
   });
-  $('measured-sensitivity-panel').addEventListener('input', () => {
+  $('measured-sensitivity-panel').addEventListener('input', (event) => {
+    if (!event.target.closest('.sensitivity-controls')) return;
     lastSensitivityReport = null;
     $('sensitivity-download').disabled = true;
+    $('sensitivity-response-panel').hidden = true;
     $('sensitivity-status').className = 'sim-status';
     $('sensitivity-status').textContent = 'Inputs changed. Run the sweep again to refresh the report.';
   });
+  for (const id of ['sensitivity-response-dataset', 'sensitivity-response-pwm', 'sensitivity-response-fans']) {
+    $(id).addEventListener('change', renderMeasuredFanResponse);
+  }
 }
 
 // -------------------------------------------------------------- acoustics
