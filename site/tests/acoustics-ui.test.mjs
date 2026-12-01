@@ -16,8 +16,8 @@ test('frequency-domain engine is Advanced-only and no acoustic presets are prelo
   assert.match(html, /id="acoustic-output"/);
   assert.match(html, /No fan acoustic source spectra or receiver transfer functions are preloaded/i);
   assert.match(html, /No synthetic preset or MI50 acoustic values are preloaded/i);
-  assert.match(html, /acoustic-workbench-v1\\.schema\\.json/);
-  assert.match(app, /from '\\.\\/acoustics\\.js'/);
+  assert.ok(html.includes('acoustic-workbench-v1.schema.json'));
+  assert.ok(app.includes("from './acoustics.js'"));
   assert.match(app, /runAcousticWorkbench/);
   assert.match(app, /bindAcousticWorkbenchActions\\(\\)/);
   assert.match(engine, /frequency_domain_reduced_order/);
