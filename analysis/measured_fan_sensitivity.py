@@ -264,6 +264,7 @@ def run_measured_resistance_sweep(
                 "scope": "one independent baseline per measured fan dataset",
             },
             "fan_speed_treatment": "actual point-level RPM from each measured PWM table; no affinity-law scaling",
+            "pressure_basis_note": "mathematical comparison assumes compatible fan/system static-pressure reference conventions; compatibility with a specific MI50 fixture is not established",
         },
         "run": {
             "dataset_count": len(dataset_specs),
@@ -279,6 +280,7 @@ def run_measured_resistance_sweep(
             "the solver reports every positive mathematical intersection in the common measured flow domain; multiple roots are not assumed to be distinct stable physical states",
             "fan counts assume identical fans with equal flow sharing; electrical array current and power remain per-fan telemetry multiplied by fan count estimates",
             "no affinity-law RPM scaling, separate shroud-loss coefficient, CFD, thermal network, or component-temperature prediction is included",
+            "the intersection assumes compatible static-pressure measurement bases and reference planes; the Cybenetics report label alone does not establish compatibility with a future MI50 fixture",
             "no measurement uncertainty distribution, covariance model, or M2 uncertainty sidecar is inferred",
         ],
         "scenarios": results,

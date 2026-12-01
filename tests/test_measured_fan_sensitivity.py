@@ -147,6 +147,7 @@ class MeasuredResistanceSweepTests(unittest.TestCase):
     def test_report_is_json_serializable_without_nonfinite_numbers(self):
         rendered = json.dumps(self.run_sweep(), allow_nan=False)
         self.assertIn("hypothetical_screening_reference", rendered)
+        self.assertIn("pressure_basis_note", rendered)
 
 
     def test_all_four_repository_datasets_are_processed_without_repair(self):

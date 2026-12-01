@@ -66,13 +66,14 @@ Each fan dataset receives its own baseline: the selected PWM, fan count, and res
 
 Relative changes are emitted only when both baseline and scenario each have exactly one isolated mathematical intersection. For no-root, multiple-root, coincident, or solver-error cases, relative comparisons are unavailable with an explicit reason. The tool never selects one root to manufacture a relative comparison.
 
-Each scenario retains the measured solver's status, full common flow domain, all roots, interpolated point-level RPM/current/power, and array electrical estimates. Array current and power remain per-fan telemetry multiplied by fan count; they are not multi-fan measurements. No affinity-law RPM scaling is applied.
+Each scenario retains the measured solver's status, full common flow domain, all roots, interpolated point-level RPM/current/power, and array electrical estimates. Array current and power remain per-fan telemetry multiplied by fan count; they are not multi-fan measurements. No affinity-law RPM scaling is applied. The mathematical intersection assumes compatible static-pressure measurement bases and reference planes; the Cybenetics static-pressure label alone does not establish compatibility with a future MI50 fixture.
 
 ## Interpretation limits
 
 - **No MI50 resistance is inferred.** The reference and multipliers are hypothetical scenario inputs.
 - **No fan curve is repaired.** Source ordering, signed terminal pressure, local pressure reversals, and source hashes are retained.
 - **No extrapolation is allowed.** Operating points outside the measured common fan-flow domain are not invented.
+- **Pressure-reference compatibility remains an assumption.** The fan and hypothetical system curves are mathematically compared as compatible static-pressure ordinates; no MI50 fixture pressure-plane equivalence has been demonstrated.
 - **Multiple roots remain multiple mathematical intersections.** They are not proof of multiple stable physical states.
 - **No uncertainty is synthesized.** Resistance multipliers are deterministic scenario choices, not random variables or uncertainty bounds. Cybenetics apparatus uncertainty is not converted into pointwise distributions.
 - **No thermal conclusion is generated.** This module does not calculate GPU, HBM, VRM, or heatsink temperatures.
