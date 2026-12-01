@@ -14,6 +14,7 @@ The main implemented capabilities are:
 - Weighted photogrammetry scale fitting in `scripts/photogrammetry_scale_fit.py`.
 - MI50 envelope, public-source, physical-measurement, and photogrammetry documentation under `docs/` and at the repository root.
 - A parametric shroud editor and in-browser operating-point/acoustic simulation under `site/`, with watertight STL and OpenSCAD export (see [`docs/SHROUD_EDITOR.md`](docs/SHROUD_EDITOR.md)).
+- A measured-RPM blade-pass-frequency and nearest-note screen, kept separate from the broadband SPL estimate (see [`docs/FAN_ACOUSTIC_SIMULATION.md`](docs/FAN_ACOUSTIC_SIMULATION.md)).
 - Automated unit tests under `tests/` and GitHub Actions under `.github/workflows/`.
 
 The following deliverables are **not present in this checkout**: the original OpenSCAD reference models and reference STL meshes, the earlier duct-sizing script, fan-catalog CSV, and a CFD-ready geometry/boundary-condition package. (The parametric editor generates new shroud STL/OpenSCAD files; it is not a restoration of the original models.) They must be restored from their authoritative source or developed in separate changes before the repository can be described as containing them.
@@ -30,6 +31,7 @@ The engineering roadmap, milestone acceptance criteria, branching policy, and cu
 - [`docs/M2_UNCERTAINTY_ENGINE.md`](docs/M2_UNCERTAINTY_ENGINE.md) — M2 v1 uncertainty-engine operation, report semantics, and limitations.
 - [`docs/MI50_SYSTEM_CURVE_MEASUREMENT.md`](docs/MI50_SYSTEM_CURVE_MEASUREMENT.md) — system-resistance measurement boundaries, raw data capture, reduction, and acceptance gates.
 - [`docs/MEASURED_FAN_RESISTANCE_SWEEP.md`](docs/MEASURED_FAN_RESISTANCE_SWEEP.md) — deterministic comparisons of raw measured fan datasets across explicitly hypothetical system-resistance scenarios.
+- [`docs/FAN_ACOUSTIC_SIMULATION.md`](docs/FAN_ACOUSTIC_SIMULATION.md) — blade-pass frequency and pitch-screening model, inputs, and evidence limits.
 - [`schemas/curve-uncertainty-v1.schema.json`](schemas/curve-uncertainty-v1.schema.json) — structural schema for curve uncertainty sidecars.
 
 Keep `main` as the validated integration baseline. Perform ongoing engineering work on focused `wip/<topic>` branches and merge through pull requests after local validation and CI pass. Update the progress log when a milestone changes state or an engineering decision changes.
