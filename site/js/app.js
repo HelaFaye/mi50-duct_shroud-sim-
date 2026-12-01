@@ -7,7 +7,7 @@ import { generateScad } from './scad.js';
 import { FANS } from './fan_data.js';
 import { MEASURED_FANS } from './measured_fan_data.js';
 import { loadMeasuredFanCurve, solveMeasuredOperatingPoints } from './measured_fan_solver.js';
-import { runMeasuredFanSensitivitySweep } from './measured_fan_sensitivity.js';
+import { runMeasuredFanSensitivitySweep, summarizeMeasuredFanSensitivity } from './measured_fan_sensitivity.js';
 import {
   CFM_TO_M3_S, acousticBudget, affinityScale, fanCurve, interpolateElectrical, sampleCurves,
   solveOperatingPoint, systemCurve,
@@ -379,17 +379,23 @@ function runBrowserMeasuredSensitivity() {
       baselinePwm: Number($('sensitivity-baseline-pwm').value),
       baselineFanCount: Number($('sensitivity-baseline-fans').value),
     });
-    const rows = report.datasets.map((dataset) => {
-      const counts = dataset.scenario_status_counts;
-      const datasetScenarios = report.scenarios.filter((scenario) => scenario.dataset_id === dataset.dataset_id);
-      const comparisons = datasetScenarios.filter((scenario) => scenario.baseline_comparison.available).length;
-      const baseline = dataset.baseline.unique_root
-        ? fmt(dataset.baseline.unique_root.total_flow_cfm, 2) + ' CFM'
-        : dataset.baseline.status;
+    const summaries = summarizeMeasuredFanSensitivity(report);
+    const rows = summaries.map((dataset) => {
+      const counts = dataset.status_counts;
+      const baseline = dataset.baseline_total_flow_cfm === null
+        ? dataset.baseline_status : fmt(dataset.baseline_total_flow_cfm, 2) + ' CFM';
+      const flowSpan = dataset.grid_total_flow_min_cfm === null
+        ? '—' : fmt(dataset.grid_total_flow_min_cfm, 2) + '–' + fmt(dataset.grid_total_flow_max_cfm, 2) + ' CFM';
+      const relativeSpan = dataset.relative_flow_change_min_percent === null
+        ? 'unavailable'
+        : fmt(dataset.relative_flow_change_min_percent, 1) + '% to '
+          + (dataset.relative_flow_change_max_percent >= 0 ? '+' : '')
+          + fmt(dataset.relative_flow_change_max_percent, 1) + '%';
       const values = [
-        dataset.label, baseline, counts.unique_intersection, counts.multiple_intersections,
-        counts.no_positive_intersection, counts.coincident_segment, counts.solver_error,
-        comparisons + ' / ' + datasetScenarios.length,
+        dataset.label, baseline, flowSpan, relativeSpan,
+        counts.unique_intersection, counts.multiple_intersections,
+        counts.no_positive_intersection, counts.coincident_segment,
+        counts.solver_error, dataset.baseline_comparison_count + ' / ' + dataset.scenario_count,
       ];
       const row = document.createElement('tr');
       row.append(...values.map((value) => Object.assign(document.createElement('td'), { textContent: String(value) })));
@@ -404,7 +410,7 @@ function runBrowserMeasuredSensitivity() {
   } catch (error) {
     const row = document.createElement('tr');
     const cell = document.createElement('td');
-    cell.colSpan = 8;
+    cell.colSpan = 10;
     cell.textContent = error.message;
     row.append(cell);
     body.replaceChildren(row);

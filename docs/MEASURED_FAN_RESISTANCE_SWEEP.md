@@ -89,7 +89,7 @@ Each scenario retains the measured solver's status, full common flow domain, all
 
 When a measured Noctua fan curve is selected in the browser editor, the M8 panel appears below the normal operating-point results. It evaluates **all four** embedded Cybenetics datasets, independently of which measured fan is selected for the single operating-point display.
 
-The panel exposes the PWM list, parallel fan counts, resistance multipliers, base quadratic reference pressure/flow, and per-dataset baseline PWM/fan count. Its initial values reproduce the 1,152-scenario example above. It summarizes each dataset's baseline and intersection-status counts, and allows the complete report to be exported as JSON. Input changes invalidate the previous downloadable report until the sweep is run again.
+The panel exposes the PWM list, parallel fan counts, resistance multipliers, base quadratic reference pressure/flow, and per-dataset baseline PWM/fan count. Its initial values reproduce the 1,152-scenario example above. It summarizes each dataset's baseline flow, grid-wide total-flow span, relative change from that dataset's own baseline, and intersection-status counts; the complete report can be exported as JSON. The flow span covers only scenarios with exactly one isolated mathematical intersection and describes this hypothetical scenario grid, not a physical MI50 operating envelope. Input changes invalidate the previous downloadable report until the sweep is run again.
 
 The browser implementation is in `site/js/measured_fan_sensitivity.js`; it calls the existing measured-fan segment solver and does not alter the normal editor solver path. Browser regression tests include the complete 1,152-case default grid across all four raw datasets.
 

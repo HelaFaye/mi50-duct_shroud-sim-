@@ -50,7 +50,7 @@ The project uses Python's standard library for its analysis and tests; no third-
 python3 -m unittest discover -s tests -v
 ```
 
-The combined Python suite currently contains 193 tests covering the deterministic solver, measured-curve solver, sensitivity and uncertainty engines, electrical model, fan datasets, and photogrammetry scale fitting. The browser modules have 23 Node tests (`node --test site/tests/*.test.mjs`), including the full 1,152-scenario measured-fan sweep. GitHub Actions runs both suites on Python 3.10, 3.12, and 3.14 for pushes and pull requests.
+The combined Python suite currently contains 193 tests covering the deterministic solver, measured-curve solver, sensitivity and uncertainty engines, electrical model, fan datasets, and photogrammetry scale fitting. The browser modules have 24 Node tests (`node --test site/tests/*.test.mjs`), including the full 1,152-scenario measured-fan sweep. GitHub Actions runs both suites on Python 3.10, 3.12, and 3.14 for pushes and pull requests.
 
 ## Fan/system operating-point solver
 

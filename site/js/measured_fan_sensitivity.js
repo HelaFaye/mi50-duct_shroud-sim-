@@ -238,4 +238,33 @@ export function runMeasuredFanSensitivitySweep(datasets, options) {
     ],
     scenarios: allScenarios,
   };
+
+export function summarizeMeasuredFanSensitivity(report) {
+  if (!report || !Array.isArray(report.datasets) || !Array.isArray(report.scenarios)) {
+    throw new TypeError('a measured-fan sensitivity report is required');
+  }
+  return report.datasets.map((dataset) => {
+    const scenarios = report.scenarios.filter((scenario) => scenario.dataset_id === dataset.dataset_id);
+    const solvedFlows = scenarios
+      .filter((scenario) => scenario.status === 'unique_intersection' && scenario.roots.length === 1)
+      .map((scenario) => scenario.roots[0].total_flow_cfm)
+      .filter((value) => Number.isFinite(value));
+    const relativeChanges = scenarios
+      .filter((scenario) => scenario.baseline_comparison?.available)
+      .map((scenario) => scenario.baseline_comparison.changes_from_baseline?.total_flow_cfm?.relative_change_percent)
+      .filter((value) => typeof value === 'number' && Number.isFinite(value));
+    return {
+      dataset_id: dataset.dataset_id,
+      label: dataset.label,
+      baseline_status: dataset.baseline.status,
+      baseline_total_flow_cfm: dataset.baseline.unique_root?.total_flow_cfm ?? null,
+      grid_total_flow_min_cfm: solvedFlows.length ? Math.min(...solvedFlows) : null,
+      grid_total_flow_max_cfm: solvedFlows.length ? Math.max(...solvedFlows) : null,
+      relative_flow_change_min_percent: relativeChanges.length ? Math.min(...relativeChanges) : null,
+      relative_flow_change_max_percent: relativeChanges.length ? Math.max(...relativeChanges) : null,
+      status_counts: dataset.scenario_status_counts,
+      scenario_count: scenarios.length,
+      baseline_comparison_count: relativeChanges.length,
+    };
+  });
 }

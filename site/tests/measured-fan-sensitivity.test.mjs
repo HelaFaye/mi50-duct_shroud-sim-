@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MEASURED_FANS } from '../js/measured_fan_data.js';
-import { runMeasuredFanSensitivitySweep } from '../js/measured_fan_sensitivity.js';
+import { runMeasuredFanSensitivitySweep, summarizeMeasuredFanSensitivity } from '../js/measured_fan_sensitivity.js';
 
 const defaults = {
   pwmValues: [20, 30, 40, 50, 60, 70, 80, 90, 100],
@@ -64,4 +64,19 @@ test('rejects incomplete or inconsistent baseline and resistance grids', () => {
   assert.throws(() => runMeasuredFanSensitivitySweep(MEASURED_FANS, {
     ...defaults, pwmValues: [20, 20],
   }), /duplicates/);
+});
+
+test('browser dataset summary reports grid flow spans and baseline-relative deltas', () => {
+  const report = runMeasuredFanSensitivitySweep(MEASURED_FANS, defaults);
+  const summary = summarizeMeasuredFanSensitivity(report);
+  assert.equal(summary.length, 4);
+  const a12 = summary.find((item) => item.dataset_id === 'noctua_nf_a12x25_25FN4A');
+  assert.ok(Math.abs(a12.baseline_total_flow_cfm - 44.232) < 0.01);
+  assert.ok(Math.abs(a12.grid_total_flow_min_cfm - 2.99) < 0.02);
+  assert.ok(Math.abs(a12.grid_total_flow_max_cfm - 88.46) < 0.02);
+  assert.ok(Math.abs(a12.relative_flow_change_min_percent - (-93.2)) < 0.1);
+  assert.ok(Math.abs(a12.relative_flow_change_max_percent - 100.0) < 0.1);
+  assert.equal(a12.status_counts.unique_intersection, 288);
+  assert.equal(a12.scenario_count, 288);
+  assert.equal(a12.baseline_comparison_count, 288);
 });
