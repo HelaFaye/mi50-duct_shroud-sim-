@@ -74,6 +74,14 @@ class SiteDataFreshnessTests(unittest.TestCase):
 
 
 @unittest.skipUnless(NODE, "Node.js is not installed")
+    def test_embedded_measured_fan_data_module_matches_raw_source_csvs(self):
+        expected = build_site_data.build_measured()
+        actual = (ROOT / "site" / "js" / "measured_fan_data.js").read_text(encoding="utf-8")
+        expected_json = json.loads(expected.split("=", 1)[1].strip().rstrip(";"))
+        actual_json = json.loads(actual.split("=", 1)[1].strip().rstrip(";"))
+        self.assertEqual(actual_json, expected_json, "run python3 scripts/build_site_data.py")
+
+
 class JsSolverParityTests(unittest.TestCase):
     def test_js_solver_reproduces_python_solver(self):
         cases = _cases()
