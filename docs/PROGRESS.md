@@ -9,7 +9,7 @@ _Last updated: 2026-12-01_
 - Stable baseline commit: `eca4f4493e4df18843932a3e755299645ef1822f`
 - Previous measured-fan implementation branch: `wip/uncertainty-aware-operating-point` (latest documentation commit `36df93c50260f1aeab1176a47c88c426fac64aed`).
 - Physical metrology preparation branch: `wip/mi50-system-resistance-metrology` (latest commit `bf695375957115e95f33bfe34bff0ab46a3bbcfe`; CI run [46563794448](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46563794448) passed).
-- Active software branch: `wip/measured-fan-resistance-sweep` (M8 screening software complete; M9 resistance-response visualization in progress; physical metrology remains separate).
+- Active software branch: `wip/measured-fan-resistance-sweep` (M8 screening and M9 response visualization complete; M7 physical metrology remains open).
 - Latest verified M2 implementation commit: `0f8e86976c7053c84b72bf3a4dfdcdf408f52e28`
 - Latest measured-fan browser implementation: `c1bc31e1846d50b96f2c81e36025a57d80f52a21`; CI run [46562282300](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46562282300) passed all three Python/browser matrix jobs.
 - M1: **v1.0 accepted** on 2026-11-21 by instruction to proceed with the v0.2 recommendations without amendments.
@@ -126,13 +126,13 @@ Do not create sidecars with invented uncertainty values or use the engine to cla
 
 ## M9 — Interactive fan resistance-response visualization
 
-**Status: In progress — implementation committed locally to the branch; CI pending.**
+**Status: Complete — browser integration and CI-verified.**
 
-- New response selector module: `site/js/measured_fan_response.js`; it extracts one dataset/PWM/fan-count series from the M8 report and preserves non-unique solver statuses without selecting a root.
-- New SVG response charts: `site/js/measured_fan_response_chart.js`; separate total-airflow and estimated-array-power plots use a logarithmic resistance-multiplier axis. Missing/non-unique scenarios break the plotted line instead of being connected or assigned made-up values.
-- Browser UI: dataset, measured-PWM, and fan-count selectors; scenario-detail table with solver status, root count, airflow, estimated array power, relative changes, and RPM.
-- Regression tests cover the real four-dataset report grid, monotonic ordering of selected multipliers, baseline-relative zero at 1.0×, and a synthetic multi-root case where numeric plot values must remain unavailable.
-- No physical MI50 resistance, static-pressure reference-plane compatibility, installed airflow, or thermal performance is inferred. The existing M8 report and its 1,152-scenario artifact remain unchanged.
+- Implemented in commit `a180e9c1c13aebad940b28ccbaafb9c260c3695d` on `wip/measured-fan-resistance-sweep`.
+- The editor selects one Cybenetics dataset, measured PWM setting, and parallel-fan count, then plots total airflow and estimated array power against M8's logarithmic resistance-multiplier grid. A detail table preserves each scenario's status, root count, flow, estimated power, RPM, and changes from the dataset baseline.
+- Numeric chart values are shown only for exactly one isolated mathematical intersection. Missing/no-root/multiple-root/coincident/solver-error scenarios remain gaps and table statuses. The response module never collapses a multiple-root result to an arbitrary root.
+- CI [46636628214](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46636628214) passed Python 3.10, 3.12, and 3.14. Each matrix job passed compilation, generated-site-data freshness, 193 Python tests, `node --check site/js/app.js`, and 27 Node browser-module tests.
+- The response plots are conditional visualizations of hypothetical resistance scenarios. Array electrical power is estimated from per-fan telemetry; no installed MI50 airflow, static-pressure reference compatibility, physical stability, or thermal result is inferred. M7 physical metrology remains open.
 ## Progress log
 
 | Date | Change | Evidence / result |
@@ -157,6 +157,7 @@ Do not create sidecars with invented uncertainty values or use the engine to cla
 | 2026-11-30 | Corrected the M8 resistance-sweep regression fixture after CI feedback | Run [46565379783](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46565379783) exposed a test-helper mismatch: the one-fan scenario omitted `baseline_fan_count=1`. The engine's baseline-grid validation behaved as designed; the test now supplies the matching baseline. No solver behavior or physical assumptions changed. |
 | 2026-11-30 | Verified M8 resistance-sweep regression suite after fixture correction | Commit `b642c4882f332539cf4114b7c55acc0a026dfea3`; CI run [46568925852](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46568925852) passed all three Python versions, with 193 Python tests and 19 browser tests passing in each matrix job. Generated site data and Python compilation checks passed. Physical MI50 system resistance remains unmeasured; screening inputs remain hypothetical. |
 | 2026-12-01 | Completed M8 measured-fan resistance screening and browser grid-summary refinement | Commits `71860e5`, `9890a30`, `ae97ab8`, `4a98d32`, `323986c`, `61fd911`, `f00bb92`, and `aba3e61`. The 1,152-case default grid completed successfully in report workflow [46606563253](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46606563253); artifact [15466011900](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46606563253/artifacts/15466011900) uploaded (226,231 bytes; expires 2026-12-31). All 1,152 cases had unique mathematical intersections (288 per dataset), with zero multiple/no-root/coincident/error cases. Per-dataset baselines, flow spans, and relative changes are recorded in `MEASURED_FAN_RESISTANCE_SWEEP.md` and summarized in the browser editor. Final regression CI [46607656026](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46607656026) passed Python 3.10/3.12/3.14, 193 Python tests, browser-entry syntax check, and 24 browser tests on each matrix job. Software screening is complete; MI50 system resistance and pressure-plane compatibility remain unmeasured.
+| 2026-12-01 | Completed M9 interactive fan resistance-response visualization | Commit `a180e9c1c13aebad940b28ccbaafb9c260c3695d` adds dataset/PWM/fan-count selectors, separate logarithmic airflow and estimated-array-power charts, a scenario detail table, and response extraction that leaves multiple-root cases unresolved. CI [46636628214](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46636628214) passed Python 3.10/3.12/3.14 with 193 Python tests and 27 browser-module tests on each matrix job, plus app syntax and generated-data checks. The view remains a hypothetical system-resistance screen; M7 physical MI50 resistance and pressure-reference compatibility remain unmeasured.
 
 ## Update protocol
 

@@ -44,7 +44,7 @@ For each overlay or focused change, inspect its diff, run `git diff --check`, co
 | M6 | Port measured-fan operating-point solver to the browser editor | Implemented and CI-verified; installed-system calibration remains open | Raw measured fan datasets; Python measured-solver reference |
 | M7 | MI50 passive-system resistance metrology and curve qualification | Protocol and capture templates prepared; physical measurements pending | Identified specimen/configuration; calibrated flow and differential-pressure measurements |
 | M8 | Parametric sensitivity analysis of raw measured fan datasets | Complete — Python and browser implementations, 1,152-case report artifact, and CI verified; physical MI50 validation remains separate under M7 | M6 measured-fan solver/data; explicit hypothetical system-resistance scenario grid |
-| M9 | Interactive fan airflow/electrical resistance-response visualization | In progress — selected-dataset/PWM/fan-count response charts and scenario detail table implemented; CI pending | M8 scenario report and measured-fan response data; no new physical inputs |
+| M9 | Interactive fan airflow/electrical resistance-response visualization | Complete — logarithmic airflow/power response charts, scenario table, selector behavior, and three-version CI verified | M8 scenario report and measured-fan response data; no new physical inputs |
 
 ### M0 — Repository baseline and CI
 
@@ -123,16 +123,14 @@ The separately audited faster exact solver has not been selected or modified by 
 
 ### M9 — Interactive airflow and electrical resistance-response visualization
 
-**In progress — browser implementation and scenario-selection tests added; CI pending.** M9 presents one selected measured fan dataset, actual measured PWM setting, and parallel-fan count as total-airflow and estimated-array-power response curves across the M8 hypothetical resistance-multiplier grid.
+**Complete — response extraction, charts, browser integration, and regression tests are CI-verified.** Commit `a180e9c1c13aebad940b28ccbaafb9c260c3695d` adds `site/js/measured_fan_response.js`, `site/js/measured_fan_response_chart.js`, and the editor's M9 response view.
 
-- Use the existing M8 scenario rows; do not re-solve, normalize, smooth, extrapolate, or otherwise modify raw fan curves in the view layer.
-- Expose dataset, PWM, and fan-count selectors. The selected series must contain one row per supplied resistance multiplier and retain each original solver status.
-- Plot total airflow and estimated array electrical power in separate charts against a logarithmic multiplier axis. Keep the axis labelled as a dimensionless multiplier of the caller's hypothetical base quadratic reference.
-- Plot numeric values only for exactly one isolated mathematical intersection. Leave chart gaps for no-root, multiple-root, coincident, solver-error, or missing scenarios; never choose one root from a multi-root result.
-- Provide a scenario detail table including status, root count, airflow, estimated array power, changes from the dataset-specific baseline, and interpolated RPM. Keep electrical values labelled as estimates, not multi-fan measurements.
-- Preserve the physical boundary: no MI50 system resistance, pressure-reference compatibility, installed airflow, acoustics, or thermal performance is inferred.
+- The user selects one dataset, PWM setting, and parallel-fan count. Two separate SVG charts show total airflow and estimated array electrical power versus the hypothetical resistance multiplier on a logarithmic horizontal axis.
+- The scenario table retains solver status and root count alongside flow, estimated array power, RPM, and baseline-relative changes. Only exactly one isolated mathematical intersection supplies numeric chart values. Multiple-root, no-root, coincident, solver-error, and missing cases remain gaps and explicit table rows; no root is arbitrarily selected.
+- Regression tests exercise the actual four-dataset scenario grid, verify multiplier ordering and the baseline's zero relative change, reject selectors outside the report, and prove with a synthetic multiple-root case that the response extractor returns null numeric values rather than choosing a root.
+- CI [46636628214](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46636628214) passed Python 3.10, 3.12, and 3.14. Every job passed Python compilation, generated-site-data freshness, all 193 Python tests, `node --check site/js/app.js`, and all 27 browser-module tests.
 
-Acceptance requires response-extraction tests for a real four-dataset grid, a multi-root fixture proving no arbitrary root selection, UI contract coverage, the full Python/Node CI matrix, and documented chart semantics.
+**Acceptance boundary:** M9 is a visualization/decision-support layer over M8's deterministic, hypothetical scenarios. It does not measure MI50 system resistance, prove static-pressure reference-plane compatibility, identify stable physical operating states, or predict installed airflow or thermal performance. The electrical array series is an estimate based on interpolated per-fan telemetry multiplied by fan count.
 ### M4 — Evidence-based thermal model progression
 
 The existing `P/(rho * cp * Q)` result is an ideal bulk-air energy balance, not a GPU junction, HBM, VRM, or heatsink-base temperature.

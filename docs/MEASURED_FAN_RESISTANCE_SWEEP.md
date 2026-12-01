@@ -99,7 +99,7 @@ The dedicated workflow `.github/workflows/measured-fan-screening.yml` runs the s
 
 The M9 view selects one dataset, actual measured PWM setting, and parallel-fan count from the M8 scenario report. It plots total airflow and estimated array electrical power separately against the system-resistance multiplier. The multiplier axis is logarithmic because the inputs represent multiplicative changes from a shared hypothetical base reference.
 
-The response selector is implemented in `site/js/measured_fan_response.js`; SVG rendering is in `site/js/measured_fan_response_chart.js`. The view consumes M8 report rows and does not alter the measured-fan solver.
+The response selector is implemented in `site/js/measured_fan_response.js`; SVG rendering is in `site/js/measured_fan_response_chart.js`. The view consumes M8 report rows and does not alter the measured-fan solver. Regression CI [46636628214](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46636628214) passed Python 3.10/3.12/3.14 with 193 Python tests and all 27 browser-module tests in each matrix job.
 
 Only rows with status `unique_intersection`, exactly one mathematical intersection, and exactly one root record provide numeric chart values. A multiple-root scenario is not reduced to its first root. No-root, coincident, solver-error, and missing-scenario rows remain visible in the detail table and create gaps in the response lines.
 
