@@ -106,9 +106,9 @@ Do not create sidecars with invented uncertainty values or use the engine to cla
 
 ## M8 — Measured-fan parametric resistance screening
 
-- Focused branch: \`wip/measured-fan-resistance-sweep\`.
-- Initial implementation commit: \`624212f24782770f2f76e74529376a87068e0ec0\`.
-- Added \`analysis/measured_fan_sensitivity.py\`, which sweeps raw measured-fan PWM curves, one-to-four parallel fan counts, and explicit quadratic system-resistance multipliers.
+- Focused branch: `wip/measured-fan-resistance-sweep`.
+- Initial implementation commit: `624212f24782770f2f76e74529376a87068e0ec0`.
+- Added `analysis/measured_fan_sensitivity.py`, which sweeps raw measured-fan PWM curves, one-to-four parallel fan counts, and explicit quadratic system-resistance multipliers.
 - The base system reference and every multiplier remain hypothetical. No MI50 system curve is inferred. Each dataset uses its own baseline, and relative comparisons are suppressed unless both cases have exactly one isolated mathematical intersection.
 - Expanded the regression suite to 12 tests, including a 72-scenario run across all four repository datasets, full-source SHA-256/record-count checks, multi-root baseline handling, and CLI JSON output. The documented total is 193 Python tests plus 19 browser tests.
 - Python 3.10/3.12/3.14 CI is pending for the latest branch head. The M7 physical measurement dependency remains open and does not block this deterministic screening work. The pressure-reference compatibility assumption is explicitly reported; no MI50 fixture compatibility is claimed.
