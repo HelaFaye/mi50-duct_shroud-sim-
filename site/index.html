@@ -74,6 +74,7 @@
             <label id="sim-rpm-mode-row">Speed model<select id="sim-rpm-mode"><option value="rated">Rated curve as published</option><option value="affinity">Affinity-law scaled (assumption)</option></select></label>
             <label id="sim-rpm-row" hidden>Target speed<span class="input-unit"><input id="sim-rpm" type="number" min="100" max="10000" step="10"><span>RPM</span></span></label>
             <label id="sim-measured-pwm-row" hidden>Measured PWM setting<select id="sim-measured-pwm"></select><small>Uses this report’s raw point-level RPM, pressure, current and power; no RPM scaling.</small></label>
+            <label>Rotor blade count (optional)<input id="sim-blade-count" type="number" min="1" step="1" placeholder="Enter measured blade count"><small>Enables a blade-pass frequency and nearest-note estimate. No blade count is assumed.</small></label>
           </fieldset>
           <fieldset>
             <legend>System resistance</legend>
@@ -135,7 +136,9 @@
             <div><span>Distance correction</span><strong id="noise-distance">—</strong></div>
           </div>
           <p id="noise-status" class="noise-status" role="status">Enter the fan's published or measured SPL.</p>
-          <p class="noise-method">Assumes identical, uncorrelated point sources, free-field inverse-square loss, and energy summation. Does not predict blade tones, beating, resonances, or flow noise.</p>
+          <p class="noise-method">SPL estimate: assumes identical, uncorrelated point sources, free-field inverse-square loss, and energy summation. It does not predict blade-tone amplitude, beating, resonances, or flow noise.</p>
+          <h3>Blade-pass pitch screen</h3>
+          <p class="noise-method">The simulation results above show BPF = blade count × RPM / 60 when a blade count is entered. This is a kinematic frequency estimate, not an acoustic spectrum or sound-level prediction.</p>
         </div>
       </div>
     </section>
