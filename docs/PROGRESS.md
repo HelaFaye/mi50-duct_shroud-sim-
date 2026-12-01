@@ -137,6 +137,17 @@ Do not create sidecars with invented uncertainty values or use the engine to cla
 | 2026-11-30 | Corrected the M8 resistance-sweep regression fixture after CI feedback | Run [46565379783](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46565379783) exposed a test-helper mismatch: the one-fan scenario omitted `baseline_fan_count=1`. The engine's baseline-grid validation behaved as designed; the test now supplies the matching baseline. No solver behavior or physical assumptions changed. |
 | 2026-11-30 | Verified M8 resistance-sweep regression suite after fixture correction | Commit `b642c4882f332539cf4114b7c55acc0a026dfea3`; CI run [46568925852](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46568925852) passed all three Python versions, with 193 Python tests and 19 browser tests passing in each matrix job. Generated site data and Python compilation checks passed. Physical MI50 system resistance remains unmeasured; screening inputs remain hypothetical. |
 
+## M9 — Fan blade-pass kinematic pitch screen
+
+- Active branch: `wip/fan-acoustic-kinematics`, based on `wip/measured-fan-resistance-sweep`.
+- Draft integration PR: [#1](https://github.com/HelaFaye/mi50-duct_shroud-sim-/pull/1), targeting the measured-fan sweep branch.
+- Added `site/js/acoustics.js` with a pure BPF-to-equal-tempered-pitch calculation and input validation.
+- The browser editor now accepts an explicit rotor blade count and reports BPF plus nearest note/cents for each solved operating-point root. Measured-fan RPM comes from the existing point-level interpolation; the measured P–Q solver and source datasets are unchanged.
+- The blade-pass estimate is separate from the broadband SPL budget. It does not estimate acoustic amplitude, harmonic level, resonance, timbre, or transient response. No default blade count is supplied.
+- Added five focused JavaScript tests and extended the measured-fan UI contract test. The initial CI attempt exposed an over-tight cents assertion; the test was corrected to accommodate the approximately 0.021-cent difference between 196 Hz and equal-tempered G3.
+- Corrected-head pull-request CI status: pending verification. Do not treat the initial failed run as a pass.
+- Physical validation remains open: identify the actual fan blade count, safe RPM range and tach PPR, then measure BPF prominence and RPM step response. Hypothetical system resistance remains hypothetical; no sound-level or cooling validation is inferred.
+
 ## Update protocol
 
 Append a dated row for each material change. For completed work, record the resulting commit, local test result, CI run URL/result, and remaining physical-validation limits. Do not mark M2 complete solely because synthetic tests pass.
