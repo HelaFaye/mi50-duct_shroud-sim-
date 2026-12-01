@@ -192,3 +192,24 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8p
   .preview-wrap { aspect-ratio: 1 / 1; }
   .top-actions .btn { padding: 6px 10px; font-size: 0.82rem; }
 }
+
+.sensitivity-panel { margin-top: 22px; padding: 16px; }
+.sensitivity-panel[hidden] { display: none; }
+.sensitivity-controls {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px; margin: 14px 0;
+}
+.sensitivity-controls label { display: grid; gap: 5px; font-size: 0.84rem; font-weight: 600; }
+.sensitivity-controls input {
+  width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid var(--border);
+  border-radius: 7px; background: var(--surface); font-weight: 400;
+}
+.sensitivity-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.sensitivity-actions button:disabled { opacity: 0.55; cursor: not-allowed; }
+.table-scroll { overflow-x: auto; }
+.sensitivity-summary { min-width: 760px; }
+.sensitivity-summary td { font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) {
+  .sensitivity-panel { padding: 12px; }
+  .sensitivity-controls { grid-template-columns: minmax(0, 1fr); }
+}

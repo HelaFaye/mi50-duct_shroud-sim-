@@ -7,6 +7,7 @@ import { generateScad } from './scad.js';
 import { FANS } from './fan_data.js';
 import { MEASURED_FANS } from './measured_fan_data.js';
 import { loadMeasuredFanCurve, solveMeasuredOperatingPoints } from './measured_fan_solver.js';
+import { runMeasuredFanSensitivitySweep } from './measured_fan_sensitivity.js';
 import {
   CFM_TO_M3_S, acousticBudget, affinityScale, fanCurve, interpolateElectrical, sampleCurves,
   solveOperatingPoint, systemCurve,
@@ -25,6 +26,7 @@ const DEFAULT_SIM = {
 
 const state = { params: defaultParameters(), sim: { ...DEFAULT_SIM }, mesh: null, validation: null, simResult: null };
 let viewer = null;
+let lastSensitivityReport = null;
 
 // ------------------------------------------------------------ persistence
 
@@ -352,8 +354,66 @@ function renderMeasuredSimulation(fanData) {
   }
 }
 
+function parseSensitivityList(id, label) {
+  const raw = $(id).value.trim();
+  if (!raw) throw new Error(label + ' must not be empty.');
+  const values = raw.split(',').map((item) => Number(item.trim()));
+  if (values.some((value) => !Number.isFinite(value))) throw new Error(label + ' must contain comma-separated numbers.');
+  return values;
+}
+
+function runBrowserMeasuredSensitivity() {
+  const status = $('sensitivity-status');
+  const body = $('sensitivity-summary-body');
+  $('sensitivity-download').disabled = true;
+  lastSensitivityReport = null;
+  try {
+    const report = runMeasuredFanSensitivitySweep(MEASURED_FANS, {
+      pwmValues: parseSensitivityList('sensitivity-pwms', 'PWM settings'),
+      fanCounts: parseSensitivityList('sensitivity-fan-counts', 'Fan counts'),
+      resistanceMultipliers: parseSensitivityList('sensitivity-multipliers', 'Resistance multipliers'),
+      systemPressureMmH2O: Number($('sensitivity-pressure').value),
+      systemReferenceFlowCfm: Number($('sensitivity-flow').value),
+      baselinePwm: Number($('sensitivity-baseline-pwm').value),
+      baselineFanCount: Number($('sensitivity-baseline-fans').value),
+    });
+    const rows = report.datasets.map((dataset) => {
+      const counts = dataset.scenario_status_counts;
+      const datasetScenarios = report.scenarios.filter((scenario) => scenario.dataset_id === dataset.dataset_id);
+      const comparisons = datasetScenarios.filter((scenario) => scenario.baseline_comparison.available).length;
+      const baseline = dataset.baseline.unique_root
+        ? fmt(dataset.baseline.unique_root.total_flow_cfm, 2) + ' CFM'
+        : dataset.baseline.status;
+      const values = [
+        dataset.label, baseline, counts.unique_intersection, counts.multiple_intersections,
+        counts.no_positive_intersection, counts.coincident_segment, counts.solver_error,
+        comparisons + ' / ' + datasetScenarios.length,
+      ];
+      const row = document.createElement('tr');
+      row.append(...values.map((value) => Object.assign(document.createElement('td'), { textContent: String(value) })));
+      return row;
+    });
+    body.replaceChildren(...rows);
+    lastSensitivityReport = report;
+    $('sensitivity-download').disabled = false;
+    status.className = 'sim-status warning';
+    status.textContent = 'Completed ' + report.run.scenario_count.toLocaleString() + ' deterministic scenarios across '
+      + report.run.dataset_count + ' datasets. System resistance is hypothetical; this is not an MI50 performance prediction.';
+  } catch (error) {
+    const row = document.createElement('tr');
+    const cell = document.createElement('td');
+    cell.colSpan = 8;
+    cell.textContent = error.message;
+    row.append(cell);
+    body.replaceChildren(row);
+    status.className = 'sim-status error';
+    status.textContent = 'Sweep not run: ' + error.message;
+  }
+}
+
 function updateSimulation() {
   const s=state.sim,fanData=currentFan(),measured=currentFanIsMeasured();
+  $('measured-sensitivity-panel').hidden = !measured;
   $('sim-rpm-mode-row').hidden=measured;
   $('sim-rpm-row').hidden=measured||s.rpm_mode!=='affinity';
   $('sim-measured-pwm-row').hidden=!measured;
@@ -456,6 +516,17 @@ function bindSimControls() {
     updateSimulation();save();
   });
   $('sim-controls').addEventListener('submit',(event)=>event.preventDefault());
+  $('sensitivity-run').addEventListener('click', runBrowserMeasuredSensitivity);
+  $('sensitivity-download').addEventListener('click', () => {
+    if (!lastSensitivityReport) return;
+    download('measured_fan_resistance_screening.json', JSON.stringify(lastSensitivityReport, null, 2), 'application/json');
+  });
+  $('measured-sensitivity-panel').addEventListener('input', () => {
+    lastSensitivityReport = null;
+    $('sensitivity-download').disabled = true;
+    $('sensitivity-status').className = 'sim-status';
+    $('sensitivity-status').textContent = 'Inputs changed. Run the sweep again to refresh the report.';
+  });
 }
 
 // -------------------------------------------------------------- acoustics
