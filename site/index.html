@@ -71,8 +71,9 @@
             <legend>Fan</legend>
             <label>Fan curve<select id="sim-fan"></select></label>
             <p id="sim-fan-note" class="field-note"></p>
-            <label>Speed model<select id="sim-rpm-mode"><option value="rated">Rated curve as published</option><option value="affinity">Affinity-law scaled (assumption)</option></select></label>
-            <label id="sim-rpm-row">Target speed<span class="input-unit"><input id="sim-rpm" type="number" min="100" max="10000" step="10"><span>RPM</span></span></label>
+            <label id="sim-rpm-mode-row">Speed model<select id="sim-rpm-mode"><option value="rated">Rated curve as published</option><option value="affinity">Affinity-law scaled (assumption)</option></select></label>
+            <label id="sim-rpm-row" hidden>Target speed<span class="input-unit"><input id="sim-rpm" type="number" min="100" max="10000" step="10"><span>RPM</span></span></label>
+            <label id="sim-measured-pwm-row" hidden>Measured PWM setting<select id="sim-measured-pwm"></select><small>Uses this report’s raw point-level RPM, pressure, current and power; no RPM scaling.</small></label>
           </fieldset>
           <fieldset>
             <legend>System resistance</legend>
@@ -84,10 +85,10 @@
             </div>
             <div id="sim-table" hidden>
               <label>flow_cfm, static_pressure_mmh2o per line<textarea id="sim-table-text" rows="6" spellcheck="false" placeholder="0, 0&#10;20, 0.4&#10;40, 1.5"></textarea></label>
-              <p class="field-note">Must start at 0, 0 and increase. No extrapolation beyond the last point.</p>
+              <p class="field-note">The tabulated system curve must increase in flow. Neither supplied curve is extrapolated.</p>
             </div>
             <label>Shroud loss coefficient K<span class="input-unit"><input id="sim-duct-k" type="number" min="0" max="20" step="0.05" value="0"><span>× ½ρv²</span></span></label>
-            <p class="field-note">Added in series using the sleeve's inner area from the geometry. 0 = excluded; enter a value you can justify.</p>
+            <p class="field-note">Added in series using the sleeve's inner area. For measured-curve v1 it is not included: keep K at 0 rather than assuming the measured solver accounts for it.</p>
           </fieldset>
           <fieldset>
             <legend>Thermal</legend>
@@ -101,7 +102,7 @@
           <dl id="sim-metrics" class="metrics metrics-large"></dl>
           <figure class="chart-figure">
             <svg id="pq-chart" viewBox="0 0 640 360" role="img" aria-labelledby="pq-chart-title"><title id="pq-chart-title">Fan array and system pressure–flow curves</title></svg>
-            <figcaption><span class="legend-swatch fan"></span>Fan array <span class="legend-swatch system"></span>System + shroud <span class="legend-swatch point"></span>Operating point</figcaption>
+            <figcaption><span class="legend-swatch fan"></span>Fan array <span class="legend-swatch system"></span>System + shroud <span class="legend-swatch point"></span>Operating point(s)</figcaption>
           </figure>
           <table class="sweep">
             <caption>What-if: number of fans with this curve and system (geometry not rebuilt)</caption>

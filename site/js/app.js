@@ -5,18 +5,21 @@ import {
 } from './params.js';
 import { generateScad } from './scad.js';
 import { FANS } from './fan_data.js';
+import { MEASURED_FANS } from './measured_fan_data.js';
+import { loadMeasuredFanCurve, solveMeasuredOperatingPoints } from './measured_fan_solver.js';
 import {
   CFM_TO_M3_S, acousticBudget, affinityScale, fanCurve, interpolateElectrical, sampleCurves,
   solveOperatingPoint, systemCurve,
 } from './solver.js';
 import { drawPQChart } from './chart.js';
 
+const FAN_CATALOG = [...FANS, ...MEASURED_FANS.map((fan) => ({...fan,curve_type:'measured'}))];
 const STORAGE_KEY = 'mi50-shroud-editor-v1';
 const $ = (id) => document.getElementById(id);
 
 const DEFAULT_SIM = {
   fan_id: FANS[0].id, rpm_mode: 'rated', rpm: FANS[0].rpm, system_mode: 'quadratic',
-  ref_pressure_mmh2o: 2, ref_flow_cfm: 50, table_text: '', duct_k: 0,
+  ref_pressure_mmh2o: 2, ref_flow_cfm: 50, table_text: '', duct_k: 0, measured_pwm_percent: 100,
   heat_load_w: 300, density_kg_m3: 1.204, cp_j_kg_k: 1006,
 };
 
@@ -43,7 +46,7 @@ function applyLoaded(data) {
     if (!(k in DEFAULT_SIM)) continue;
     sim[k] = typeof DEFAULT_SIM[k] === 'number' ? (Number.isFinite(Number(v)) ? Number(v) : DEFAULT_SIM[k]) : String(v);
   }
-  if (!FANS.some((f) => f.id === sim.fan_id)) sim.fan_id = DEFAULT_SIM.fan_id;
+  if (!FAN_CATALOG.some((f) => f.id === sim.fan_id)) sim.fan_id = DEFAULT_SIM.fan_id;
   state.sim = sim;
 }
 
@@ -119,6 +122,7 @@ function buildControls() {
 function syncControls() {
   for (const spec of PARAMETERS) $(`p-${spec.id}`).value = state.params[spec.id];
   $('sim-fan').value = state.sim.fan_id;
+  syncMeasuredPwmOptions();
   $('sim-rpm-mode').value = state.sim.rpm_mode;
   $('sim-rpm').value = state.sim.rpm;
   $('sim-system-mode').value = state.sim.system_mode;
@@ -223,7 +227,21 @@ function parseTable(text) {
   });
 }
 
-function currentFan() { return FANS.find((f) => f.id === state.sim.fan_id) || FANS[0]; }
+function currentFan() { return FAN_CATALOG.find((fan) => fan.id === state.sim.fan_id) || FANS[0]; }
+
+function currentFanIsMeasured() { return currentFan().curve_type === 'measured'; }
+
+function syncMeasuredPwmOptions() {
+  const select = $('sim-measured-pwm');
+  if (!select) return;
+  const fan = currentFan();
+  const values = currentFanIsMeasured() ? fan.pwm_settings : [];
+  select.replaceChildren(...values.map((pwm) => new Option(pwm + '% PWM', String(pwm))));
+  if (values.length && !values.includes(state.sim.measured_pwm_percent)) {
+    state.sim.measured_pwm_percent = values[values.length - 1];
+  }
+  if (values.length) select.value = String(state.sim.measured_pwm_percent);
+}
 
 function buildSimInputs() {
   const s = state.sim;
@@ -240,97 +258,204 @@ function buildSimInputs() {
   return { fanData, ratio, fan, system, ductLoss, areaM2 };
 }
 
-function updateSimulation() {
-  const s = state.sim;
-  const fanData = currentFan();
-  $('sim-rpm-row').hidden = s.rpm_mode !== 'affinity';
-  $('sim-quadratic').hidden = s.system_mode !== 'quadratic';
-  $('sim-table').hidden = s.system_mode !== 'table';
-  const note = $('sim-fan-note');
-  const mismatch = fanData.frame_mm !== state.params.fan_size_mm;
-  note.textContent = `${fanData.frame_mm} mm frame, rated ${fanData.rpm} RPM. ${fanData.provenance}`;
-  if (mismatch) {
-    const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-quiet', textContent: `Use ${fanData.frame_mm} mm shroud` });
-    btn.addEventListener('click', () => { state.params.fan_size_mm = fanData.frame_mm; syncControls(); update(); });
-    note.append(document.createElement('br'), `Shroud is set to ${state.params.fan_size_mm} mm fans. `, btn);
-  }
-
-  const status = $('sim-status');
-  const metrics = $('sim-metrics');
-  let inputs;
-  try {
-    inputs = buildSimInputs();
-    if (!state.validation || state.validation.errors.length) throw new Error('Fix the geometry errors first; the shroud outlet area is needed.');
-    const fanCount = state.params.fan_count;
-    const common = { fan: inputs.fan, system: inputs.system, heatLoadW: s.heat_load_w, densityKgM3: s.density_kg_m3, cpJkgK: s.cp_j_kg_k, ductLoss: inputs.ductLoss };
-    const r = solveOperatingPoint({ ...common, fanCount });
-    state.simResult = { ...r, rpm: fanData.rpm * inputs.ratio, rpm_mode: s.rpm_mode, fan_id: fanData.id };
-    const velocity = (r.total_flow_cfm * CFM_TO_M3_S) / inputs.areaM2;
-    const elec = fanData.electrical ? interpolateElectrical(fanData.electrical.points, fanData.rpm * inputs.ratio) : null;
-    const rows = [
-      ['Total airflow', `${fmt(r.total_flow_cfm)} CFM (${fmt(r.total_flow_cfm * CFM_TO_M3_S * 3600, 0)} m³/h)`],
-      ['Per fan', `${fmt(r.per_fan_flow_cfm)} CFM`],
-      ['Static pressure', `${fmt(r.fan_static_pressure_mmh2o, 2)} mmH₂O`],
-      ['of which shroud loss', `${fmt(r.duct_loss_mmh2o, 3)} mmH₂O`],
-      ['Bulk-air ΔT', `${fmt(r.ideal_bulk_air_temperature_rise_c)} °C`],
-      ['Mean sleeve velocity', `${fmt(velocity, 2)} m/s`],
+function renderMeasuredSimulation(fanData) {
+  const s=state.sim,status=$('sim-status'),metrics=$('sim-metrics');
+  try{
+    if(s.duct_k>0)throw new Error('Measured-curve v1 does not include the separate shroud-loss coefficient. Set shroud loss K to 0 for this solve; the value has not been silently ignored.');
+    if(!state.validation||state.validation.errors.length)throw new Error('Fix the geometry errors first; the shroud outlet area is needed for sleeve velocity.');
+    const curve=loadMeasuredFanCurve(fanData,s.measured_pwm_percent);
+    const system=s.system_mode==='table'
+      ? {type:'table',curve:systemCurve(parseTable(s.table_text),'entered system table')}
+      : {type:'quadratic',pressureMmH2O:s.ref_pressure_mmh2o,flowCfm:s.ref_flow_cfm};
+    const options=system.type==='table'
+      ? {systemCurve:system.curve}
+      : {systemPressureMmH2O:system.pressureMmH2O,systemReferenceFlowCfm:system.flowCfm};
+    const fanCount=state.params.fan_count;
+    const solveCount=(count)=>solveMeasuredOperatingPoints(curve,count,options);
+    const result=solveCount(fanCount);
+    const areaM2=(state.validation.metrics.outlet_inner_mm[0]*state.validation.metrics.outlet_inner_mm[1])/1e6;
+    const rows=[
+      ['Dataset',fanData.model+' · report '+fanData.report_id],
+      ['Selected setting',result.pwm_percent+'% PWM'],
+      ['Point-level RPM envelope',fmt(curve.rpmMin,0)+'–'+fmt(curve.rpmMax,0)+' RPM'],
+      ['Maximum adjacent pressure rise',fmt(curve.maxAdjacentPressureIncreaseMmaq,4)+' mmAq'],
+      ['Common flow domain',fmt(result.common_flow_domain_cfm[0],3)+'–'+fmt(result.common_flow_domain_cfm[1],3)+' CFM'],
+      ['Mathematical intersections',result.mathematical_intersection_count+' ('+result.status+')'],
     ];
-    if (elec) rows.push(['Fan electrical (12 V)', `${fmt(elec.power_w * fanCount, 2)} W, ${fmt(elec.current_a * fanCount, 2)} A total`]);
-    else if (fanData.electrical) rows.push(['Fan electrical', 'outside measured RPM range']);
-    renderMetrics(metrics, rows);
-    const flags = [];
-    if (mismatch) flags.push(`fan curve frame (${fanData.frame_mm} mm) differs from the shroud (${state.params.fan_size_mm} mm)`);
-    if (s.rpm_mode === 'affinity' && inputs.ratio !== 1) flags.push('fan curve is affinity-law scaled, not measured at this speed');
-    if (s.system_mode === 'quadratic') flags.push('system resistance is a one-point quadratic, hypothetical unless measured');
-    status.className = `sim-status ${flags.length ? 'warning' : 'ok'}`;
-    status.textContent = flags.length ? `Solved, with caveats: ${flags.join('; ')}.` : 'Solved with tabulated system data.';
-    const curves = sampleCurves({ ...common, fanCount });
-    drawPQChart($('pq-chart'), { ...curves, point: [r.total_flow_cfm, r.fan_static_pressure_mmh2o] });
-
-    const body = $('sweep-body');
-    body.replaceChildren(...[1, 2, 3, 4].map((n) => {
-      const tr = document.createElement('tr');
-      if (n === fanCount) tr.className = 'current';
+    for(let index=0;index<result.roots.length;index+=1){
+      const root=result.roots[index],flowM3S=root.total_flow_cfm*CFM_TO_M3_S;
+      const deltaT=s.heat_load_w/(s.density_kg_m3*s.cp_j_kg_k*flowM3S);
+      const velocity=flowM3S/areaM2,prefix='Root '+(index+1)+' — ';
+      rows.push(
+        [prefix+'Total airflow',fmt(root.total_flow_cfm,3)+' CFM'],
+        [prefix+'Per-fan flow',fmt(root.per_fan_flow_cfm,3)+' CFM'],
+        [prefix+'Static pressure',fmt(root.fan_static_pressure_mmh2o,4)+' mmH₂O'],
+        [prefix+'Interpolated fan RPM',fmt(root.interpolated_fan_speed_rpm,1)+' RPM per fan'],
+        [prefix+'Array current estimate',fmt(root.array_current_a_estimate,3)+' A'],
+        [prefix+'Array power estimate',fmt(root.array_power_w_estimate,3)+' W'],
+        [prefix+'Ideal bulk-air ΔT',fmt(deltaT,2)+' °C'],
+        [prefix+'Mean sleeve velocity',fmt(velocity,2)+' m/s'],
+        [prefix+'Pressure residual',fmt(root.pressure_residual_mmh2o,8)+' mmH₂O'],
+      );
+    }
+    if(result.coincident_segments_total_flow_cfm.length){
+      rows.push(['Coincident intervals',result.coincident_segments_total_flow_cfm
+        .map((range)=>fmt(range[0],3)+'–'+fmt(range[1],3)+' CFM').join('; ')]);
+    }
+    renderMetrics(metrics,rows);
+    const caveats=[
+      'raw measured points retained in source order; no smoothing, clipping, or pressure projection',
+      'selected PWM data used directly; no affinity-law RPM scaling',
+      'interpolated electrical telemetry is an estimate, not a multi-fan measurement',
+      'multiple roots are mathematical intersections, not proof of multiple stable operating states',
+      'mmAq is treated as nominally equivalent to mmH₂O for pressure comparison',
+    ];
+    if(system.type==='quadratic')caveats.push('system resistance remains the hypothetical one-point quadratic');
+    if(fanData.frame_mm!==state.params.fan_size_mm)caveats.push('fan frame '+fanData.frame_mm+' mm differs from shroud '+state.params.fan_size_mm+' mm');
+    if(curve.maxAdjacentPressureIncreaseMmaq>0)caveats.push('raw pressure reversals are retained; inspect source-report and uncertainty context');
+    if(result.status==='coincident_segment')caveats.push('coincident interval: the intersection is not isolated');
+    status.className='sim-status warning';
+    status.textContent=result.status+': '+result.mathematical_intersection_count
+      +' isolated mathematical intersection(s) in the common supplied domain. '+caveats.join('; ')+'.';
+    const maxFlow=fanCount*curve.maxFlowCfm;
+    const fanPts=curve.points.map((point)=>[point.flowCfm*fanCount,point.staticPressureMmaq]);
+    const systemPts=system.type==='table'?system.curve.points:Array.from({length:65},(_,index)=>{
+      const flow=maxFlow*index/64;
+      return [flow,system.pressureMmH2O*(flow/system.flowCfm)**2];
+    });
+    const rootPoints=result.roots.map((root)=>[root.total_flow_cfm,root.fan_static_pressure_mmh2o]);
+    drawPQChart($('pq-chart'),{fanPts,sysPts:systemPts,points:rootPoints});
+    state.simResult={
+      model:'measured_fan_segment_solver_v1',fan_id:fanData.id,source:fanData.source,
+      source_sha256:fanData.sha256,report_id:fanData.report_id,pwm_percent:result.pwm_percent,
+      result,physical_validation_status:'not_validated_for_installed_mi50',
+    };
+    const body=$('sweep-body');
+    body.replaceChildren(...[1,2,3,4].map((count)=>{
+      const row=document.createElement('tr');
+      if(count===fanCount)row.className='current';
       let cells;
-      try {
-        const x = solveOperatingPoint({ ...common, fanCount: n });
-        cells = [n, `${fmt(x.total_flow_cfm)} CFM`, `${fmt(x.fan_static_pressure_mmh2o, 2)} mmH₂O`, `${fmt(x.ideal_bulk_air_temperature_rise_c)} °C`];
-      } catch (e) {
-        cells = [n, '—', '—', e.message.split(';')[0]];
-      }
-      tr.append(...cells.map((c) => Object.assign(document.createElement('td'), { textContent: c })));
-      return tr;
+      try{
+        const swept=solveCount(count);
+        const flowText=swept.roots.length?swept.roots.map((root)=>fmt(root.total_flow_cfm,2)).join(' / ')+' CFM':'—';
+        const pressureText=swept.roots.length?swept.roots.map((root)=>fmt(root.fan_static_pressure_mmh2o,3)).join(' / ')+' mmH₂O':'—';
+        const tempText=swept.roots.length?swept.roots.map((root)=>fmt(
+          s.heat_load_w/(s.density_kg_m3*s.cp_j_kg_k*root.total_flow_cfm*CFM_TO_M3_S),2)).join(' / ')+' °C':'—';
+        cells=[count,(swept.roots.length>1?swept.roots.length+' roots: ':'')+(swept.roots.length?flowText:swept.status),pressureText,tempText];
+      }catch(error){cells=[count,'—','—',error.message.split(';')[0]];}
+      row.append(...cells.map((value)=>Object.assign(document.createElement('td'),{textContent:value})));
+      return row;
     }));
-  } catch (err) {
-    state.simResult = null;
-    status.className = 'sim-status error';
-    status.textContent = err.message;
-    renderMetrics(metrics, []);
-    $('sweep-body').replaceChildren();
-    if (inputs) {
-      try { drawPQChart($('pq-chart'), sampleCurves({ fan: inputs.fan, fanCount: state.params.fan_count, system: inputs.system, densityKgM3: s.density_kg_m3, ductLoss: inputs.ductLoss })); } catch { /* nothing drawable */ }
+  }catch(error){
+    state.simResult=null;status.className='sim-status error';status.textContent=error.message;
+    renderMetrics(metrics,[]);$('sweep-body').replaceChildren();
+  }
+}
+
+function updateSimulation() {
+  const s=state.sim,fanData=currentFan(),measured=currentFanIsMeasured();
+  $('sim-rpm-mode-row').hidden=measured;
+  $('sim-rpm-row').hidden=measured||s.rpm_mode!=='affinity';
+  $('sim-measured-pwm-row').hidden=!measured;
+  $('sim-quadratic').hidden=s.system_mode!=='quadratic';
+  $('sim-table').hidden=s.system_mode!=='table';
+  const note=$('sim-fan-note'),mismatch=fanData.frame_mm!==state.params.fan_size_mm;
+  if(measured){
+    note.textContent=fanData.frame_mm+' mm frame · '+fanData.label+' · report '+fanData.report_id+' ('+fanData.report_issue_date+'). Raw signed pressure and per-point RPM/current/power are retained.';
+    try{const curve=loadMeasuredFanCurve(fanData,s.measured_pwm_percent);note.textContent+=' Selected '+curve.pwmPercent+'%: '+curve.rpmMin+'–'+curve.rpmMax+' RPM.';}
+    catch(error){note.textContent+=' Selected PWM validation: '+error.message;}
+    if(mismatch){
+      const button=Object.assign(document.createElement('button'),{type:'button',className:'btn btn-quiet',textContent:'Use '+fanData.frame_mm+' mm shroud'});
+      button.addEventListener('click',()=>{state.params.fan_size_mm=fanData.frame_mm;syncControls();update();});
+      note.append(document.createElement('br'),button);
+    }
+    renderMeasuredSimulation(fanData);
+    return;
+  }
+  note.textContent=fanData.frame_mm+' mm frame, rated '+fanData.rpm+' RPM. '+fanData.provenance;
+  if(mismatch){
+    const button=Object.assign(document.createElement('button'),{type:'button',className:'btn btn-quiet',textContent:'Use '+fanData.frame_mm+' mm shroud'});
+    button.addEventListener('click',()=>{state.params.fan_size_mm=fanData.frame_mm;syncControls();update();});
+    note.append(document.createElement('br'),'Shroud is set to '+state.params.fan_size_mm+' mm fans. ',button);
+  }
+  const status=$('sim-status'),metrics=$('sim-metrics');
+  let inputs;
+  try{
+    inputs=buildSimInputs();
+    if(!state.validation||state.validation.errors.length)throw new Error('Fix the geometry errors first; the shroud outlet area is needed.');
+    const fanCount=state.params.fan_count;
+    const common={fan:inputs.fan,system:inputs.system,heatLoadW:s.heat_load_w,densityKgM3:s.density_kg_m3,cpJkgK:s.cp_j_kg_k,ductLoss:inputs.ductLoss};
+    const result=solveOperatingPoint({...common,fanCount});
+    state.simResult={...result,rpm:fanData.rpm*inputs.ratio,rpm_mode:s.rpm_mode,fan_id:fanData.id};
+    const velocity=(result.total_flow_cfm*CFM_TO_M3_S)/inputs.areaM2;
+    const electrical=fanData.electrical?interpolateElectrical(fanData.electrical.points,fanData.rpm*inputs.ratio):null;
+    const metricRows=[
+      ['Total airflow',fmt(result.total_flow_cfm)+' CFM ('+fmt(result.total_flow_cfm*CFM_TO_M3_S*3600,0)+' m³/h)'],
+      ['Per fan',fmt(result.per_fan_flow_cfm)+' CFM'],
+      ['Static pressure',fmt(result.fan_static_pressure_mmh2o,2)+' mmH₂O'],
+      ['of which shroud loss',fmt(result.duct_loss_mmh2o,3)+' mmH₂O'],
+      ['Bulk-air ΔT',fmt(result.ideal_bulk_air_temperature_rise_c)+' °C'],
+      ['Mean sleeve velocity',fmt(velocity,2)+' m/s'],
+    ];
+    if(electrical)metricRows.push(['Fan electrical (12 V)',fmt(electrical.power_w*fanCount,2)+' W, '+fmt(electrical.current_a*fanCount,2)+' A total']);
+    else if(fanData.electrical)metricRows.push(['Fan electrical','outside measured RPM range']);
+    renderMetrics(metrics,metricRows);
+    const flags=[];
+    if(mismatch)flags.push('fan curve frame ('+fanData.frame_mm+' mm) differs from the shroud ('+state.params.fan_size_mm+' mm)');
+    if(s.rpm_mode==='affinity'&&inputs.ratio!==1)flags.push('fan curve is affinity-law scaled, not measured at this speed');
+    if(s.system_mode==='quadratic')flags.push('system resistance is a one-point quadratic, hypothetical unless measured');
+    status.className='sim-status '+(flags.length?'warning':'ok');
+    status.textContent=flags.length?'Solved, with caveats: '+flags.join('; ')+'.':'Solved with tabulated system data.';
+    const curves=sampleCurves({...common,fanCount});
+    drawPQChart($('pq-chart'),{...curves,point:[result.total_flow_cfm,result.fan_static_pressure_mmh2o]});
+    const body=$('sweep-body');
+    body.replaceChildren(...[1,2,3,4].map((count)=>{
+      const row=document.createElement('tr');if(count===fanCount)row.className='current';
+      let cells;
+      try{
+        const swept=solveOperatingPoint({...common,fanCount:count});
+        cells=[count,fmt(swept.total_flow_cfm)+' CFM',fmt(swept.fan_static_pressure_mmh2o,2)+' mmH₂O',fmt(swept.ideal_bulk_air_temperature_rise_c)+' °C'];
+      }catch(error){cells=[count,'—','—',error.message.split(';')[0]];}
+      row.append(...cells.map((value)=>Object.assign(document.createElement('td'),{textContent:value})));
+      return row;
+    }));
+  }catch(error){
+    state.simResult=null;status.className='sim-status error';status.textContent=error.message;
+    renderMetrics(metrics,[]);$('sweep-body').replaceChildren();
+    if(inputs){
+      try{drawPQChart($('pq-chart'),sampleCurves({fan:inputs.fan,fanCount:state.params.fan_count,system:inputs.system,densityKgM3:s.density_kg_m3,ductLoss:inputs.ductLoss}));}
+      catch{/* no fallback plot */}
     }
   }
 }
 
 function bindSimControls() {
-  const select = $('sim-fan');
-  for (const f of FANS) select.append(new Option(f.label, f.id));
-  const map = {
-    'sim-fan': ['fan_id', String], 'sim-rpm-mode': ['rpm_mode', String], 'sim-rpm': ['rpm', Number],
-    'sim-system-mode': ['system_mode', String], 'sim-ref-p': ['ref_pressure_mmh2o', Number], 'sim-ref-q': ['ref_flow_cfm', Number],
-    'sim-table-text': ['table_text', String], 'sim-duct-k': ['duct_k', Number], 'sim-heat': ['heat_load_w', Number],
-    'sim-rho': ['density_kg_m3', Number], 'sim-cp': ['cp_j_kg_k', Number],
+  const select=$('sim-fan'),standard=document.createElement('optgroup'),measured=document.createElement('optgroup');
+  standard.label='Manufacturer / solver-ready curves';
+  for(const fan of FANS)standard.append(new Option(fan.label,fan.id));
+  measured.label='Noctua laboratory-measured curves (Cybenetics)';
+  for(const fan of MEASURED_FANS)measured.append(new Option(fan.label,fan.id));
+  select.replaceChildren(standard,measured);
+  syncMeasuredPwmOptions();
+  const map={
+    'sim-fan':['fan_id',String],'sim-rpm-mode':['rpm_mode',String],'sim-rpm':['rpm',Number],
+    'sim-measured-pwm':['measured_pwm_percent',Number],
+    'sim-system-mode':['system_mode',String],'sim-ref-p':['ref_pressure_mmh2o',Number],'sim-ref-q':['ref_flow_cfm',Number],
+    'sim-table-text':['table_text',String],'sim-duct-k':['duct_k',Number],'sim-heat':['heat_load_w',Number],
+    'sim-rho':['density_kg_m3',Number],'sim-cp':['cp_j_kg_k',Number],
   };
-  $('sim-controls').addEventListener('input', (e) => {
-    const entry = map[e.target.id];
-    if (!entry) return;
-    state.sim[entry[0]] = entry[1](e.target.value);
-    if (e.target.id === 'sim-fan') { state.sim.rpm = currentFan().rpm; $('sim-rpm').value = state.sim.rpm; }
-    updateSimulation();
-    save();
+  $('sim-controls').addEventListener('input',(event)=>{
+    const entry=map[event.target.id];if(!entry)return;
+    state.sim[entry[0]]=entry[1](event.target.value);
+    if(event.target.id==='sim-fan'){
+      const fan=currentFan();
+      if(fan.curve_type==='measured'){state.sim.rpm_mode='rated';syncMeasuredPwmOptions();}
+      else{state.sim.rpm=fan.rpm;state.sim.rpm_mode='rated';}
+      $('sim-rpm-mode').value=state.sim.rpm_mode;
+    }
+    updateSimulation();save();
   });
-  $('sim-controls').addEventListener('submit', (e) => e.preventDefault());
+  $('sim-controls').addEventListener('submit',(event)=>event.preventDefault());
 }
 
 // -------------------------------------------------------------- acoustics
@@ -374,7 +499,9 @@ function bindActions() {
       format: 'mi50-shroud-preset', version: 1, params: state.params, sim: state.sim,
       geometry_metrics: state.validation?.metrics ?? null,
       simulation_result: state.simResult,
-      fan_curve_source: { path: currentFan().source, sha256: currentFan().sha256 },
+      fan_curve_source: currentFanIsMeasured()
+        ? { kind: 'measured', path: currentFan().source, sha256: currentFan().sha256, report_id: currentFan().report_id, pwm_percent: state.sim.measured_pwm_percent }
+        : { kind: 'manufacturer_curve', path: currentFan().source, sha256: currentFan().sha256 },
     };
     download('mi50_shroud_preset.json', JSON.stringify(report, null, 2), 'application/json');
   });
