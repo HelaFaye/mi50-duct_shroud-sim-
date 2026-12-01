@@ -238,6 +238,7 @@ export function runMeasuredFanSensitivitySweep(datasets, options) {
     ],
     scenarios: allScenarios,
   };
+}
 
 export function summarizeMeasuredFanSensitivity(report) {
   if (!report || !Array.isArray(report.datasets) || !Array.isArray(report.scenarios)) {
