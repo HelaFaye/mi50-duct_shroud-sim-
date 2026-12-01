@@ -20,7 +20,7 @@ test('measured fan controls use a separate raw-data solver path',()=>{
  assert.match(app,/renderMeasuredSimulation/);
  assert.match(app,/source_sha256/);
  assert.match(data,/export const MEASURED_FANS/);
- assert.match(html,/id="measured-sensitivity-panel" hidden/);
+ assert.match(html,/<section[^>]*id="measured-sensitivity-panel"[^>]*hidden/);
  assert.match(html,/id="sensitivity-run"/);
  assert.match(app,/runMeasuredFanSensitivitySweep/);
  assert.match(app,/runBrowserMeasuredSensitivity/);

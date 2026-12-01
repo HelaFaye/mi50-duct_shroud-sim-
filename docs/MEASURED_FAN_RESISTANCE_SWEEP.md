@@ -68,6 +68,16 @@ Relative changes are emitted only when both baseline and scenario each have exac
 
 Each scenario retains the measured solver's status, full common flow domain, all roots, interpolated point-level RPM/current/power, and array electrical estimates. Array current and power remain per-fan telemetry multiplied by fan count; they are not multi-fan measurements. No affinity-law RPM scaling is applied. The mathematical intersection assumes compatible static-pressure measurement bases and reference planes; the Cybenetics static-pressure label alone does not establish compatibility with a future MI50 fixture.
 
+## Browser editor and automated report artifact
+
+When a measured Noctua fan curve is selected in the browser editor, the M8 panel appears below the normal operating-point results. It evaluates **all four** embedded Cybenetics datasets, independently of which measured fan is selected for the single operating-point display.
+
+The panel exposes the PWM list, parallel fan counts, resistance multipliers, base quadratic reference pressure/flow, and per-dataset baseline PWM/fan count. Its initial values reproduce the 1,152-scenario example above. It summarizes each dataset's baseline and intersection-status counts, and allows the complete report to be exported as JSON. Input changes invalidate the previous downloadable report until the sweep is run again.
+
+The browser implementation is in `site/js/measured_fan_sensitivity.js`; it calls the existing measured-fan segment solver and does not alter the normal editor solver path. Browser regression tests include the complete 1,152-case default grid across all four raw datasets.
+
+The dedicated workflow `.github/workflows/measured-fan-screening.yml` runs the same Python CLI grid on pushes affecting this workstream and on manual dispatch. It creates the full JSON under `results/`, writes a per-dataset summary to the workflow run summary, and uploads the JSON as the `measured-fan-resistance-screening` artifact for 30 days. The generated result is an artifact rather than a checked-in simulation claim; its source hashes and complete scenario rows remain in the JSON report.
+
 ## Interpretation limits
 
 - **No MI50 resistance is inferred.** The reference and multipliers are hypothetical scenario inputs.

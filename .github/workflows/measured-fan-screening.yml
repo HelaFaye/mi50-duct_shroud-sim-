@@ -1,0 +1,87 @@
+name: Measured fan screening report
+
+on:
+  push:
+    branches:
+      - wip/measured-fan-resistance-sweep
+    paths:
+      - analysis/measured_fan_sensitivity.py
+      - analysis/measured_fan_operating_point.py
+      - data/fan_curves/noctua_nf_a12x25_cybenetics_25FN4A_raw.csv
+      - data/fan_curves/noctua_nf_a12x25_hs_cybenetics_25FN125A_raw.csv
+      - data/fan_curves/noctua_nf_a12x25_g2_cybenetics_25FN195A_raw.csv
+      - data/fan_curves/noctua_nf_a14x25_g2_cybenetics_25FN140A_raw.csv
+      - .github/workflows/measured-fan-screening.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate-report:
+    name: Generate 1,152-scenario report
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Generate full four-dataset screening report
+        run: |
+          mkdir -p results
+          python -m analysis.measured_fan_sensitivity \
+            --dataset nf_a12x25=data/fan_curves/noctua_nf_a12x25_cybenetics_25FN4A_raw.csv \
+            --dataset nf_a12x25_hs=data/fan_curves/noctua_nf_a12x25_hs_cybenetics_25FN125A_raw.csv \
+            --dataset nf_a12x25_g2=data/fan_curves/noctua_nf_a12x25_g2_cybenetics_25FN195A_raw.csv \
+            --dataset nf_a14x25_g2=data/fan_curves/noctua_nf_a14x25_g2_cybenetics_25FN140A_raw.csv \
+            --pwms 20,30,40,50,60,70,80,90,100 \
+            --fan-counts 1,2,3,4 \
+            --system-resistance-multipliers 0.25,0.5,0.75,1,1.5,2,3,4 \
+            --system-pressure-mmh2o 2.0 \
+            --system-reference-flow-cfm 50 \
+            --baseline-pwm 100 \
+            --baseline-fan-count 2 \
+            --output results/measured_fan_resistance_screening.json
+
+      - name: Write report summary
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("results/measured_fan_resistance_screening.json").read_text())
+          print("# Measured-fan resistance screening")
+          print()
+          print(f"- Scenarios: **{report['run']['scenario_count']:,}**")
+          print(f"- Datasets: **{report['run']['dataset_count']}**")
+          print("- System resistance: **hypothetical screening input**")
+          print()
+          print("| Dataset | Baseline status | Baseline flow | Unique | Multiple | No root | Coincident | Errors |")
+          print("|---|---:|---:|---:|---:|---:|---:|---:|")
+          for dataset in report["datasets"]:
+              baseline = dataset["baseline"]
+              root = baseline["unique_root"]
+              flow = f"{root['total_flow_cfm']:.3f} CFM" if root else "—"
+              counts = dataset["scenario_status_counts"]
+              print(
+                  f"| {dataset['dataset_id']} | {baseline['status']} | {flow} | "
+                  f"{counts['unique_intersection']} | {counts['multiple_intersections']} | "
+                  f"{counts['no_positive_intersection']} | {counts['coincident_segment']} | "
+                  f"{counts['solver_error']} |"
+              )
+          print()
+          print("The output is conditional screening, not measured MI50 airflow or physical validation.")
+          PY
+
+      - name: Upload full JSON report
+        uses: actions/upload-artifact@v4
+        with:
+          name: measured-fan-resistance-screening
+          path: results/measured_fan_resistance_screening.json
+          if-no-files-found: error
+          retention-days: 30

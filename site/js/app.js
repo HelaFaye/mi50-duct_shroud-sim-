@@ -357,7 +357,9 @@ function renderMeasuredSimulation(fanData) {
 function parseSensitivityList(id, label) {
   const raw = $(id).value.trim();
   if (!raw) throw new Error(label + ' must not be empty.');
-  const values = raw.split(',').map((item) => Number(item.trim()));
+  const entries = raw.split(',').map((item) => item.trim());
+  if (entries.some((item) => item.length === 0)) throw new Error(label + ' contains an empty list entry.');
+  const values = entries.map(Number);
   if (values.some((value) => !Number.isFinite(value))) throw new Error(label + ' must contain comma-separated numbers.');
   return values;
 }
