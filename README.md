@@ -29,7 +29,7 @@ The engineering roadmap, milestone acceptance criteria, branching policy, and cu
 - [`docs/UNCERTAINTY_MODEL_SPEC.md`](docs/UNCERTAINTY_MODEL_SPEC.md) — accepted M1 v1.0 uncertainty-data and propagation contract.
 - [`docs/M2_UNCERTAINTY_ENGINE.md`](docs/M2_UNCERTAINTY_ENGINE.md) — M2 v1 uncertainty-engine operation, report semantics, and limitations.
 - [`docs/MI50_SYSTEM_CURVE_MEASUREMENT.md`](docs/MI50_SYSTEM_CURVE_MEASUREMENT.md) — system-resistance measurement boundaries, raw data capture, reduction, and acceptance gates.
-- [`docs/MEASURED_FAN_RESISTANCE_SWEEP.md`](docs/MEASURED_FAN_RESISTANCE_SWEEP.md) — deterministic comparisons of raw measured fan datasets across explicitly hypothetical system-resistance scenarios; includes the browser editor's four-dataset M8 sweep and JSON export.
+- [`docs/MEASURED_FAN_RESISTANCE_SWEEP.md`](docs/MEASURED_FAN_RESISTANCE_SWEEP.md) — CI-verified four-dataset deterministic screening across hypothetical system resistance, including browser controls, a 1,152-scenario result, and the downloadable Actions report artifact.
 - [`schemas/curve-uncertainty-v1.schema.json`](schemas/curve-uncertainty-v1.schema.json) — structural schema for curve uncertainty sidecars.
 
 Keep `main` as the validated integration baseline. Perform ongoing engineering work on focused `wip/<topic>` branches and merge through pull requests after local validation and CI pass. Update the progress log when a milestone changes state or an engineering decision changes.

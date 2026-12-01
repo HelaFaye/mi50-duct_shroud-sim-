@@ -1,6 +1,6 @@
 # Measured-fan parametric system-resistance sensitivity
 
-_Status: deterministic screening engine implemented; all system-resistance values remain explicit hypothetical inputs. No MI50 system curve is measured._
+_Status: deterministic Python/browser screening and the 1,152-case example report are implemented and CI-verified; all system-resistance values remain explicit hypothetical inputs. No MI50 system curve is measured._
 
 ## Purpose
 
@@ -59,6 +59,23 @@ python3 -m analysis.measured_fan_sensitivity \
 ~~~
 
 This grid contains 1,152 scenarios (4 datasets × 9 PWM settings × 4 fan counts × 8 multipliers). It deliberately omits the stalled NF-A12x25 10% table from the common grid. The raw source remains unchanged, and the measured-curve loader continues to reject that setting when explicitly requested.
+
+## Executed default-grid result
+
+The default 1,152-case grid was generated successfully by report workflow [46606563253](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46606563253). The complete JSON, including raw-source SHA-256 values and every scenario row, is available as the [`measured-fan-resistance-screening` Actions artifact](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46606563253/artifacts/15466011900) (artifact ID `15466011900`, 226,231 bytes, expires 2026-12-31).
+
+The run used the documented hypothetical 2 mmH₂O at 50 CFM base reference, measured PWM settings 20–100% in 10-point steps, fan counts 1–4, resistance multipliers 0.25, 0.5, 0.75, 1, 1.5, 2, 3, and 4, and a per-dataset baseline of 100% PWM / two fans / multiplier 1.0.
+
+| Dataset | Baseline total flow | Grid total-flow span | Change vs own baseline | Unique | Multiple | No root | Coincident | Errors |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| NF-A12x25 (25FN4A) | 44.232 CFM | 2.99–88.46 CFM | −93.2% to +100.0% | 288 | 0 | 0 | 0 | 0 |
+| NF-A12x25 HS (25FN125A) | 50.159 CFM | 5.21–100.32 CFM | −89.6% to +100.0% | 288 | 0 | 0 | 0 | 0 |
+| NF-A12x25 G2 (25FN195A) | 47.508 CFM | 4.16–95.02 CFM | −91.2% to +100.0% | 288 | 0 | 0 | 0 | 0 |
+| NF-A14x25 G2 (25FN140A) | 44.454 CFM | 3.25–88.91 CFM | −92.7% to +100.0% | 288 | 0 | 0 | 0 | 0 |
+
+All **1,152/1,152 scenarios** had exactly one isolated mathematical intersection. That is a result for this chosen input grid only; it does not establish how a physical MI50 behaves outside these assumptions. The baseline and flow-span values must not be read as measured airflow limits, probable ranges, uncertainty intervals, or evidence that the fan products are directly interchangeable. The Cybenetics/MI50 fixture pressure-reference compatibility remains unverified.
+
+The matching regression workflow [46606563307](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46606563307) passed Python 3.10/3.12/3.14, 193 Python tests, browser-entry syntax validation, and 23 Node browser tests on each matrix job.
 
 ## Baselines and comparisons
 
