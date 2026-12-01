@@ -8,7 +8,6 @@ _Last updated: 2026-11-30_
 - Stable integration branch: `main`
 - Active engineering branch: `wip/fan-array-digital-twin-architecture`
 - Latest fully CI-validated implementation commit: `15edb83b1017e9a3cac309e636384dc6e27b91d6` (workflow [46540532876](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46540532876) passed all four jobs: Python 3.10/3.12/3.14, browser tests, and Tauri Linux).
-- Current active-branch head: `e6ac0ce9d3414438db00c88556662a44fb98a8b5` (documentation-only follow-up). Its workflow [46540751145](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46540751145) passed all four jobs. The preceding implementation workflow [46540532876](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46540532876) also passed Python 3.10/3.12/3.14 (291 tests per matrix run), 55/55 Node tests, and Tauri Linux.
 - Full CI run [46536802692](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46536802692) passed Python 3.10/3.12/3.14 and Tauri Linux. The earlier controller-port run [46535066862](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46535066862) also passed all four jobs.
 - M2 implementation commit: `828b3c02ccacc761a57549e090563c1108d4c70f`
 - M4 controller/airflow integration commits: `345c3ff` (virtual controller), `9bc3661` (controller-to-airflow bridge), and `c28111f` (test import correction). The full M4 integration workflow [46528803747](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46528803747) passed Python 3.10/3.12/3.14 and Tauri Linux.
