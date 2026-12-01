@@ -134,5 +134,60 @@ class OpenScadGeometryParityTests(unittest.TestCase):
             self.assertAlmostEqual(got, want, places=2)
 
 
+
+
+@unittest.skipUnless(NODE, "Node.js is not installed")
+class JsMeasuredSolverParityTests(unittest.TestCase):
+    def test_browser_measured_solver_matches_python_reference(self):
+        fixture = json.loads(
+            (ROOT / "tests" / "fixtures" / "measured_fan_solver_v1.json").read_text(encoding="utf-8")
+        )
+        from analysis.measured_fan_operating_point import (
+            MeasuredFanCurve, MeasuredFanPoint, solve_measured_operating_points,
+        )
+        python_results = []
+        for item in fixture["cases"]:
+            points = tuple(MeasuredFanPoint(**point) for point in item["curve"]["points"])
+            curve = MeasuredFanCurve(item["curve"]["pwm_percent"], points, item["id"])
+            system = item["system"]
+            if system["type"] == "table":
+                from analysis.fan_operating_point import SystemCurve
+                result = solve_measured_operating_points(
+                    curve, item["fan_count"],
+                    system_curve=SystemCurve(tuple(tuple(point) for point in system["points"]), source=item["id"]),
+                )
+            else:
+                result = solve_measured_operating_points(
+                    curve, item["fan_count"],
+                    system_pressure_mmh2o=system["pressure_mmh2o"],
+                    system_reference_flow_cfm=system["reference_flow_cfm"],
+                )
+            python_results.append(result)
+        completed = subprocess.run(
+            [NODE, str(ROOT / "site" / "tests" / "solve_measured_cases.mjs")],
+            input=json.dumps({"cases": fixture["cases"]}), capture_output=True, text=True,
+            cwd=ROOT, timeout=60, check=True,
+        )
+        browser_results = json.loads(completed.stdout)
+        self.assertEqual(len(browser_results), len(python_results))
+        for expected, actual in zip(python_results, browser_results):
+            self.assertEqual(actual["status"], expected["status"])
+            self.assertEqual(actual["mathematical_intersection_count"], expected["mathematical_intersection_count"])
+            self.assertEqual(actual["common_flow_domain_cfm"], expected["common_flow_domain_cfm"])
+            self.assertEqual(actual["coincident_segments_total_flow_cfm"], expected["coincident_segments_total_flow_cfm"])
+            self.assertEqual(len(actual["roots"]), len(expected["roots"]))
+            for actual_root, expected_root in zip(actual["roots"], expected["roots"]):
+                for key in (
+                    "total_flow_cfm", "per_fan_flow_cfm", "fan_static_pressure_mmh2o",
+                    "system_pressure_drop_mmh2o", "pressure_residual_mmh2o",
+                    "interpolated_fan_speed_rpm", "per_fan_current_a", "per_fan_power_w",
+                    "array_current_a_estimate", "array_power_w_estimate",
+                ):
+                    self.assertTrue(
+                        math.isclose(actual_root[key], expected_root[key], rel_tol=1e-12, abs_tol=1e-12),
+                        f"{key}: JS {actual_root[key]!r} vs Python {expected_root[key]!r}",
+                    )
+
+
 if __name__ == "__main__":
     unittest.main()
