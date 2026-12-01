@@ -7,7 +7,6 @@ import { generateScad } from './scad.js';
 import { FANS } from './fan_data.js';
 import { MEASURED_FANS } from './measured_fan_data.js';
 import { loadMeasuredFanCurve, solveMeasuredOperatingPoints } from './measured_fan_solver.js';
-import { bladePassPitch } from './acoustics.js';
 import {
   CFM_TO_M3_S, acousticBudget, affinityScale, fanCurve, interpolateElectrical, sampleCurves,
   solveOperatingPoint, systemCurve,
@@ -21,7 +20,6 @@ const $ = (id) => document.getElementById(id);
 const DEFAULT_SIM = {
   fan_id: FANS[0].id, rpm_mode: 'rated', rpm: FANS[0].rpm, system_mode: 'quadratic',
   ref_pressure_mmh2o: 2, ref_flow_cfm: 50, table_text: '', duct_k: 0, measured_pwm_percent: 100,
-  blade_count: 0,
   heat_load_w: 300, density_kg_m3: 1.204, cp_j_kg_k: 1006,
 };
 
@@ -135,7 +133,6 @@ function syncControls() {
   $('sim-heat').value = state.sim.heat_load_w;
   $('sim-rho').value = state.sim.density_kg_m3;
   $('sim-cp').value = state.sim.cp_j_kg_k;
-  $('sim-blade-count').value = state.sim.blade_count > 0 ? state.sim.blade_count : '';
 }
 
 let rebuildTimer = 0;
@@ -300,13 +297,6 @@ function renderMeasuredSimulation(fanData) {
         [prefix+'Mean sleeve velocity',fmt(velocity,2)+' m/s'],
         [prefix+'Pressure residual',fmt(root.pressure_residual_mmh2o,8)+' mmH₂O'],
       );
-      if(Number.isSafeInteger(s.blade_count)&&s.blade_count>0){
-        const pitch=bladePassPitch(s.blade_count,root.interpolated_fan_speed_rpm);
-        rows.push(
-          [prefix+'Blade-pass frequency',fmt(pitch.frequencyHz,2)+' Hz'],
-          [prefix+'Nearest equal-tempered pitch',pitch.noteName+' ('+(pitch.centsFromNote>=0?'+':'')+fmt(pitch.centsFromNote,1)+' cents)'],
-        );
-      }
     }
     if(result.coincident_segments_total_flow_cfm.length){
       rows.push(['Coincident intervals',result.coincident_segments_total_flow_cfm
@@ -324,7 +314,6 @@ function renderMeasuredSimulation(fanData) {
     if(fanData.frame_mm!==state.params.fan_size_mm)caveats.push('fan frame '+fanData.frame_mm+' mm differs from shroud '+state.params.fan_size_mm+' mm');
     if(curve.maxAdjacentPressureIncreaseMmaq>0)caveats.push('raw pressure reversals are retained; inspect source-report and uncertainty context');
     if(result.status==='coincident_segment')caveats.push('coincident interval: the intersection is not isolated');
-    if(s.blade_count!==0&&(!Number.isSafeInteger(s.blade_count)||s.blade_count<1))caveats.push('blade-pass pitch screen requires a positive integer blade count');
     status.className='sim-status warning';
     status.textContent=result.status+': '+result.mathematical_intersection_count
       +' isolated mathematical intersection(s) in the common supplied domain. '+caveats.join('; ')+'.';
@@ -410,13 +399,6 @@ function updateSimulation() {
     ];
     if(electrical)metricRows.push(['Fan electrical (12 V)',fmt(electrical.power_w*fanCount,2)+' W, '+fmt(electrical.current_a*fanCount,2)+' A total']);
     else if(fanData.electrical)metricRows.push(['Fan electrical','outside measured RPM range']);
-    if(Number.isSafeInteger(s.blade_count)&&s.blade_count>0){
-      const pitch=bladePassPitch(s.blade_count,fanData.rpm*inputs.ratio);
-      metricRows.push(
-        ['Blade-pass frequency',fmt(pitch.frequencyHz,2)+' Hz'],
-        ['Nearest equal-tempered pitch',pitch.noteName+' ('+(pitch.centsFromNote>=0?'+':'')+fmt(pitch.centsFromNote,1)+' cents)'],
-      );
-    }
     renderMetrics(metrics,metricRows);
     const flags=[];
     if(mismatch)flags.push('fan curve frame ('+fanData.frame_mm+' mm) differs from the shroud ('+state.params.fan_size_mm+' mm)');
@@ -457,7 +439,7 @@ function bindSimControls() {
   syncMeasuredPwmOptions();
   const map={
     'sim-fan':['fan_id',String],'sim-rpm-mode':['rpm_mode',String],'sim-rpm':['rpm',Number],
-    'sim-measured-pwm':['measured_pwm_percent',Number],'sim-blade-count':['blade_count',Number],
+    'sim-measured-pwm':['measured_pwm_percent',Number],
     'sim-system-mode':['system_mode',String],'sim-ref-p':['ref_pressure_mmh2o',Number],'sim-ref-q':['ref_flow_cfm',Number],
     'sim-table-text':['table_text',String],'sim-duct-k':['duct_k',Number],'sim-heat':['heat_load_w',Number],
     'sim-rho':['density_kg_m3',Number],'sim-cp':['cp_j_kg_k',Number],

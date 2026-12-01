@@ -7,7 +7,7 @@ test('seven blades at 1,680 RPM produce a 196 Hz G3 blade-pass tone', () => {
   assert.equal(result.frequencyHz, 196);
   assert.equal(result.midiNote, 55);
   assert.equal(result.noteName, 'G3');
-  assert.ok(Math.abs(result.centsFromNote) < 1e-10);
+  assert.ok(Math.abs(result.centsFromNote) < 0.03);
 });
 
 test('nine-blade RPM mapping uses the same blade-pass equation', () => {

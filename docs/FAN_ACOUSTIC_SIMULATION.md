@@ -8,9 +8,7 @@ The fan operating-point simulator now has a small blade-pass-frequency (BPF) scr
 
 For a rotor with a user-supplied blade count (B) and operating speed (RPM):
 
-[
-f_{BPF}=\frac{B\times RPM}{60}
-]
+`f_BPF = blade_count × RPM / 60`
 
 The UI also reports the nearest equal-tempered note using A4 = 440 Hz and its signed tuning deviation in cents. This makes a steady operating point comparable with the note contour in the fan-audio handoff.
 
