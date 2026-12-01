@@ -16,7 +16,7 @@ test('measured fan controls use a separate raw-data solver path',()=>{
  assert.match(app,/currentFanIsMeasured/);
  assert.match(app,/Measured-curve v1 does not include the separate shroud-loss coefficient/);
  assert.match(app,/coincident_segment/);
- assert.match(app,/multiple_intersections/);
+ assert.match(app,/renderMeasuredSimulation/);
  assert.match(app,/source_sha256/);
  assert.match(data,/export const MEASURED_FANS/);
 });
