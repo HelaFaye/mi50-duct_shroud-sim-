@@ -41,7 +41,7 @@ Keep `main` as the validated integration baseline. Perform ongoing engineering w
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000/site/>. Every geometry change rebuilds a watertight mesh and an equivalent OpenSCAD model, and re-solves the operating point with a port of the Python solver. Cooler inlet dimensions and system resistance defaults are placeholders until you measure your card; see [`docs/SHROUD_EDITOR.md`](docs/SHROUD_EDITOR.md).
+Then open <http://localhost:8000/site/>. Every shroud geometry change rebuilds a watertight mesh and an equivalent OpenSCAD model, and re-solves the operating point with a port of the Python solver. The separate fan-envelope selector is a source-backed external-dimension preview only; it does not change fan-curve selection or shroud exports. Cooler inlet dimensions and system resistance defaults are placeholders until you measure your card; see [`docs/SHROUD_EDITOR.md`](docs/SHROUD_EDITOR.md).
 
 ## Run the tests
 

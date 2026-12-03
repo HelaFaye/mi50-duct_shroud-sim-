@@ -97,7 +97,34 @@ The triple-slim listing contains a size-description contradiction and the BA blo
 4. For P8 Slim triple-fan layout, use the official 2D drawing for the 80 × 15 mm fan envelope and inspect the Printables file dimensions before assuming the community shroud takes that exact fan.
 5. Keep source CAD out of Git until the applicable license explicitly permits redistribution and the model is relevant to a tested use case. Do not turn a visual/reference model into manufacturing or simulation geometry when the source forbids it.
 
-## 5. What this does not establish
+## 5. Initial browser fan-envelope library
+
+The editor's contextual 3D preview offers source-backed external envelopes.
+It draws transparent rectangular frame bounds and, only where a manufacturer
+drawing supplies them, mounting-hole datum rings. It deliberately does not
+draw a rotor, hub, motor, bearing, stator, internal frame detail, or airflow
+passage.
+
+| Preview record | Published external envelope | Mounting data included | Evidence and applicability |
+|---|---:|---|---|
+| ARCTIC P8 Slim PWM PST | 80 × 80 × 15 mm | 71.5 mm pitch; Ø4.4 mm holes | Product-specific 2D drawing, revision 2024-05-28; 80 mm mounting drawing revision 2024-06-20 |
+| ARCTIC P9 Max | 92 × 92 × 25 mm | 82.5 mm pitch; Ø4.4 mm holes | P9 Series 2D drawing, revision 2024-09-06, linked from the P9 Max documentation; preserve the series/product applicability caveat |
+| Delta PFB0924DHEP0 | 92 × 92 × 38 mm | Not included in this preview record | Exact part-number product specification; official STEP download is linked, not imported |
+| Delta PFB0812UHE-F00 | 80 × 80 × 38 mm | Not included in this preview record | Exact part-number product specification; 3-lead tach variant, not a 4-wire PWM substitute |
+| Delta PFB0612UHE-F00 | 60 × 60 × 38 mm | Not included in this preview record | Exact part-number product specification; 3-lead tach variant, not a 4-wire PWM substitute |
+
+The selected preview envelope is stored independently of shroud geometry
+parameters and the fan-curve selector. Frame-size or known mounting-pattern
+mismatches are surfaced as warnings; unknown mounting coordinates are not
+filled from a generic pattern. Selecting a model does not modify the shroud
+mesh, solver data, STL, or OpenSCAD export.
+
+This is an initial library, not a complete fan catalogue. ARCTIC P8 Max,
+P12 Max, and P14 Max remain candidates for later inclusion after their
+product-specific drawing dimensions and mounting-pattern applicability are
+transcribed and reviewed.
+
+## 6. What this does not establish
 
 - No fan has been selected or physically identified for the four-port hub.
 - No candidate's STEP model has been shown to fit the actual MI50 board, cooler, carrier, or shroud.

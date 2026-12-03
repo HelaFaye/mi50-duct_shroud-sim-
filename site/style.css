@@ -241,3 +241,18 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8p
 .sensitivity-response-table { min-width: 920px; }
 .sensitivity-response-table td { font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) { .sensitivity-response-charts { grid-template-columns: minmax(0, 1fr); } }
+
+
+/* Manufacturer-sourced fan envelope selector (context overlay only). */
+.fan-envelope-control {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.9rem 0 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line, #d8dee5);
+  border-radius: 0.65rem;
+  background: var(--panel, rgba(255,255,255,0.45));
+}
+.fan-envelope-control label { display: grid; gap: 0.35rem; font-weight: 600; }
+.fan-envelope-control select { width: 100%; }
+.fan-envelope-control .field-note { margin: 0; }
