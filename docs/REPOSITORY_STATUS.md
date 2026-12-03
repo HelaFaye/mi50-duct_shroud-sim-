@@ -66,6 +66,17 @@ git diff --check
 - The current fan model assumes identical parallel fans with equal flow sharing and one fixed-speed steady-state fan curve.
 - No uncertainty interval is defensible until the curve and instrument uncertainty inputs, distributions, and correlations are explicitly supplied.
 
+## Current photogrammetry additions (2026-12-02)
+
+The original scope audit's photogrammetry entry described only the original scale-fitting script. The focused branch \`wip/mi50-photogrammetry-reconstruction\` now also contains:
+
+- \`scripts/photogrammetry_landmark_report.py\`: reads named reconstruction landmarks, optionally resolves CloudCompare indexed picks, verifies the exact dense-cloud path and SHA-256, fits a weighted uniform scale from independently checked axis/plane references, establishes a right-handed MI50 frame, and emits requested dimensions with source hashes and reference-coverage flags.
+- Templates for named landmarks, scale constraints, dimension pairs, and a reconstruction manifest under \`data/\`.
+- \`docs/PHOTOGRAMMETRY_RECONSTRUCTION_HANDOFF.md\`: capture/calibration, COLMAP sparse/dense workflow, CloudCompare picking, scale references, and independent physical acceptance procedure.
+- Fourteen focused synthetic tests are integrated into the normal Python CI matrix.
+
+This is a software/procedure capability only. The repository still contains no actual MI50 photo set, camera-calibration artifact, COLMAP reconstruction, dense point cloud, or photogrammetry-derived MI50 dimensions. Existing envelope estimates remain unmodified. See the M10 entry in [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) and [PROGRESS.md](PROGRESS.md).
+
 ## Development tracking
 
 The current plan and work log are maintained in:
