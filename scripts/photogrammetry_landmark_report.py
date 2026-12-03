@@ -79,7 +79,7 @@ def load_landmarks(path: Path, picked_path: Path | None = None) -> dict[str, dic
         fid, index = row["feature_id"], row["point_index"]
         if not fid or fid in result or not index.isdigit():
             raise ValueError(f"{path}: empty/duplicate feature_id or invalid point_index at line {row['_line']}")
-        for key in ("feature_name", "component", "source_cloud", "selection_method"):
+        for key in ("feature_name", "component", "source_cloud", "source_photo_ids", "selection_method"):
             if not row[key]:
                 raise ValueError(f"{path}: {key} is required at line {row['_line']}")
         role = row["datum_role"].lower()
@@ -99,6 +99,8 @@ def load_landmarks(path: Path, picked_path: Path | None = None) -> dict[str, dic
         result[fid] = {**row, "xyz": xyz, "datum_role": role}
     if not result:
         raise ValueError(f"{path}: no landmarks; a blank template is not measurement data")
+    if len({item["source_cloud"] for item in result.values()}) != 1:
+        raise ValueError(f"{path}: all landmarks must come from one source cloud/reconstruction")
     return result
 
 
@@ -154,10 +156,11 @@ def scale_references(path: Path, landmarks: dict[str, dict[str, Any]]):
             raise ValueError(f"{path}: reference {rid} has zero reconstructed length")
         axis = row["axis_or_plane"].lower()
         independent = row["independent_check"].lower() in YES
-        if independent:
-            if axis not in METRICS:
-                raise ValueError(f"{path}: unsupported axis_or_plane {axis!r} in reference {rid}")
-            axes.update(set(axis) if axis != "3d" else {"x", "y", "z"})
+        if not independent:
+            raise ValueError(f"{path}: scale reference {rid} is not independently checked; do not use it to fit scale")
+        if axis not in METRICS:
+            raise ValueError(f"{path}: unsupported axis_or_plane {axis!r} in reference {rid}")
+        axes.update(set(axis) if axis != "3d" else {"x", "y", "z"})
         refs.append({**row, "model_distance": model_distance, "known": known, "uncertainty": uncertainty,
                      "independent": independent})
     if sum(r["independent"] for r in refs) < 2 or len(axes) < 2:
@@ -227,8 +230,8 @@ def build_report(scale_path: Path, landmark_path: Path, dimension_path: Path,
         dimension_rows.append({"dimension_id": did, "dimension_name": row["dimension_name"], "component": row["component"],
             "feature_a_id": a, "feature_b_id": b, "axis_or_plane": metric,
             "delta_mm": dict(zip(("x", "y", "z"), delta)), "distance_mm": value,
-            "euclidean_3d_distance_mm": norm(delta), "scale_axes_independently_checked": sorted(needed & axes),
-            "scale_axis_validation_complete": needed.issubset(axes), "notes": row["notes"]})
+            "euclidean_3d_distance_mm": norm(delta), "declared_independent_reference_axes": sorted(needed & axes),
+            "reference_axis_coverage_complete": needed.issubset(axes), "notes": row["notes"]})
     if not dimension_rows:
         raise ValueError(f"{dimension_path}: no dimension pairs supplied")
 
@@ -245,14 +248,16 @@ def build_report(scale_path: Path, landmark_path: Path, dimension_path: Path,
     return {"schema_version": 1, "result_status": "reconstruction_derived_unvalidated",
         "interpretation": "Derived from manually picked reconstruction points and a uniform scale fit. Point-picking and reconstruction uncertainty are not quantified; physically verify fit-critical dimensions.",
         "scale": {"model_unit": model_unit, "mm_per_model_unit": factor, "reference_count": len(refs),
-            "independently_checked_axes": sorted(axes), "all_three_axes_independently_checked": {"x", "y", "z"}.issubset(axes),
+            "declared_independent_reference_axes": sorted(axes),
+            "all_three_axes_have_declared_independent_references": {"x", "y", "z"}.issubset(axes),
             "weighted_rms_scale_residual_mm": weighted_rms, "maximum_absolute_scale_residual_percent": max_percent,
             "references": ref_output}, "coordinate_frame": frame_info,
         "inputs": {name: {"path": str(path), "sha256": sha256(path)} for name, path in inputs.items()},
         "landmarks": output_landmarks, "dimensions": dimension_rows,
         "limitations": ["One uniform scale is assumed; anisotropic distortion is not corrected.",
             "Datum quality and coordinate-picking uncertainty are not estimated.",
-            "A dimension's scale_axis_validation_complete flag must be true before relying on its axes.",
+            "Reference-axis coverage is based on operator declarations in the CSV, not an automatic direction check.",
+            "A dimension's reference_axis_coverage_complete flag must be true before relying on all its axes.",
             "Reflective, occluded, repeated, or sub-resolution details require direct physical metrology.",
             "This report is not manufacturing CAD, a fluid mesh, CFD input, or a thermal result."]}
 
