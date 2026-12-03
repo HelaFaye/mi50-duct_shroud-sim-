@@ -11,7 +11,7 @@ The main implemented capabilities are:
 - Fan/system operating-point calculation in `analysis/fan_operating_point.py`.
 - Manufacturer-workbook-derived ARCTIC P9 Max 4300 RPM numerical P–Q curve, with the prior manual digitization retained for comparison.
 - A header-only measured MI50 system-curve template in `data/system_curves/`.
-- Weighted photogrammetry scale fitting in `scripts/photogrammetry_scale_fit.py`.
+- Weighted photogrammetry scale fitting in `scripts/photogrammetry_scale_fit.py`, plus a reconstruction-to-landmark measurement report in `scripts/photogrammetry_landmark_report.py` (software workflow only; no MI50 capture/reconstruction is present).
 - MI50 envelope, public-source, physical-measurement, and photogrammetry documentation under `docs/` and at the repository root.
 - A parametric shroud editor and in-browser operating-point/acoustic simulation under `site/`, with watertight STL and OpenSCAD export (see [`docs/SHROUD_EDITOR.md`](docs/SHROUD_EDITOR.md)).
 - Automated unit tests under `tests/` and GitHub Actions under `.github/workflows/`.
@@ -29,6 +29,7 @@ The engineering roadmap, milestone acceptance criteria, branching policy, and cu
 - [`docs/UNCERTAINTY_MODEL_SPEC.md`](docs/UNCERTAINTY_MODEL_SPEC.md) — accepted M1 v1.0 uncertainty-data and propagation contract.
 - [`docs/M2_UNCERTAINTY_ENGINE.md`](docs/M2_UNCERTAINTY_ENGINE.md) — M2 v1 uncertainty-engine operation, report semantics, and limitations.
 - [`docs/MI50_SYSTEM_CURVE_MEASUREMENT.md`](docs/MI50_SYSTEM_CURVE_MEASUREMENT.md) — system-resistance measurement boundaries, raw data capture, reduction, and acceptance gates.
+- [`docs/PHOTOGRAMMETRY_RECONSTRUCTION_HANDOFF.md`](docs/PHOTOGRAMMETRY_RECONSTRUCTION_HANDOFF.md) — specimen-specific capture, COLMAP reconstruction, CloudCompare landmark selection, scale-reference requirements, and dimension-report workflow.
 - [`docs/MEASURED_FAN_RESISTANCE_SWEEP.md`](docs/MEASURED_FAN_RESISTANCE_SWEEP.md) — CI-verified four-dataset deterministic screening across hypothetical system resistance, including browser controls, a 1,152-scenario result, the downloadable Actions report artifact, and M9 airflow/electrical trade-off charts.
 - [`schemas/curve-uncertainty-v1.schema.json`](schemas/curve-uncertainty-v1.schema.json) — structural schema for curve uncertainty sidecars.
 
@@ -50,7 +51,7 @@ The project uses Python's standard library for its analysis and tests; no third-
 python3 -m unittest discover -s tests -v
 ```
 
-The combined Python suite currently contains 193 tests covering the deterministic solver, measured-curve solver, sensitivity and uncertainty engines, electrical model, fan datasets, and photogrammetry scale fitting. The browser modules have 27 Node tests (`node --test site/tests/*.test.mjs`), including the full 1,152-scenario measured-fan sweep. GitHub Actions runs both suites on Python 3.10, 3.12, and 3.14 for pushes and pull requests.
+The combined Python suite currently contains 207 tests covering the deterministic solver, measured-curve solver, sensitivity and uncertainty engines, electrical model, fan datasets, photogrammetry scale fitting, and landmark-derived geometry reporting. The current CI matrix reports one optional geometry-parity skip when Node.js and OpenSCAD are not both available. The browser modules have 27 Node tests (`node --test site/tests/*.test.mjs`), including the full 1,152-scenario measured-fan sweep. GitHub Actions runs both suites on Python 3.10, 3.12, and 3.14 for pushes and pull requests.
 
 ## Fan/system operating-point solver
 
