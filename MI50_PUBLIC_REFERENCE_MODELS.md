@@ -53,7 +53,11 @@ The photograph shows two visually distinct finned regions. It does not establish
 
 These sources do not establish minimum CFM, minimum duct section, factory hole coordinates, fin pitch/thickness, heatsink pressure drop, identical 16GB/32GB internals, or controlled acoustic/thermal superiority.
 
-## 5. Fan component CAD inventory\n\nFan-body STEP downloads, manufacturer 2D drawings, and community shroud/adapter models are tracked separately in [`docs/FAN_CAD_MODEL_CATALOG.md`](docs/FAN_CAD_MODEL_CATALOG.md). Do not confuse a fan component model with a GPU shroud model, or a visual/placement CAD file with validated manufacturing or CFD geometry.\n\n## 6. CAD policy
+## 5. Fan component CAD inventory
+
+Fan-body STEP downloads, manufacturer 2D drawings, and community shroud/adapter models are tracked separately in [`docs/FAN_CAD_MODEL_CATALOG.md`](docs/FAN_CAD_MODEL_CATALOG.md). Do not confuse a fan component model with a GPU shroud model, or a visual/placement CAD file with validated manufacturing or CFD geometry.
+
+## 6. CAD policy
 
 1. Keep AMD's 267 mm / Full Height / Double Slot as common published packaging constraints.
 2. Keep teardown-derived internal geometry under a 16GB specimen identity.
