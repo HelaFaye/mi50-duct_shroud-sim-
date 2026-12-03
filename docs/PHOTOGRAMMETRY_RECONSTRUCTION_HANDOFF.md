@@ -46,7 +46,7 @@ The capture and reconstruction artifacts are recorded with:
 
 ## 2. Reconstruct with COLMAP
 
-COLMAP is the selected starting pipeline because its CLI exposes feature extraction, matching, sparse mapping, image undistortion, PatchMatch stereo, and fused-cloud export. Use the same pinned COLMAP build for a session and record its exact version and build backend in the manifest.
+COLMAP is the selected starting pipeline because its CLI exposes feature extraction, matching, sparse mapping, image undistortion, PatchMatch stereo, and fused-cloud export. The reproducible command examples below target the released COLMAP 4.2.1 CLI; the live documentation site follows the development branch and already identifies itself as 4.3.0.dev0 on 2026-12-01. Use one exact pinned build per session and record its version, commit/build backend, and all command arguments in the manifest. Do not silently substitute the moving development build.
 
 Example CPU sparse pipeline for a small, overlapping still-image set (run each command separately and inspect its result):
 
@@ -72,6 +72,8 @@ colmap mapper \\
 
 colmap model_analyzer --path "$WORKSPACE/sparse/0"
 \`\`\`
+
+If no reliable prior intrinsic calibration is available, omit the three `ImageReader` overrides and let COLMAP estimate intrinsics; do not invent placeholder camera parameters. For known calibration, the documented `ImageReader.single_camera`, `camera_model`, and `camera_params` options insert the intrinsics before matching; bundle adjustment can still refine them unless the relevant parameter groups are fixed. Inspect the final `cameras.txt` and record whether and how intrinsics were refined.
 
 Do not assume that the mapper's first output is automatically the best model. Inspect the sparse-model folders, registered image count, reprojection statistics, camera intrinsics, camera positions, and whether the card is reconstructed as one connected component. Preserve all candidate models and record why one was selected.
 
@@ -125,7 +127,7 @@ The tool constructs a right-handed frame and rejects a +Z reference that is copl
 
 Fill \`data/photogrammetry_landmark_scale_constraints_template.csv\`. Each row identifies two named landmarks, the independently known physical distance between them, its stated uncertainty, and the axis/plane that distance checks.
 
-The report tool requires at least two independently checked reference lengths on different axes/planes. Use measured caliper distances with instrument/resolution/uncertainty recorded, or a manufacturer-published dimension only when its exact applicability and tolerance/uncertainty are defensible. Do not invent a tolerance to make the tool run. A nominal 267 mm board length is a useful overall cross-check, but it is not a complete 3D scale-validation set and should not be assigned an invented uncertainty.
+The report tool requires at least two independently checked reference lengths on different axes/planes. It projects each reconstructed landmark pair into the selected card-coordinate axis/plane (X, Y, Z, XY, XZ, YZ, or 3D) before fitting scale, so an X-only reference is not fitted against an out-of-plane 3D chord. Use measured caliper distances with instrument/resolution/uncertainty recorded, or a manufacturer-published dimension only when its exact applicability and tolerance/uncertainty are defensible. Do not invent a tolerance to make the tool run. A nominal 267 mm board length is a useful overall cross-check, but it is not a complete 3D scale-validation set and should not be assigned an invented uncertainty.
 
 Prefer references that cover X, Y, and Z, at more than one height/plane. The tool marks each requested dimension with \`scale_axis_validation_complete\`; any false value means at least one axis of that requested dimension lacks an independent scale reference. Do not use such a dimension as a fit-critical CAD constraint.
 
