@@ -1,6 +1,6 @@
 # MI50 cooling project progress
 
-_Last updated: 2026-12-01_
+_Last updated: 2026-12-02_
 
 ## Current baseline
 
@@ -10,6 +10,7 @@ _Last updated: 2026-12-01_
 - Previous measured-fan implementation branch: `wip/uncertainty-aware-operating-point` (latest documentation commit `36df93c50260f1aeab1176a47c88c426fac64aed`).
 - Physical metrology preparation branch: `wip/mi50-system-resistance-metrology` (latest commit `bf695375957115e95f33bfe34bff0ab46a3bbcfe`; CI run [46563794448](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46563794448) passed).
 - Active software branch: `wip/measured-fan-resistance-sweep` (M8 screening and M9 response visualization complete; M7 physical metrology remains open).
+- Fan CAD discovery branch: `wip/fan-cad-model-catalog` (manufacturer STEP/drawing and MI50 community-model sources catalogued; no external CAD binaries are committed).
 - Latest verified M2 implementation commit: `0f8e86976c7053c84b72bf3a4dfdcdf408f52e28`
 - Latest measured-fan browser implementation: `c1bc31e1846d50b96f2c81e36025a57d80f52a21`; CI run [46562282300](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46562282300) passed all three Python/browser matrix jobs.
 - M1: **v1.0 accepted** on 2026-11-21 by instruction to proceed with the v0.2 recommendations without amendments.
@@ -158,6 +159,7 @@ Do not create sidecars with invented uncertainty values or use the engine to cla
 | 2026-11-30 | Verified M8 resistance-sweep regression suite after fixture correction | Commit `b642c4882f332539cf4114b7c55acc0a026dfea3`; CI run [46568925852](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46568925852) passed all three Python versions, with 193 Python tests and 19 browser tests passing in each matrix job. Generated site data and Python compilation checks passed. Physical MI50 system resistance remains unmeasured; screening inputs remain hypothetical. |
 | 2026-12-01 | Completed M8 measured-fan resistance screening and browser grid-summary refinement | Commits `71860e5`, `9890a30`, `ae97ab8`, `4a98d32`, `323986c`, `61fd911`, `f00bb92`, and `aba3e61`. The 1,152-case default grid completed successfully in report workflow [46606563253](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46606563253); artifact [15466011900](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46606563253/artifacts/15466011900) uploaded (226,231 bytes; expires 2026-12-31). All 1,152 cases had unique mathematical intersections (288 per dataset), with zero multiple/no-root/coincident/error cases. Per-dataset baselines, flow spans, and relative changes are recorded in `MEASURED_FAN_RESISTANCE_SWEEP.md` and summarized in the browser editor. Final regression CI [46607656026](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46607656026) passed Python 3.10/3.12/3.14, 193 Python tests, browser-entry syntax check, and 24 browser tests on each matrix job. Software screening is complete; MI50 system resistance and pressure-plane compatibility remain unmeasured.
 | 2026-12-01 | Completed M9 interactive fan resistance-response visualization | Commit `a180e9c1c13aebad940b28ccbaafb9c260c3695d` adds dataset/PWM/fan-count selectors, separate logarithmic airflow and estimated-array-power charts, a scenario detail table, and response extraction that leaves multiple-root cases unresolved. CI [46636628214](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46636628214) passed Python 3.10/3.12/3.14 with 193 Python tests and 27 browser-module tests on each matrix job, plus app syntax and generated-data checks. The view remains a hypothetical system-resistance screen; M7 physical MI50 resistance and pressure-reference compatibility remain unmeasured.
+| 2026-12-02 | Catalogued manufacturer fan CAD and community MI50 shroud models | Added `docs/FAN_CAD_MODEL_CATALOG.md`; verified Noctua public STEP download pages and their restrictions, Delta official STEP pages for three exact PFB part numbers, ARCTIC dimensioned drawing/document pages, and community MI50 shroud/adapter sources with license/fit caveats. No CAD binaries copied into the repository; no hardware measurements or fit validation claimed. PR CI [47021708450](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/47021708450) passed Python 3.10/3.12/3.14: 193 Python tests and 27 browser tests per matrix job, generated-data freshness, and browser-entry syntax. One OpenSCAD geometry-parity test was skipped because Node.js and OpenSCAD were not both available. |
 
 ## Update protocol
 

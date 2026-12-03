@@ -79,14 +79,15 @@ This is an evidence-driven MI50 cooling research snapshot containing fan/system 
 Track original manufacturer fan datasets, public MI50 mechanical references, and toolchain/library revisions used in analysis. Re-check source-document revisions and preserve hashes/digitization provenance.
 
 
-## Branch-specific work focus: measured fan characterization and resistance sweep
+## Branch-specific work focus: fan CAD source catalog
 
-This branch adds measured fan electrical/pressure-response analysis and screening/sweep tooling. Treat raw measurements, source-digitized manufacturer curves, and fitted/derived values as separate artifacts.
+This branch inventories external fan-component CAD, manufacturer dimensional drawings, and community MI50 shroud/adapter models. It does not restore the missing MI50 assembly CAD or add unlicensed vendor binaries.
 
-- Read `data/fan_curves/README.md`, per-fan source/provenance records, `analysis/measured_fan_operating_point.py`, sensitivity/uncertainty modules, and the measured-fan workflow before editing.
-- Never overwrite raw source samples with corrected/interpolated data. Preserve original file hashes, units, fixture, fan model/revision, PWM/RPM condition, instrument calibration, ambient state, and sample ordering.
-- Keep measured system resistance distinct from hypothetical quadratic screening curves. Do not label an instrument sweep or manufacturer curve as MI50 system resistance unless the measurement actually used the MI50 system path.
-- Enforce generating-segment bounds and no-extrapolation. Root-finding must report when the solution lies outside supported data rather than extending a curve.
-- Preserve screening versus acceptance labels. A workflow that selects candidate fans from curves is not a physical fan qualification or thermal result.
-- Retain raw sweep output and per-run metadata; report uncertainty, rejected samples, fit residuals, and sensitivity. Do not reduce multiple runs to an unweighted average when sample counts/weights differ.
-- Extend existing test and measured-screening workflows with parser/solver fixtures. Physical measurements remain manual/hardware evidence with traceable calibration.
+- Read `docs/FAN_CAD_MODEL_CATALOG.md`, `PUBLIC_SOURCES.md`, `MI50_PUBLIC_REFERENCE_MODELS.md`, and the relevant candidate fan-data provenance before adding or changing model references.
+- Distinguish fan-body STEP files from 2D manufacturer drawings and from GPU shroud/adapter assemblies. Record exact part number, revision, units, file format, source URL, and evidence type.
+- Check the exact source license and vendor restrictions before downloading, copying, transforming, committing, or redistributing CAD. A public download link is not an open license.
+- Noctua public CAD is for reference, visualization, and integration only; do not use it for performance simulation, 3D printing, manufacture, or product reproduction. See the official policy linked in the catalogue.
+- ARCTIC 2D drawings establish only their labelled dimensions. Any project-derived envelope must not invent internal geometry, blade shape, motor/bearing construction, or flow boundaries.
+- Delta STEP files are linked at the manufacturer's product page. Do not commit or mirror them without an applicable redistribution grant; preserve their exact part-number identity. Three-lead/tach variants are not four-wire PWM substitutes.
+- Community shroud models are design precedents, not MI50 fit validation. Preserve unresolved dimensional conflicts (including 80/90 mm listing discrepancies) and do not reuse models with missing/unclear licensing without permission.
+- Do not claim CAD fit, airflow, thermal, or acoustic validation from a visual model. Physical geometry remains specimen-specific; CFD requires separate geometry, mesh, and boundary-condition evidence.
