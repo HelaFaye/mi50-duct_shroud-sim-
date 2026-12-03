@@ -69,8 +69,8 @@ class PhotogrammetryLandmarkReportTests(unittest.TestCase):
         dimensions = {item["dimension_id"]: item for item in report["dimensions"]}
         self.assertAlmostEqual(dimensions["board_length"]["distance_mm"], 200.0)
         self.assertAlmostEqual(dimensions["board_height"]["distance_mm"], 80.0)
-        self.assertFalse(dimensions["diagonal"]["scale_axis_validation_complete"])
-        self.assertEqual(report["scale"]["independently_checked_axes"], ["x", "y"])
+        self.assertFalse(dimensions["diagonal"]["reference_axis_coverage_complete"])
+        self.assertEqual(report["scale"]["declared_independent_reference_axes"], ["x", "y"])
 
     def test_imports_cloudcompare_point_list_and_hashes_it(self):
         picks = self.root / "picked_points.txt"
@@ -104,7 +104,7 @@ class PhotogrammetryLandmarkReportTests(unittest.TestCase):
         for row in rows:
             row["independent_check"] = "no"
         self._write_csv(self.constraints, list(rows[0].keys()), rows)
-        with self.assertRaisesRegex(ValueError, "independently checked"):
+        with self.assertRaisesRegex(ValueError, "not independently checked"):
             build_report(self.constraints, self.landmarks, self.dimensions)
 
     def test_rejects_wrong_positive_z_datum(self):
@@ -129,6 +129,15 @@ class PhotogrammetryLandmarkReportTests(unittest.TestCase):
         rows[-1]["feature_id"] = "o"
         self._write_csv(self.landmarks, list(rows[0].keys()), rows)
         with self.assertRaisesRegex(ValueError, "duplicate feature_id"):
+            load_landmarks(self.landmarks)
+
+
+    def test_rejects_landmarks_from_multiple_source_clouds(self):
+        with self.landmarks.open(newline="", encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
+        rows[-1]["source_cloud"] = "different-state.ply"
+        self._write_csv(self.landmarks, list(rows[0].keys()), rows)
+        with self.assertRaisesRegex(ValueError, "one source cloud"):
             load_landmarks(self.landmarks)
 
     def test_rejects_bad_datum_geometry(self):
