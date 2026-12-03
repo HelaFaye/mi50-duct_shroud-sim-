@@ -1,6 +1,6 @@
 # MI50 cooling project progress
 
-_Last updated: 2026-12-01_
+_Last updated: 2026-12-02_
 
 ## Current baseline
 
@@ -9,7 +9,9 @@ _Last updated: 2026-12-01_
 - Stable baseline commit: `eca4f4493e4df18843932a3e755299645ef1822f`
 - Previous measured-fan implementation branch: `wip/uncertainty-aware-operating-point` (latest documentation commit `36df93c50260f1aeab1176a47c88c426fac64aed`).
 - Physical metrology preparation branch: `wip/mi50-system-resistance-metrology` (latest commit `bf695375957115e95f33bfe34bff0ab46a3bbcfe`; CI run [46563794448](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46563794448) passed).
-- Active software branch: `wip/measured-fan-resistance-sweep` (M8 screening and M9 response visualization complete; M7 physical metrology remains open).
+- Measured-fan screening branch: `wip/measured-fan-resistance-sweep` (M8/M9 software complete; M7 physical system-resistance metrology remains open).
+- Fan CAD source-catalog branch: `wip/fan-cad-model-catalog` (draft PR #2; manufacturer CAD/drawings and community MI50 shroud references catalogued; no fit validation).
+- Active geometry branch: `wip/mi50-photogrammetry-reconstruction` (M10 software/procedure preparation; no real specimen photo set or reconstruction yet).
 - Latest verified M2 implementation commit: `0f8e86976c7053c84b72bf3a4dfdcdf408f52e28`
 - Latest measured-fan browser implementation: `c1bc31e1846d50b96f2c81e36025a57d80f52a21`; CI run [46562282300](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46562282300) passed all three Python/browser matrix jobs.
 - M1: **v1.0 accepted** on 2026-11-21 by instruction to proceed with the v0.2 recommendations without amendments.
@@ -133,6 +135,29 @@ Do not create sidecars with invented uncertainty values or use the engine to cla
 - Numeric chart values are shown only for exactly one isolated mathematical intersection. Missing/no-root/multiple-root/coincident/solver-error scenarios remain gaps and table statuses. The response module never collapses a multiple-root result to an arbitrary root.
 - CI [46636628214](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46636628214) passed Python 3.10, 3.12, and 3.14. Each matrix job passed compilation, generated-site-data freshness, 193 Python tests, `node --check site/js/app.js`, and 27 Node browser-module tests.
 - The response plots are conditional visualizations of hypothetical resistance scenarios. Array electrical power is estimated from per-fan telemetry; no installed MI50 airflow, static-pressure reference compatibility, physical stability, or thermal result is inferred. M7 physical metrology remains open.
+## M10 — MI50 photogrammetry and geometry extraction
+
+**Status: Software/procedure preparation added; physical reconstruction is not started.**
+
+- Branch: \`wip/mi50-photogrammetry-reconstruction\`, based on \`wip/measured-fan-resistance-sweep\`.
+- Added \`scripts/photogrammetry_landmark_report.py\`. It consumes named point picks from one reconstruction/cloud, optionally resolves indices from a CloudCompare ASCII point list, requires four datum landmarks (origin/+X/+Y/+Z), fits a single weighted scale from at least two independently checked references on different axes/planes, transforms points into a right-handed card frame, and reports requested X/Y/Z/plane/3D dimensions.
+- The report records SHA-256 hashes for input CSVs and the optional point-pick export, reference residuals, coordinate-frame definitions, landmark IDs, dimension pairs, and declared scale-axis coverage. It rejects mixed source clouds, duplicate/missing landmarks, invalid datum geometry, unverified scale references, and malformed dimensions. The coverage flags represent operator declarations; they do not prove that a physical caliper reference was correctly aligned.
+- Added templates: \`data/photogrammetry_landmarks_template.csv\`, \`data/photogrammetry_landmark_scale_constraints_template.csv\`, \`data/photogrammetry_dimension_pairs_template.csv\`, and \`data/photogrammetry_reconstruction_manifest_template.json\`.
+- Added \`tests/test_photogrammetry_landmark_report.py\` with nine synthetic cases covering scale and coordinate transforms, CloudCompare index resolution/hash capture, missing point IDs, multi-axis scale-reference rules, independent-check requirements, wrong +Z datum, invalid dimension landmark, duplicate IDs, and cross-cloud provenance.
+- Added \`docs/PHOTOGRAMMETRY_RECONSTRUCTION_HANDOFF.md\` with a COLMAP/CloudCompare workflow and hardware evidence gates; linked the tool/templates from \`docs/PHOTOGRAMMETRY_WORKFLOW.md\`. Local specimen image/workspace/export directories are ignored by \`.gitignore\`.
+- A scratch test harness exercised nine test cases and Python compilation during development. This was not a full repository checkout run; CI on the committed branch is the authoritative integrated check.
+- Public teardown images were checked as qualitative references. They are different disassembly states and lack the overlapping views/calibration/scale records required for photogrammetry. They have not been used to derive dimensions.
+- **No actual MI50 capture session, calibration artifact, COLMAP sparse/dense model, point cloud, or geometry measurement is present.** The JSON output status is always \`reconstruction_derived_unvalidated\`; no values in \`data/mi50_envelope.json\` have been promoted or changed.
+
+### Physical work still required
+
+1. Identify one actual specimen and record SKU, board/cooler revision, and assembly state.
+2. Capture a calibrated, overlapping image set; preserve originals, EXIF, hashes, and photo IDs.
+3. Run COLMAP sparse reconstruction and review camera calibration, registered-image fraction, connected components, and reprojection errors.
+4. Produce a dense cloud with a verified supported backend; do not assume gfx906 HIP dense reconstruction works.
+5. Pick landmarks from that single cloud, establish the card coordinate frame, and enter real independently checked dimensions/uncertainties.
+6. Review the generated report and independently measure fit-critical interfaces before using the results in CAD.
+
 ## Progress log
 
 | Date | Change | Evidence / result |
@@ -158,6 +183,8 @@ Do not create sidecars with invented uncertainty values or use the engine to cla
 | 2026-11-30 | Verified M8 resistance-sweep regression suite after fixture correction | Commit `b642c4882f332539cf4114b7c55acc0a026dfea3`; CI run [46568925852](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46568925852) passed all three Python versions, with 193 Python tests and 19 browser tests passing in each matrix job. Generated site data and Python compilation checks passed. Physical MI50 system resistance remains unmeasured; screening inputs remain hypothetical. |
 | 2026-12-01 | Completed M8 measured-fan resistance screening and browser grid-summary refinement | Commits `71860e5`, `9890a30`, `ae97ab8`, `4a98d32`, `323986c`, `61fd911`, `f00bb92`, and `aba3e61`. The 1,152-case default grid completed successfully in report workflow [46606563253](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46606563253); artifact [15466011900](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46606563253/artifacts/15466011900) uploaded (226,231 bytes; expires 2026-12-31). All 1,152 cases had unique mathematical intersections (288 per dataset), with zero multiple/no-root/coincident/error cases. Per-dataset baselines, flow spans, and relative changes are recorded in `MEASURED_FAN_RESISTANCE_SWEEP.md` and summarized in the browser editor. Final regression CI [46607656026](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46607656026) passed Python 3.10/3.12/3.14, 193 Python tests, browser-entry syntax check, and 24 browser tests on each matrix job. Software screening is complete; MI50 system resistance and pressure-plane compatibility remain unmeasured.
 | 2026-12-01 | Completed M9 interactive fan resistance-response visualization | Commit `a180e9c1c13aebad940b28ccbaafb9c260c3695d` adds dataset/PWM/fan-count selectors, separate logarithmic airflow and estimated-array-power charts, a scenario detail table, and response extraction that leaves multiple-root cases unresolved. CI [46636628214](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46636628214) passed Python 3.10/3.12/3.14 with 193 Python tests and 27 browser-module tests on each matrix job, plus app syntax and generated-data checks. The view remains a hypothetical system-resistance screen; M7 physical MI50 resistance and pressure-reference compatibility remain unmeasured.
+
+| 2026-12-02 | Prepared MI50 photogrammetry landmark-to-dimension workstream | Branch `wip/mi50-photogrammetry-reconstruction`; added report tool, nine synthetic tests, four data templates, reconstruction handoff, workflow link, and local-workspace ignores. No actual specimen capture, COLMAP reconstruction, dense cloud, or derived MI50 dimensions exist. Physical capture/calibration/reconstruction and independent metrology remain open. |
 
 ## Update protocol
 
