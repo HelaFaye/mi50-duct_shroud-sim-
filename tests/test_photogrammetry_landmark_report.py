@@ -111,6 +111,10 @@ class PhotogrammetryLandmarkReportTests(unittest.TestCase):
             rows = list(csv.DictReader(handle))
         rows[1]["axis_or_plane"] = "x"
         self._write_csv(self.constraints, list(rows[0].keys()), rows)
+        with self.landmarks.open(newline="", encoding="utf-8") as handle:
+            landmark_rows = list(csv.DictReader(handle))
+        landmark_rows[5]["x_model"] = "2"
+        self._write_csv(self.landmarks, list(landmark_rows[0].keys()), landmark_rows)
         with self.assertRaisesRegex(ValueError, "different axes/planes"):
             build_report(self.constraints, self.landmarks, self.dimensions)
 
