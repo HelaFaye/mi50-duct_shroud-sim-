@@ -210,8 +210,15 @@ def sha256(path: Path) -> str:
 
 
 def build_report(scale_path: Path, landmark_path: Path, dimension_path: Path,
-                 model_unit: str = "model unit", picked_path: Path | None = None) -> dict[str, Any]:
+                 source_cloud_path: Path, model_unit: str = "model unit",
+                 picked_path: Path | None = None) -> dict[str, Any]:
     landmarks = load_landmarks(landmark_path, picked_path)
+    if not source_cloud_path.is_file():
+        raise ValueError(f"source cloud does not exist or is not a file: {source_cloud_path}")
+    expected_cloud = source_cloud_path.resolve()
+    recorded_clouds = {Path(item["source_cloud"]).expanduser().resolve() for item in landmarks.values()}
+    if recorded_clouds != {expected_cloud}:
+        raise ValueError("landmark source_cloud paths must all match --source-cloud exactly")
     origin, frame_axes, frame_info = establish_frame(landmarks)
     refs, axes = scale_references(scale_path, landmarks, frame_axes)
     constraints = [Constraint(r["reference_id"], r["model_distance"], r["known"], r["uncertainty"]) for r in refs]
@@ -255,7 +262,8 @@ def build_report(scale_path: Path, landmark_path: Path, dimension_path: Path,
             "known_distance_mm": r["known"], "uncertainty_mm": r["uncertainty"],
             "axis_or_plane": r["axis_or_plane"], "independent_check": r["independent"],
             "residual_mm": fit["residual_mm"], "residual_percent": fit["residual_percent"], "notes": r["notes"]})
-    inputs = {"scale_constraints_csv": scale_path, "landmarks_csv": landmark_path, "dimension_pairs_csv": dimension_path}
+    inputs = {"scale_constraints_csv": scale_path, "landmarks_csv": landmark_path,
+              "dimension_pairs_csv": dimension_path, "source_cloud": source_cloud_path}
     if picked_path:
         inputs["cloudcompare_picks"] = picked_path
     return {"schema_version": 1, "result_status": "reconstruction_derived_unvalidated",
@@ -280,12 +288,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--scale-constraints", required=True, type=Path)
     parser.add_argument("--landmarks", required=True, type=Path)
     parser.add_argument("--dimensions", required=True, type=Path)
+    parser.add_argument("--source-cloud", required=True, type=Path,
+                        help="exact dense cloud used for all landmark picks; recorded and SHA-256 hashed")
     parser.add_argument("--picked-points", type=Path, help="CloudCompare ASCII point list: index,x,y,z")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--model-unit", default="model unit")
     args = parser.parse_args(argv)
     try:
-        report = build_report(args.scale_constraints, args.landmarks, args.dimensions, args.model_unit, args.picked_points)
+        report = build_report(args.scale_constraints, args.landmarks, args.dimensions,
+                              args.source_cloud, args.model_unit, args.picked_points)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     except (OSError, ValueError) as exc:
