@@ -1,6 +1,6 @@
 # MI50 close-range photogrammetry and dimensional reconstruction
 
-Research snapshot: 2026-11-20. This is the capture and validation protocol for building revision-specific mechanical references from photographs. A reconstructed mesh is evidence, not automatically a dimensionally accurate CAD model.
+Research snapshot: 2026-12-02. This is the capture and validation protocol for building revision-specific mechanical references from photographs. A reconstructed mesh is evidence, not automatically a dimensionally accurate CAD model.
 
 ## 1. What photogrammetry can and cannot recover
 
@@ -156,3 +156,19 @@ python3 scripts/photogrammetry_scale_fit.py data/photogrammetry_scale_constraint
 ```
 
 The template is intentionally blank; the command will ask for at least two valid rows. Example input values should be copied from actual measurements and the reconstructed model, not from the placeholder values in this document.
+
+
+## 13. Landmark-based measurement workflow
+
+The original scale fitter remains useful for fitting a scale from an already measured list of 3D reference distances. For a practical dense-cloud workflow, use the newer [PHOTOGRAMMETRY_RECONSTRUCTION_HANDOFF.md](PHOTOGRAMMETRY_RECONSTRUCTION_HANDOFF.md), which defines the COLMAP → CloudCompare point-picking → landmark report path.
+
+New project inputs:
+
+- \`data/photogrammetry_reconstruction_manifest_template.json\`
+- \`data/photogrammetry_landmarks_template.csv\`
+- \`data/photogrammetry_landmark_scale_constraints_template.csv\`
+- \`data/photogrammetry_dimension_pairs_template.csv\`
+
+The executable report tool is \`scripts/photogrammetry_landmark_report.py\`. It consumes a single reconstruction's CloudCompare indexed point-list export, named features, at least two independently checked known-distance pairs on different axes/planes, four card-coordinate datum points, and requested feature pairs. It emits a JSON report with SHA-256 hashes for the source CSVs, exact dense cloud, and optional CloudCompare point-pick export; scale residuals; transformed coordinates; dimensions; and per-dimension declared scale-axis coverage. Single-axis references are distinguished from XY/XZ/YZ plane references and 3D lengths; a plane or 3D reference does not automatically count as independent coverage of each component axis. Every landmark's source-cloud path must match the exact `--source-cloud` input. The coverage flag is based on operator declarations; it does not independently establish that the physical reference dimensions were correctly aligned or measured.
+
+The new code has synthetic regression tests only. There is still no MI50 image capture session, calibration result, COLMAP sparse/dense reconstruction, point cloud, or geometry measurement in the repository. Do not change the status of any \`data/mi50_envelope.json\` estimate until an actual specimen reconstruction and independent physical checks support it.

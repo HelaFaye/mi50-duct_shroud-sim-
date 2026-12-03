@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "specimen": {
+    "specimen_id": "",
+    "sku_memory_gb": null,
+    "board_vendor": "",
+    "pcb_revision": "",
+    "vbios_part_number": "",
+    "cooler_identifier": "",
+    "asset_state": "",
+    "notes": ""
+  },
+  "capture": {
+    "session_id": "",
+    "capture_log_csv": "",
+    "image_root_local_only": "",
+    "image_count": null,
+    "original_image_hash_manifest": "",
+    "camera_make_model": "",
+    "lens_id": "",
+    "focal_length_equivalent_mm": null,
+    "focus_mode": "",
+    "exposure_notes": "",
+    "lighting_notes": ""
+  },
+  "camera_calibration": {
+    "calibration_method": "",
+    "calibration_target_id": "",
+    "measured_target_spacing_mm": null,
+    "camera_model": "",
+    "image_width_px": null,
+    "image_height_px": null,
+    "intrinsics": [],
+    "calibration_reprojection_error_px": null,
+    "calibration_artifact_path": "",
+    "calibration_artifact_sha256": ""
+  },
+  "reconstruction": {
+    "software": "COLMAP",
+    "version": "",
+    "build_backend": "",
+    "compute_device": "",
+    "commands_argv": [],
+    "database_sha256": "",
+    "registered_image_count": null,
+    "registered_image_fraction": null,
+    "sparse_model_path": "",
+    "sparse_model_sha256_manifest": "",
+    "dense_cloud_path": "",
+    "dense_cloud_sha256": "",
+    "mesh_path": null,
+    "mesh_sha256": null,
+    "reprojection_error_px": null,
+    "notes": ""
+  },
+  "coordinate_frame": {
+    "origin_feature_id": "",
+    "positive_x_feature_id": "",
+    "positive_y_feature_id": "",
+    "positive_z_feature_id": "",
+    "positive_x_definition": "I/O bracket toward distal card end",
+    "positive_y_definition": "PCIe edge-finger datum toward top edge",
+    "positive_z_definition": "normal to PCB toward component/cooler side"
+  },
+  "measurement_inputs": {
+    "landmarks_csv": "",
+    "cloudcompare_point_list_export": "",
+    "scale_constraints_csv": "",
+    "dimension_pairs_csv": "",
+    "independent_check_log": ""
+  },
+  "measurement_output": {
+    "report_json": "",
+    "report_sha256": "",
+    "result_status": "not_run"
+  },
+  "quality_review": {
+    "alignment_reviewed": false,
+    "scale_residuals_reviewed": false,
+    "axis_coverage_reviewed": false,
+    "independent_dimensions_checked": false,
+    "fit_critical_dimensions_approved": false,
+    "reviewer": "",
+    "review_date": "",
+    "limitations": ""
+  }
+}
