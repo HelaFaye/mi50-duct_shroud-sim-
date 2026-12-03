@@ -79,14 +79,17 @@ This is an evidence-driven MI50 cooling research snapshot containing fan/system 
 Track original manufacturer fan datasets, public MI50 mechanical references, and toolchain/library revisions used in analysis. Re-check source-document revisions and preserve hashes/digitization provenance.
 
 
-## Branch-specific work focus: measured fan characterization and resistance sweep
+## Branch-specific work focus: MI50 photogrammetry and dimensional reconstruction
 
-This branch adds measured fan electrical/pressure-response analysis and screening/sweep tooling. Treat raw measurements, source-digitized manufacturer curves, and fitted/derived values as separate artifacts.
+This branch develops the specimen-specific image-capture, reconstruction, scaling, landmark, and dimension-report workflow. It does not contain an actual MI50 photogrammetry capture or validated geometry.
 
-- Read `data/fan_curves/README.md`, per-fan source/provenance records, `analysis/measured_fan_operating_point.py`, sensitivity/uncertainty modules, and the measured-fan workflow before editing.
-- Never overwrite raw source samples with corrected/interpolated data. Preserve original file hashes, units, fixture, fan model/revision, PWM/RPM condition, instrument calibration, ambient state, and sample ordering.
-- Keep measured system resistance distinct from hypothetical quadratic screening curves. Do not label an instrument sweep or manufacturer curve as MI50 system resistance unless the measurement actually used the MI50 system path.
-- Enforce generating-segment bounds and no-extrapolation. Root-finding must report when the solution lies outside supported data rather than extending a curve.
-- Preserve screening versus acceptance labels. A workflow that selects candidate fans from curves is not a physical fan qualification or thermal result.
-- Retain raw sweep output and per-run metadata; report uncertainty, rejected samples, fit residuals, and sensitivity. Do not reduce multiple runs to an unweighted average when sample counts/weights differ.
-- Extend existing test and measured-screening workflows with parser/solver fixtures. Physical measurements remain manual/hardware evidence with traceable calibration.
+- Read \`docs/PHOTOGRAMMETRY_WORKFLOW.md\` and \`docs/PHOTOGRAMMETRY_RECONSTRUCTION_HANDOFF.md\` before changing the reconstruction or measurement pipeline.
+- Keep each specimen, SKU, board/cooler revision, and physical state in a separate capture/reconstruction session. Never merge assembled, deshrouded, and cooler-removed states or mix 16 GB/32 GB variants.
+- Preserve original photos, EXIF, calibration artifacts, image/source hashes, COLMAP databases/models, dense clouds, and command/version manifests. Local captures and intermediate reconstruction outputs are specimen data; do not commit them by default or publish serial numbers.
+- Distinguish camera calibration, sparse SfM, dense reconstruction, landmark picking, scale fitting, dimension extraction, and independent physical validation. Success at one stage does not prove later stages.
+- Use only independently measured/published dimensions with documented applicability, datums, instruments, and uncertainty as scale constraints. Never invent uncertainty to satisfy the scale fitter. A nominal envelope dimension does not by itself establish a complete 3D scale.
+- Do not combine landmark picks from separate point clouds. Retain the source cloud hash and source photo IDs for each landmark.
+- Treat right-handed datum selection, scale residuals, and declared axis coverage as reviewable evidence. Operator declarations in CSV do not independently prove that a scale reference was aligned correctly.
+- Photogrammetry is not authoritative for hidden interfaces, fine/repetitive fin geometry, narrow gaps, thermal-pad compression, or reflective/occluded features. Use appropriate direct metrology for fit-critical and airflow-critical dimensions.
+- Keep reconstruction-derived dimensions labelled unvalidated until independently checked. Do not update \`data/mi50_envelope.json\`, manufacture fit-critical CAD, or claim CFD-ready geometry from an unverified point cloud.
+- COLMAP dense stereo requires a supported backend. Do not assume MI50 gfx906 HIP support merely because the generic COLMAP build supports HIP; record exact build/backend and use a tested compatible host or separately validated alternative.
