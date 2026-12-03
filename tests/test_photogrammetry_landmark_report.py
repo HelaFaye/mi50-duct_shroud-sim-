@@ -84,6 +84,22 @@ class PhotogrammetryLandmarkReportTests(unittest.TestCase):
         self.assertAlmostEqual(report["scale"]["mm_per_model_unit"], 10.0)
         self.assertEqual(report["inputs"]["cloudcompare_picks"]["sha256"], hashlib.sha256(picks.read_bytes()).hexdigest())
 
+    def test_axis_reference_uses_projection_not_3d_chord(self):
+        with self.landmarks.open(newline="", encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
+        # Add an intentional out-of-plane offset to the X reference pair.
+        # The X-axis physical reference remains 200 mm and must not be fit
+        # against the longer 3D chord.
+        rows[4]["z_model"] = "13"
+        self._write_csv(self.landmarks, list(rows[0].keys()), rows)
+        report = build_report(self.constraints, self.landmarks, self.dimensions)
+        self.assertAlmostEqual(report["scale"]["mm_per_model_unit"], 10.0)
+        x_ref = next(r for r in report["scale"]["references"] if r["reference_id"] == "length")
+        self.assertAlmostEqual(x_ref["model_distance_projected"], 20.0)
+        self.assertGreater(x_ref["model_distance_3d"], x_ref["model_distance_projected"])
+        dimensions = {item["dimension_id"]: item for item in report["dimensions"]}
+        self.assertAlmostEqual(dimensions["board_length"]["distance_mm"], 200.0)
+
     def test_rejects_missing_cloudcompare_point_index(self):
         picks = self.root / "picked_points.txt"
         picks.write_text("index,x,y,z\n0,1,2,3\n", encoding="utf-8")
