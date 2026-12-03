@@ -1,6 +1,6 @@
 # Public-source research register
 
-Research snapshot: 2026-11-20. This is a living evidence register, not a substitute for dimensional inspection or fan testing. Each claim below is tagged by evidence quality.
+Research snapshot: 2026-12-02. This is a living evidence register, not a substitute for dimensional inspection or fan testing. Each claim below is tagged by evidence quality.
 
 ## Evidence labels
 
@@ -163,6 +163,18 @@ All maximum airflow values below are free-air endpoints; maximum static-pressure
 - Manufacturer datasheet: <https://www.delta-fan.com/Download/Spec/PFB1212UHE-F00.pdf>
 - Product listing / availability: <https://www.digikey.com/en/products/detail/delta-electronics/PFB1212UHE-F00/11563883>
 - Specs: 12 V; 5500 RPM; 252.85 CFM; 35.877 mmH₂O; 66.5 dBA; 48 W. Its catalogue P–Q curve and dimension drawing are in the datasheet; the drawing specifies 120 × 120 × 38 mm and 105 mm mounting-hole spacing. Acoustic measurements are in free air in an anechoic chamber, with the microphone 1 m from the intake. A distributor currently lists this exact F00 variant as obsolete, so availability must be checked; do not plan a production design around it before obtaining a source.
+
+
+## Fan CAD and mechanical-reference inventory (2026-12-02)
+
+A detailed fan-component CAD and MI50 adapter inventory is maintained in [`docs/FAN_CAD_MODEL_CATALOG.md`](docs/FAN_CAD_MODEL_CATALOG.md). Highlights from the current source review:
+
+- Noctua provides official STEP downloads for NF-A9 PWM, NF-A12x25 PWM/G2, and NF-A14 PWM/G2. Noctua limits these to reference/visualization/integration and explicitly excludes performance simulation and 3D printing; some impeller/internal features are modified. Do not use them for CFD, acoustics, fan reproduction, or printing.
+- Delta provides exact manufacturer STEP downloads for PFB0924DHEP0, PFB0812UHE-F00, and PFB0612UHE-F00. The latter two are three-lead tach variants, not four-wire PWM replacements. PFB0924DHEP0 is 24 V, 38 mm thick and an industrial high-noise/high-power model.
+- ARCTIC P8 Slim/P8/P9/P12/P14 documentation exposes dimensioned 2D drawings and mounting-hole references; no official STEP file was located in the product download pages reviewed.
+- Community shroud/adapter models are listed with explicit license and fit caveats. Some listings have no standard license or conflicting 80/90 mm fan descriptions; do not reuse or treat those dimensions as established.
+
+No manufacturer complete MI50 card/heatsink/shroud STEP model was located. All external CAD assets remain linked at their source and are not copied into this repository.
 
 ## Thermal and airflow modelling implications
 

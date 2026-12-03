@@ -16,7 +16,7 @@ The main implemented capabilities are:
 - A parametric shroud editor and in-browser operating-point/acoustic simulation under `site/`, with watertight STL and OpenSCAD export (see [`docs/SHROUD_EDITOR.md`](docs/SHROUD_EDITOR.md)).
 - Automated unit tests under `tests/` and GitHub Actions under `.github/workflows/`.
 
-The following deliverables are **not present in this checkout**: the original OpenSCAD reference models and reference STL meshes, the earlier duct-sizing script, fan-catalog CSV, and a CFD-ready geometry/boundary-condition package. (The parametric editor generates new shroud STL/OpenSCAD files; it is not a restoration of the original models.) They must be restored from their authoritative source or developed in separate changes before the repository can be described as containing them.
+The following deliverables are **not present in this checkout**: the original MI50 OpenSCAD reference models and reference STL meshes, the earlier duct-sizing script, fan-catalog CSV, and a CFD-ready geometry/boundary-condition package. A separate source catalogue links some manufacturer fan STEP files and drawings, but those external files are not stored here and are not substitutes for the missing MI50 assembly models. (The parametric editor generates new shroud STL/OpenSCAD files; it is not a restoration of the original models.) They must be restored from their authoritative source or developed in separate changes before the repository can be described as containing them.
 
 See [`docs/REPOSITORY_STATUS.md`](docs/REPOSITORY_STATUS.md) for the audited inventory and continuation boundaries. Fan-data provenance and extraction are recorded in [`docs/ARCTIC_P9_MAX_CURVE_PROVENANCE.md`](docs/ARCTIC_P9_MAX_CURVE_PROVENANCE.md).
 
@@ -30,6 +30,7 @@ The engineering roadmap, milestone acceptance criteria, branching policy, and cu
 - [`docs/M2_UNCERTAINTY_ENGINE.md`](docs/M2_UNCERTAINTY_ENGINE.md) — M2 v1 uncertainty-engine operation, report semantics, and limitations.
 - [`docs/MI50_SYSTEM_CURVE_MEASUREMENT.md`](docs/MI50_SYSTEM_CURVE_MEASUREMENT.md) — system-resistance measurement boundaries, raw data capture, reduction, and acceptance gates.
 - [`docs/MEASURED_FAN_RESISTANCE_SWEEP.md`](docs/MEASURED_FAN_RESISTANCE_SWEEP.md) — CI-verified four-dataset deterministic screening across hypothetical system resistance, including browser controls, a 1,152-scenario result, the downloadable Actions report artifact, and M9 airflow/electrical trade-off charts.
+- [`docs/FAN_CAD_MODEL_CATALOG.md`](docs/FAN_CAD_MODEL_CATALOG.md) — manufacturer STEP downloads, dimensioned fan drawings, MI50 shroud precedents, and source/license limitations; vendor CAD files are linked, not redistributed.
 - [`schemas/curve-uncertainty-v1.schema.json`](schemas/curve-uncertainty-v1.schema.json) — structural schema for curve uncertainty sidecars.
 
 Keep `main` as the validated integration baseline. Perform ongoing engineering work on focused `wip/<topic>` branches and merge through pull requests after local validation and CI pass. Update the progress log when a milestone changes state or an engineering decision changes.
