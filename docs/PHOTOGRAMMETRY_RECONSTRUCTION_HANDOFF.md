@@ -18,12 +18,12 @@ Commit the capture log, provenance manifest, named landmark/constraint/dimension
 
 ## What can be reused from public sources
 
-Diego Strebel's MI50 article (25 June 2025) includes an assembled-card image, an image after outer-shroud removal, and a vapor-chamber view. It documents teardown context and is licensed CC BY-SA 4.0. The images are not a photogrammetry sequence: they do not form an overlapping orbit of one unchanged object, span different disassembly states, and do not include a calibrated scale/camera record. The author also states that the 32 GB variant is not owned by them. Use the page as a qualitative reference and provenance source, not as a reconstruction dataset or evidence for 32 GB internals:
+Diego Strebel's MI50 article (25 June 2025) includes an exposed-PCB view, a view after outer-shroud removal with the cooler still installed, and a detached vapor-chamber view. It documents teardown context and is licensed CC BY-SA 4.0. The images are not a photogrammetry sequence: they do not form an overlapping orbit of one unchanged object, span different disassembly states, and do not include a calibrated scale/camera record. The author also states that the 32 GB variant is not owned by them. Use the page as a qualitative reference and provenance source, not as a reconstruction dataset or evidence for 32 GB internals:
 
 - [MI50 teardown and article](https://diegostrebel.com/posts/instinct_mi_50/)
-- [Assembled card image](https://diegostrebel.com/images/InstinctMI50/InstinctMI50.jpg)
+- [Exposed PCB image](https://diegostrebel.com/images/InstinctMI50/InstinctMI501.jpg)
 - [Deshrouded card image](https://diegostrebel.com/images/InstinctMI50/MI50_noshroud.jpg)
-- [Vapor-chamber image](https://diegostrebel.com/images/InstinctMI50/MI50_vaporchamber.jpg)
+- [Detached vapor-chamber image](https://diegostrebel.com/images/InstinctMI50/MI50_Cooler.jpg)
 
 Do not mix these images into a new reconstruction with photographs of another card or another mechanical state.
 
@@ -155,7 +155,7 @@ python3 scripts/photogrammetry_landmark_report.py \\
   --output results/<session>-geometry-measurements.json
 \`\`\`
 
-The report stores the source CSV/point-pick hashes, scale factor, reference residuals, card coordinate frame, transformed landmark coordinates, requested dimensions, and per-dimension axis-coverage flags. The tool refuses missing landmarks, duplicate references, invalid datums, one-axis-only scale references, invalid values, and unsupported dimension metrics.
+The report stores the source CSV/point-pick hashes, scale factor, reference residuals, card coordinate frame, transformed landmark coordinates, requested dimensions, and per-dimension declared axis-coverage flags. Every scale-reference row must be independently checked; unchecked candidates are rejected rather than silently used in the scale fit. All landmarks must originate from one source cloud/reconstruction. The tool refuses missing landmarks, duplicate references, invalid datums, one-axis-only scale references, invalid values, and unsupported dimension metrics.
 
 The report status is always \`reconstruction_derived_unvalidated\`. It does not estimate 3D point-picking uncertainty, reconstruction uncertainty, lens/model bias, or a final dimensional confidence interval. Its weighted scale-reference residual is a diagnostic, not the uncertainty of every reported dimension. A smooth dense surface or low reprojection error does not prove a mechanically accurate surface.
 
