@@ -1,5 +1,6 @@
 // MI50 shroud editor: wires parameters, geometry, simulation, and exports.
-import { buildShroudMesh, meshVolume, toBinarySTL } from './geometry.js';
+import { FAN_SCREW_SPACING_MM, buildShroudMesh, meshVolume, toBinarySTL } from './geometry.js';
+import { DEFAULT_FAN_ENVELOPE_ID, FAN_ENVELOPES, getFanEnvelope } from './fan_envelopes.js';
 import {
   GROUPS, PARAMETERS, defaultParameters, normalizeParameters, validateParameters,
 } from './params.js';
@@ -26,14 +27,14 @@ const DEFAULT_SIM = {
   heat_load_w: 300, density_kg_m3: 1.204, cp_j_kg_k: 1006,
 };
 
-const state = { params: defaultParameters(), sim: { ...DEFAULT_SIM }, mesh: null, validation: null, simResult: null };
+const state = { params: defaultParameters(), sim: { ...DEFAULT_SIM }, fanEnvelopeId: DEFAULT_FAN_ENVELOPE_ID, mesh: null, validation: null, simResult: null };
 let viewer = null;
 let lastSensitivityReport = null;
 
 // ------------------------------------------------------------ persistence
 
 function encodeState() {
-  const json = JSON.stringify({ params: state.params, sim: state.sim });
+  const json = JSON.stringify({ params: state.params, sim: state.sim, fanEnvelopeId: state.fanEnvelopeId });
   return btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
@@ -45,6 +46,7 @@ function decodeState(text) {
 function applyLoaded(data) {
   if (!data || typeof data !== 'object') return;
   state.params = normalizeParameters(data.params || data);
+  state.fanEnvelopeId = getFanEnvelope(data.fanEnvelopeId)?.id || DEFAULT_FAN_ENVELOPE_ID;
   const sim = { ...DEFAULT_SIM };
   for (const [k, v] of Object.entries(data.sim || {})) {
     if (!(k in DEFAULT_SIM)) continue;
@@ -79,6 +81,59 @@ function download(name, data, type) {
 }
 
 // --------------------------------------------------------------- controls
+
+function bindFanEnvelopeControl() {
+  const select = $('fan-envelope');
+  select.replaceChildren(...FAN_ENVELOPES.map((e) => new Option(
+    `${e.manufacturer} ${e.model} — ${e.frame_width_mm} × ${e.frame_height_mm} × ${e.depth_mm} mm`, e.id,
+  )));
+  select.value = state.fanEnvelopeId;
+  select.addEventListener('change', () => {
+    state.fanEnvelopeId = getFanEnvelope(select.value)?.id || DEFAULT_FAN_ENVELOPE_ID;
+    update();
+  });
+}
+
+function renderFanEnvelopeNote() {
+  const e = getFanEnvelope(state.fanEnvelopeId) || getFanEnvelope(DEFAULT_FAN_ENVELOPE_ID);
+  const hole = Number.isFinite(e.mounting_hole_pitch_mm)
+    ? `${e.mounting_hole_pitch_mm} mm pitch, Ø${e.mounting_hole_diameter_mm} mm holes`
+    : 'mounting-hole coordinates not represented';
+  const note = $('fan-envelope-note');
+  note.replaceChildren(
+    document.createTextNode(`${e.source_note} Published envelope: ${e.frame_width_mm} × ${e.frame_height_mm} × ${e.depth_mm} mm; ${hole}. ${e.control_wiring}. Preview only: no rotor, hub, motor, or airflow geometry. Source: `),
+    Object.assign(document.createElement('a'), {href:e.source_url,target:'_blank',rel:'noopener',textContent:e.source_label}),
+  );
+  if (e.reference_url) note.append(
+    document.createTextNode(' · '),
+    Object.assign(document.createElement('a'), {
+      href:e.reference_url,target:'_blank',rel:'noopener',
+      textContent:e.reference_url.endsWith('.stp')?'manufacturer STEP download':'mounting drawing / product documentation',
+    }),
+  );
+}
+
+function fanEnvelopeWarnings() {
+  const e = getFanEnvelope(state.fanEnvelopeId);
+  if (!e) return [];
+  const warnings = [];
+  if (e.frame_width_mm !== state.params.fan_size_mm || e.frame_height_mm !== state.params.fan_size_mm) {
+    warnings.push(`Selected ${e.manufacturer} ${e.model} frame (${e.frame_width_mm} × ${e.frame_height_mm} mm) does not match the ${state.params.fan_size_mm} mm shroud fan-cell setting; check the actual interface.`);
+  }
+  if (Number.isFinite(e.mounting_hole_pitch_mm)) {
+    const shroudPitch = FAN_SCREW_SPACING_MM[state.params.fan_size_mm];
+    if (Math.abs(e.mounting_hole_pitch_mm - shroudPitch) > 1e-9) {
+      warnings.push(`Fan mounting pitch (${e.mounting_hole_pitch_mm} mm) differs from shroud hole pitch (${shroudPitch} mm).`);
+    }
+    if (Number.isFinite(e.mounting_hole_diameter_mm) &&
+        Math.abs(e.mounting_hole_diameter_mm - state.params.screw_hole_diameter_mm) > 1e-9) {
+      warnings.push(`Fan mounting-hole diameter (Ø${e.mounting_hole_diameter_mm} mm) differs from shroud hole diameter (Ø${state.params.screw_hole_diameter_mm} mm).`);
+    }
+  } else {
+    warnings.push(`No mounting-hole dimensions are included for ${e.manufacturer} ${e.model}; screw alignment is unverified.`);
+  }
+  return warnings;
+}
 
 function buildControls() {
   const form = $('controls');
@@ -125,6 +180,7 @@ function buildControls() {
 
 function syncControls() {
   for (const spec of PARAMETERS) $(`p-${spec.id}`).value = state.params[spec.id];
+  $('fan-envelope').value = state.fanEnvelopeId;
   $('sim-fan').value = state.sim.fan_id;
   syncMeasuredPwmOptions();
   $('sim-rpm-mode').value = state.sim.rpm_mode;
@@ -173,7 +229,9 @@ function updateGeometry() {
   const items = [
     ...validation.errors.map((m) => ['error', m]),
     ...validation.warnings.map((m) => ['warning', m]),
+    ...fanEnvelopeWarnings().map((m) => ['warning', m]),
   ];
+  renderFanEnvelopeNote();
   if (!items.length) items.push(['ok', 'Geometry is valid and within the dual-slot, full-height envelope.']);
   list.replaceChildren(...items.map(([cls, m]) => Object.assign(document.createElement('li'), { className: cls, textContent: m })));
   for (const spec of PARAMETERS) {
@@ -216,7 +274,7 @@ function updateGeometry() {
   $('export-summary').textContent = `${state.mesh.triangleCount.toLocaleString()} triangles, closed and consistently wound. OpenSCAD model renders to the same solid.`;
   if (viewer) {
     message.hidden = true;
-    viewer.update(state.mesh, state.mesh.dimensions, state.params);
+    viewer.update(state.mesh, state.mesh.dimensions, state.params, state.fanEnvelopeId);
   }
 }
 
@@ -660,6 +718,7 @@ function bindActions() {
   $('reset').addEventListener('click', () => {
     state.params = defaultParameters();
     state.sim = { ...DEFAULT_SIM };
+    state.fanEnvelopeId = DEFAULT_FAN_ENVELOPE_ID;
     history.replaceState(null, '', location.pathname);
     syncControls();
     update();
@@ -677,6 +736,7 @@ function update() {
 
 async function init() {
   loadInitial();
+  bindFanEnvelopeControl();
   buildControls();
   bindSimControls();
   syncControls();

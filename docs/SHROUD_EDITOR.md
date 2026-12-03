@@ -19,6 +19,10 @@ from a pinned CDN URL for the 3D preview only). It combines:
    `K · ½ρv²` evaluated at the sleeve's inner area taken from the geometry.
 4. **Acoustic budget.** A first-order SPL budget (identical uncorrelated
    point sources, inverse-square distance loss, energy summation).
+5. **Fan envelope context.** A source-backed fan selector displays published
+   external frame dimensions and mounting datums where available. It is
+   separate from the aerodynamic curve selector and is excluded from STL and
+   OpenSCAD shroud exports; no internal fan geometry is synthesized.
 
 ## Running it
 

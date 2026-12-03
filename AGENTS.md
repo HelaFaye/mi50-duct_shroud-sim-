@@ -79,15 +79,14 @@ This is an evidence-driven MI50 cooling research snapshot containing fan/system 
 Track original manufacturer fan datasets, public MI50 mechanical references, and toolchain/library revisions used in analysis. Re-check source-document revisions and preserve hashes/digitization provenance.
 
 
-## Branch-specific work focus: fan CAD source catalog
+## Branch-specific work focus: source-backed fan external envelopes
 
-This branch inventories external fan-component CAD, manufacturer dimensional drawings, and community MI50 shroud/adapter models. It does not restore the missing MI50 assembly CAD or add unlicensed vendor binaries.
+This branch adds a minimal browser-side library of manufacturer-published fan frame envelopes for contextual visualization. It does not import vendor CAD, infer hidden fan geometry, or qualify an MI50 fit.
 
-- Read `docs/FAN_CAD_MODEL_CATALOG.md`, `PUBLIC_SOURCES.md`, `MI50_PUBLIC_REFERENCE_MODELS.md`, and the relevant candidate fan-data provenance before adding or changing model references.
-- Distinguish fan-body STEP files from 2D manufacturer drawings and from GPU shroud/adapter assemblies. Record exact part number, revision, units, file format, source URL, and evidence type.
-- Check the exact source license and vendor restrictions before downloading, copying, transforming, committing, or redistributing CAD. A public download link is not an open license.
-- Noctua public CAD is for reference, visualization, and integration only; do not use it for performance simulation, 3D printing, manufacture, or product reproduction. See the official policy linked in the catalogue.
-- ARCTIC 2D drawings establish only their labelled dimensions. Any project-derived envelope must not invent internal geometry, blade shape, motor/bearing construction, or flow boundaries.
-- Delta STEP files are linked at the manufacturer's product page. Do not commit or mirror them without an applicable redistribution grant; preserve their exact part-number identity. Three-lead/tach variants are not four-wire PWM substitutes.
-- Community shroud models are design precedents, not MI50 fit validation. Preserve unresolved dimensional conflicts (including 80/90 mm listing discrepancies) and do not reuse models with missing/unclear licensing without permission.
-- Do not claim CAD fit, airflow, thermal, or acoustic validation from a visual model. Physical geometry remains specimen-specific; CFD requires separate geometry, mesh, and boundary-condition evidence.
+- Read `docs/FAN_CAD_MODEL_CATALOG.md`, `docs/SHROUD_EDITOR.md`, and `site/js/fan_envelopes.js` before changing the catalog or preview.
+- Keep the selected physical fan envelope independent from aerodynamic P–Q data, electrical telemetry, and generated shroud geometry. It must not silently select a curve or alter STL/OpenSCAD exports.
+- Use only dimensions explicitly published by the exact product specification or a dimensioned drawing whose product applicability is recorded. Keep null/unknown mounting dimensions null; never fill them from a generic frame-size table.
+- Render external frame bounds and documented mounting datums only. Do not synthesize rotor, hub, motor, bearing, blade, stator, internal-frame, or airflow geometry from photographs or typical ratios.
+- Surface frame and known mounting-pattern mismatches in the editor. A preview alignment is not mechanical fit validation, and the overlay is not a CAD model for manufacture or CFD.
+- Preserve source URLs, drawing revision/date, exact part-number identity, evidence class, and restrictions. A vendor STEP link is not permission to mirror or redistribute the file.
+- Do not claim fan-to-shroud fit, MI50 clearance, airflow, thermal, or acoustic validation. Specimen-specific MI50 geometry remains separate and is being addressed through physical metrology/photogrammetry.
