@@ -131,7 +131,7 @@ def cross(a, b):
     return (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
 
 
-def scale_references(path: Path, landmarks: dict[str, dict[str, Any]], origin,
+def scale_references(path: Path, landmarks: dict[str, dict[str, Any]],
                      frame_axes: tuple[tuple[float, float, float], ...]):
     required = {"reference_id", "feature_a_id", "feature_b_id", "known_distance_mm", "uncertainty_mm",
                 "axis_or_plane", "source_photo_ids", "independent_check", "notes"}
@@ -213,7 +213,7 @@ def build_report(scale_path: Path, landmark_path: Path, dimension_path: Path,
                  model_unit: str = "model unit", picked_path: Path | None = None) -> dict[str, Any]:
     landmarks = load_landmarks(landmark_path, picked_path)
     origin, frame_axes, frame_info = establish_frame(landmarks)
-    refs, axes = scale_references(scale_path, landmarks, origin, frame_axes)
+    refs, axes = scale_references(scale_path, landmarks, frame_axes)
     constraints = [Constraint(r["reference_id"], r["model_distance"], r["known"], r["uncertainty"]) for r in refs]
     factor, residuals, weighted_rms, max_percent = fit_scale(constraints)
     coordinates, output_landmarks = {}, []
