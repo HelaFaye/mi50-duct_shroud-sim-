@@ -1,6 +1,6 @@
 # MI50 cooling project development plan
 
-_Last updated: 2026-11-30_
+_Last updated: 2026-12-02_
 
 ## Purpose
 
@@ -13,7 +13,7 @@ The current repository is a solver/photogrammetry snapshot. CAD, reference STL, 
 ### Branching and integration
 
 - `main` is the stable tested integration baseline.
-- Use a focused `wip/<topic>` branch for an active multi-step workstream. The current software workstream is `wip/measured-fan-resistance-sweep`. Physical system-resistance acquisition is separately tracked on `wip/mi50-system-resistance-metrology`; the measured-fan browser implementation remains on `wip/uncertainty-aware-operating-point`.
+- Use a focused `wip/<topic>` branch for an active multi-step workstream. The measured-fan screening workstream is `wip/measured-fan-resistance-sweep`; physical system-resistance acquisition is `wip/mi50-system-resistance-metrology`; measured-fan browser implementation originated on `wip/uncertainty-aware-operating-point`; and specimen-specific photogrammetry reconstruction is `wip/mi50-photogrammetry-reconstruction`.
 - Keep one coherent objective per WIP branch. Split CAD/CFD restoration into separate branches.
 - Push WIP work and integrate through a pull request only after the acceptance gates pass.
 - Do not report a branch as published until `git ls-remote --heads origin <branch>` confirms it.
@@ -45,6 +45,7 @@ For each overlay or focused change, inspect its diff, run `git diff --check`, co
 | M7 | MI50 passive-system resistance metrology and curve qualification | Protocol and capture templates prepared; physical measurements pending | Identified specimen/configuration; calibrated flow and differential-pressure measurements |
 | M8 | Parametric sensitivity analysis of raw measured fan datasets | Complete — Python and browser implementations, 1,152-case report artifact, and CI verified; physical MI50 validation remains separate under M7 | M6 measured-fan solver/data; explicit hypothetical system-resistance scenario grid |
 | M9 | Interactive fan airflow/electrical resistance-response visualization | Complete — logarithmic airflow/power response charts, scenario table, selector behavior, and three-version CI verified | M8 scenario report and measured-fan response data; no new physical inputs |
+| M10 | MI50 specimen photogrammetry reconstruction and landmark-based dimension extraction | Software tooling and procedure prepared; physical capture, reconstruction, and independent metrology pending | Identified specimen/state; calibrated overlapping photographs; reconstruction review; independent scale references and physical checks |
 
 ### M0 — Repository baseline and CI
 
@@ -131,6 +132,23 @@ The separately audited faster exact solver has not been selected or modified by 
 - CI [46636628214](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46636628214) passed Python 3.10, 3.12, and 3.14. Every job passed Python compilation, generated-site-data freshness, all 193 Python tests, `node --check site/js/app.js`, and all 27 browser-module tests.
 
 **Acceptance boundary:** M9 is a visualization/decision-support layer over M8's deterministic, hypothetical scenarios. It does not measure MI50 system resistance, prove static-pressure reference-plane compatibility, identify stable physical operating states, or predict installed airflow or thermal performance. The electrical array series is an estimate based on interpolated per-fan telemetry multiplied by fan count.
+### M10 — MI50 specimen photogrammetry and landmark-derived dimensions
+
+**Software/procedure preparation in progress; no MI50 reconstruction or dimensions have been produced.** The focused branch is \`wip/mi50-photogrammetry-reconstruction\`. The report engine is \`scripts/photogrammetry_landmark_report.py\`; the procedural handoff is [PHOTOGRAMMETRY_RECONSTRUCTION_HANDOFF.md](PHOTOGRAMMETRY_RECONSTRUCTION_HANDOFF.md).
+
+- Capture exactly one specimen and one mechanical state per session. Record SKU, vendor, PCB/cooler revision, state, camera/lens/focus, calibration, image hashes, and source photo IDs. Never mix 16 GB and 32 GB cards or assembled/deshrouded/cooler-removed states.
+- Use the existing [PHOTOGRAMMETRY_WORKFLOW.md](PHOTOGRAMMETRY_WORKFLOW.md) and reconstruction manifest/capture templates. Start with a small overlapping pilot set; inspect sparse alignment and camera calibration before attempting dense reconstruction.
+- The handoff documents a COLMAP sparse reconstruction path and a conditional dense path. Do not assume the MI50 gfx906 HIP device is supported for COLMAP dense stereo; use an explicitly tested backend or evaluate a CPU-capable alternative and record exact versions/options.
+- Select named landmarks from one dense cloud using CloudCompare's indexed point-list export. Preserve the original images, reconstruction outputs, and hashes; do not smooth or simplify source data before dimensional point selection.
+- Scale only from independently checked physical references on more than one axis/plane. Record instruments, uncertainty, datums, and independent verification. The code cannot validate whether operator-declared reference alignments are correct.
+- Derive a right-handed card coordinate frame and named dimensions. Review per-dimension reference-axis coverage and scale residuals; independently measure all fit-critical features before promoting them to \`photogrammetry_scaled\`.
+- Keep fin pitch/thickness/gap, hidden interfaces, pad compression, and reflective/occluded features under direct metrology rather than treating photogrammetry as authoritative.
+- Raw photos and dense reconstructions remain local specimen data by default. Commit only approved metadata, anonymized/provenance-appropriate evidence, and derived reports; never publish serial numbers.
+
+**Current evidence:** the new report tool and templates are software only. Nine synthetic tests were exercised during development; project CI must verify the committed tests. The repository still contains no MI50 photo capture set, calibration artifact, COLMAP model, dense point cloud, or photogrammetry-derived measurement. Do not update \`data/mi50_envelope.json\` estimates until actual reconstruction and independent physical checks exist.
+
+**Acceptance:** specimen/state identity and capture hashes; camera calibration report; inspected sparse/dense reconstruction with image registration statistics; cloud hash; four documented datum points; independently checked scale references spanning axes/planes; residual review; dimension report with source hashes and axis-coverage review; independent instrument checks for fit-critical dimensions; and a reviewed specimen-specific envelope update. Software tests alone do not complete this milestone.
+
 ### M4 — Evidence-based thermal model progression
 
 The existing `P/(rho * cp * Q)` result is an ideal bulk-air energy balance, not a GPU junction, HBM, VRM, or heatsink-base temperature.
