@@ -1,2 +1,9 @@
 *.pyc
 /results/*.json
+
+
+# Local photogrammetry captures and reconstruction workspaces are specimen data.
+# Keep raw images, COLMAP databases/models, dense clouds and mesh exports out of Git.
+/data/photogrammetry/captures/
+/data/photogrammetry/workspaces/
+/data/photogrammetry/exports/
