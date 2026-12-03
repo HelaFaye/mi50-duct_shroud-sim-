@@ -11,7 +11,7 @@ _Last updated: 2026-12-02_
 - Physical metrology preparation branch: `wip/mi50-system-resistance-metrology` (latest commit `bf695375957115e95f33bfe34bff0ab46a3bbcfe`; CI run [46563794448](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46563794448) passed).
 - Measured-fan screening branch: `wip/measured-fan-resistance-sweep` (M8/M9 software complete; M7 physical system-resistance metrology remains open).
 - Fan CAD source-catalog branch: `wip/fan-cad-model-catalog` (draft PR #2; manufacturer CAD/drawings and community MI50 shroud references catalogued; no fit validation).
-- Active geometry branch: `wip/mi50-photogrammetry-reconstruction` (M10 tooling/procedure prepared; no real specimen photo set or reconstruction yet). Latest geometry code/test commit `ef502f054cec1975e6c99d1a80c665b11aaa4e3f`; branch guidance updated afterward in `d6b70bf3099a6a150019fb4b28f332b314bfa15a`.
+- Active geometry branch: `wip/mi50-photogrammetry-reconstruction` (M10 tooling/procedure prepared; no real specimen photo set or reconstruction yet). Latest fully verified branch head before this progress update: `2cc5fefb9111d0e132e51b906bc2508a460e4d59`; later branch-head documentation is recorded below.
 - Latest verified M2 implementation commit: `0f8e86976c7053c84b72bf3a4dfdcdf408f52e28`
 - Latest measured-fan browser implementation: `c1bc31e1846d50b96f2c81e36025a57d80f52a21`; CI run [46562282300](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/46562282300) passed all three Python/browser matrix jobs.
 - M1: **v1.0 accepted** on 2026-11-21 by instruction to proceed with the v0.2 recommendations without amendments.
@@ -187,6 +187,8 @@ Do not create sidecars with invented uncertainty values or use the engine to cla
 | 2026-12-02 | Prepared MI50 photogrammetry landmark-to-dimension workstream | Branch `wip/mi50-photogrammetry-reconstruction`; added report tool, nine synthetic tests, four data templates, reconstruction handoff, workflow link, and local-workspace ignores. No actual specimen capture, COLMAP reconstruction, dense cloud, or derived MI50 dimensions exist. Physical capture/calibration/reconstruction and independent metrology remain open. |
 
 | 2026-12-02 | Verified M10 photogrammetry landmark reporting and hardened evidence provenance | CI [47024579916](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/47024579916) passed Python 3.10/3.12/3.14 with 207 Python tests (one skip) and 27 browser tests per matrix job, plus Python compilation, generated-data freshness, and browser-entry syntax checks. The 14 new photogrammetry tests cover coordinate/scale transform, axis projection, plane-vs-axis coverage, CloudCompare pick import, exact dense-cloud path/hash binding, and fail-closed invalid inputs. No physical MI50 photos, reconstruction, or dimensions were generated.
+
+| 2026-12-02 | Finalized M10 repository entry points and verified branch head | Updated README and repository-status inventory to link the reconstruction-to-dimension workflow, templates, and current test totals. Branch head `2cc5fefb9111d0e132e51b906bc2508a460e4d59` passed CI [47024895750](https://github.com/HelaFaye/mi50-duct_shroud-sim-/actions/runs/47024895750) on Python 3.10/3.12/3.14 with 207 Python tests (one skip) and 27 browser tests per job. No physical capture, dense cloud, or measured MI50 dimensions exist.
 
 ## Update protocol
 
