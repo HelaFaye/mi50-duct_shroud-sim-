@@ -14,6 +14,8 @@ class PhotogrammetryLandmarkReportTests(unittest.TestCase):
         self.landmarks = self.root / "landmarks.csv"
         self.constraints = self.root / "scale.csv"
         self.dimensions = self.root / "dimensions.csv"
+        self.cloud = self.root / "dense.ply"
+        self.cloud.write_bytes(b"synthetic dense-cloud fixture; not a real point cloud")
         self._write_landmarks()
         self._write_constraints()
         self._write_dimensions()
@@ -31,12 +33,12 @@ class PhotogrammetryLandmarkReportTests(unittest.TestCase):
         fields = ["feature_id", "feature_name", "component", "point_index", "x_model", "y_model", "z_model",
                   "source_cloud", "datum_role", "source_photo_ids", "selection_method", "notes"]
         rows = [
-            dict(feature_id="o", feature_name="origin", component="pcb", point_index="0", x_model="1", y_model="2", z_model="3", source_cloud="dense.ply", datum_role="origin", source_photo_ids="a;b", selection_method="CloudCompare", notes=""),
-            dict(feature_id="x", feature_name="positive X", component="pcb", point_index="1", x_model="11", y_model="2", z_model="3", source_cloud="dense.ply", datum_role="positive_x", source_photo_ids="a;b", selection_method="CloudCompare", notes=""),
-            dict(feature_id="y", feature_name="positive Y", component="pcb", point_index="2", x_model="1", y_model="6", z_model="3", source_cloud="dense.ply", datum_role="positive_y", source_photo_ids="a;b", selection_method="CloudCompare", notes=""),
-            dict(feature_id="z", feature_name="positive Z", component="cooler", point_index="3", x_model="1", y_model="2", z_model="5", source_cloud="dense.ply", datum_role="positive_z", source_photo_ids="a;b", selection_method="CloudCompare", notes=""),
-            dict(feature_id="far", feature_name="far board edge", component="pcb", point_index="4", x_model="21", y_model="2", z_model="3", source_cloud="dense.ply", datum_role="", source_photo_ids="a;b", selection_method="CloudCompare", notes=""),
-            dict(feature_id="top", feature_name="top edge", component="pcb", point_index="5", x_model="1", y_model="10", z_model="3", source_cloud="dense.ply", datum_role="", source_photo_ids="a;b", selection_method="CloudCompare", notes=""),
+            dict(feature_id="o", feature_name="origin", component="pcb", point_index="0", x_model="1", y_model="2", z_model="3", source_cloud=str(self.cloud), datum_role="origin", source_photo_ids="a;b", selection_method="CloudCompare", notes=""),
+            dict(feature_id="x", feature_name="positive X", component="pcb", point_index="1", x_model="11", y_model="2", z_model="3", source_cloud=str(self.cloud), datum_role="positive_x", source_photo_ids="a;b", selection_method="CloudCompare", notes=""),
+            dict(feature_id="y", feature_name="positive Y", component="pcb", point_index="2", x_model="1", y_model="6", z_model="3", source_cloud=str(self.cloud), datum_role="positive_y", source_photo_ids="a;b", selection_method="CloudCompare", notes=""),
+            dict(feature_id="z", feature_name="positive Z", component="cooler", point_index="3", x_model="1", y_model="2", z_model="5", source_cloud=str(self.cloud), datum_role="positive_z", source_photo_ids="a;b", selection_method="CloudCompare", notes=""),
+            dict(feature_id="far", feature_name="far board edge", component="pcb", point_index="4", x_model="21", y_model="2", z_model="3", source_cloud=str(self.cloud), datum_role="", source_photo_ids="a;b", selection_method="CloudCompare", notes=""),
+            dict(feature_id="top", feature_name="top edge", component="pcb", point_index="5", x_model="1", y_model="10", z_model="3", source_cloud=str(self.cloud), datum_role="", source_photo_ids="a;b", selection_method="CloudCompare", notes=""),
         ]
         self._write_csv(self.landmarks, fields, rows)
 
@@ -59,9 +61,10 @@ class PhotogrammetryLandmarkReportTests(unittest.TestCase):
         self._write_csv(self.dimensions, fields, rows)
 
     def test_fits_scale_transforms_landmarks_and_reports_dimensions(self):
-        report = build_report(self.constraints, self.landmarks, self.dimensions)
+        report = build_report(self.constraints, self.landmarks, self.dimensions, self.cloud)
         self.assertAlmostEqual(report["scale"]["mm_per_model_unit"], 10.0)
         self.assertEqual(report["result_status"], "reconstruction_derived_unvalidated")
+        self.assertEqual(report["inputs"]["source_cloud"]["sha256"], hashlib.sha256(self.cloud.read_bytes()).hexdigest())
         points = {item["feature_id"]: item["coordinate_mm"] for item in report["landmarks"]}
         self.assertEqual(points["o"], {"x": 0.0, "y": 0.0, "z": 0.0})
         self.assertAlmostEqual(points["far"]["x"], 200.0)
@@ -80,7 +83,7 @@ class PhotogrammetryLandmarkReportTests(unittest.TestCase):
         for row in rows:
             row["x_model"] = row["y_model"] = row["z_model"] = ""
         self._write_csv(self.landmarks, list(rows[0].keys()), rows)
-        report = build_report(self.constraints, self.landmarks, self.dimensions, picked_path=picks)
+        report = build_report(self.constraints, self.landmarks, self.dimensions, self.cloud, picked_path=picks)
         self.assertAlmostEqual(report["scale"]["mm_per_model_unit"], 10.0)
         self.assertEqual(report["inputs"]["cloudcompare_picks"]["sha256"], hashlib.sha256(picks.read_bytes()).hexdigest())
 
@@ -92,7 +95,7 @@ class PhotogrammetryLandmarkReportTests(unittest.TestCase):
         # against the longer 3D chord.
         rows[4]["z_model"] = "13"
         self._write_csv(self.landmarks, list(rows[0].keys()), rows)
-        report = build_report(self.constraints, self.landmarks, self.dimensions)
+        report = build_report(self.constraints, self.landmarks, self.dimensions, self.cloud)
         self.assertAlmostEqual(report["scale"]["mm_per_model_unit"], 10.0)
         x_ref = next(r for r in report["scale"]["references"] if r["reference_id"] == "length")
         self.assertAlmostEqual(x_ref["model_distance_projected"], 20.0)
@@ -100,11 +103,22 @@ class PhotogrammetryLandmarkReportTests(unittest.TestCase):
         dimensions = {item["dimension_id"]: item for item in report["dimensions"]}
         self.assertAlmostEqual(dimensions["board_length"]["distance_mm"], 200.0)
 
+    def test_rejects_source_cloud_path_mismatch(self):
+        other = self.root / "other.ply"
+        other.write_bytes(b"different cloud")
+        with self.assertRaisesRegex(ValueError, "must all match --source-cloud"):
+            build_report(self.constraints, self.landmarks, self.dimensions, other)
+
+    def test_rejects_missing_source_cloud_file(self):
+        missing = self.root / "missing.ply"
+        with self.assertRaisesRegex(ValueError, "does not exist"):
+            build_report(self.constraints, self.landmarks, self.dimensions, missing)
+
     def test_rejects_missing_cloudcompare_point_index(self):
         picks = self.root / "picked_points.txt"
         picks.write_text("index,x,y,z\n0,1,2,3\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "absent from CloudCompare"):
-            build_report(self.constraints, self.landmarks, self.dimensions, picked_path=picks)
+            build_report(self.constraints, self.landmarks, self.dimensions, self.cloud, picked_path=picks)
 
     def test_rejects_single_axis_scale_references(self):
         with self.constraints.open(newline="", encoding="utf-8") as handle:
@@ -116,7 +130,7 @@ class PhotogrammetryLandmarkReportTests(unittest.TestCase):
         landmark_rows[5]["x_model"] = "2"
         self._write_csv(self.landmarks, list(landmark_rows[0].keys()), landmark_rows)
         with self.assertRaisesRegex(ValueError, "different axes/planes"):
-            build_report(self.constraints, self.landmarks, self.dimensions)
+            build_report(self.constraints, self.landmarks, self.dimensions, self.cloud)
 
     def test_rejects_scale_references_not_independently_checked(self):
         with self.constraints.open(newline="", encoding="utf-8") as handle:
@@ -125,7 +139,7 @@ class PhotogrammetryLandmarkReportTests(unittest.TestCase):
             row["independent_check"] = "no"
         self._write_csv(self.constraints, list(rows[0].keys()), rows)
         with self.assertRaisesRegex(ValueError, "not independently checked"):
-            build_report(self.constraints, self.landmarks, self.dimensions)
+            build_report(self.constraints, self.landmarks, self.dimensions, self.cloud)
 
     def test_rejects_wrong_positive_z_datum(self):
         with self.landmarks.open(newline="", encoding="utf-8") as handle:
@@ -133,7 +147,7 @@ class PhotogrammetryLandmarkReportTests(unittest.TestCase):
         rows[3]["z_model"] = "1"
         self._write_csv(self.landmarks, list(rows[0].keys()), rows)
         with self.assertRaisesRegex(ValueError, "positive_z datum"):
-            build_report(self.constraints, self.landmarks, self.dimensions)
+            build_report(self.constraints, self.landmarks, self.dimensions, self.cloud)
 
     def test_rejects_dimension_unknown_feature(self):
         with self.dimensions.open(newline="", encoding="utf-8") as handle:
@@ -141,7 +155,7 @@ class PhotogrammetryLandmarkReportTests(unittest.TestCase):
         rows[0]["feature_b_id"] = "missing"
         self._write_csv(self.dimensions, list(rows[0].keys()), rows)
         with self.assertRaisesRegex(ValueError, "invalid feature pair"):
-            build_report(self.constraints, self.landmarks, self.dimensions)
+            build_report(self.constraints, self.landmarks, self.dimensions, self.cloud)
 
     def test_rejects_duplicate_landmark_ids(self):
         with self.landmarks.open(newline="", encoding="utf-8") as handle:
@@ -168,7 +182,7 @@ class PhotogrammetryLandmarkReportTests(unittest.TestCase):
         rows[2]["z_model"] = "3"
         self._write_csv(self.landmarks, list(rows[0].keys()), rows)
         with self.assertRaisesRegex(ValueError, r"\+Y orthogonal"):
-            build_report(self.constraints, self.landmarks, self.dimensions)
+            build_report(self.constraints, self.landmarks, self.dimensions, self.cloud)
 
 
 if __name__ == "__main__":
