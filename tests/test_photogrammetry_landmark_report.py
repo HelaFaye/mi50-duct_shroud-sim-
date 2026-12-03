@@ -132,6 +132,17 @@ class PhotogrammetryLandmarkReportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "different axes/planes"):
             build_report(self.constraints, self.landmarks, self.dimensions, self.cloud)
 
+    def test_plane_reference_does_not_claim_individual_axis_coverage(self):
+        with self.constraints.open(newline="", encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
+        rows[1]["axis_or_plane"] = "xy"
+        self._write_csv(self.constraints, list(rows[0].keys()), rows)
+        report = build_report(self.constraints, self.landmarks, self.dimensions, self.cloud)
+        self.assertEqual(report["scale"]["declared_independent_reference_axes"], ["x"])
+        self.assertEqual(report["scale"]["declared_independent_reference_metrics"], ["x", "xy"])
+        dimensions = {item["dimension_id"]: item for item in report["dimensions"]}
+        self.assertFalse(dimensions["board_height"]["reference_axis_coverage_complete"])
+
     def test_rejects_scale_references_not_independently_checked(self):
         with self.constraints.open(newline="", encoding="utf-8") as handle:
             rows = list(csv.DictReader(handle))
