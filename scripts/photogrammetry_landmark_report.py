@@ -135,7 +135,7 @@ def scale_references(path: Path, landmarks: dict[str, dict[str, Any]],
                      frame_axes: tuple[tuple[float, float, float], ...]):
     required = {"reference_id", "feature_a_id", "feature_b_id", "known_distance_mm", "uncertainty_mm",
                 "axis_or_plane", "source_photo_ids", "independent_check", "notes"}
-    refs, seen, pairs, axes = [], set(), set(), set()
+    refs, seen, pairs, axes, metrics = [], set(), set(), set(), set()
     for row in read_rows(path, required):
         rid, a, b = row["reference_id"], row["feature_a_id"], row["feature_b_id"]
         if not rid or rid in seen or a == b or a not in landmarks or b not in landmarks:
@@ -171,13 +171,15 @@ def scale_references(path: Path, landmarks: dict[str, dict[str, Any]],
         }[axis]
         if projected_distance <= 0:
             raise ValueError(f"{path}: reference {rid} has zero reconstructed {axis} distance")
-        axes.update(set(axis) if axis != "3d" else {"x", "y", "z"})
+        metrics.add(axis)
+        if axis in {"x", "y", "z"}:
+            axes.add(axis)
         refs.append({**row, "model_distance": projected_distance,
                      "model_distance_3d": norm(delta), "known": known, "uncertainty": uncertainty,
                      "independent": independent, "projected_metric": axis})
-    if len(refs) < 2 or len(axes) < 2:
+    if len(refs) < 2 or len(metrics) < 2:
         raise ValueError(f"{path}: at least two independently checked scale references on different axes/planes are required")
-    return refs, axes
+    return refs, axes, metrics
 
 
 def establish_frame(landmarks: dict[str, dict[str, Any]]):
@@ -220,7 +222,7 @@ def build_report(scale_path: Path, landmark_path: Path, dimension_path: Path,
     if recorded_clouds != {expected_cloud}:
         raise ValueError("landmark source_cloud paths must all match --source-cloud exactly")
     origin, frame_axes, frame_info = establish_frame(landmarks)
-    refs, axes = scale_references(scale_path, landmarks, frame_axes)
+    refs, axes, reference_metrics = scale_references(scale_path, landmarks, frame_axes)
     constraints = [Constraint(r["reference_id"], r["model_distance"], r["known"], r["uncertainty"]) for r in refs]
     factor, residuals, weighted_rms, max_percent = fit_scale(constraints)
     coordinates, output_landmarks = {}, []
@@ -270,6 +272,7 @@ def build_report(scale_path: Path, landmark_path: Path, dimension_path: Path,
         "interpretation": "Derived from manually picked reconstruction points and a uniform scale fit. Point-picking and reconstruction uncertainty are not quantified; physically verify fit-critical dimensions.",
         "scale": {"model_unit": model_unit, "mm_per_model_unit": factor, "reference_count": len(refs),
             "declared_independent_reference_axes": sorted(axes),
+            "declared_independent_reference_metrics": sorted(reference_metrics),
             "all_three_axes_have_declared_independent_references": {"x", "y", "z"}.issubset(axes),
             "weighted_rms_scale_residual_mm": weighted_rms, "maximum_absolute_scale_residual_percent": max_percent,
             "references": ref_output}, "coordinate_frame": frame_info,
