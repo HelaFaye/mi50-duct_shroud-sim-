@@ -131,7 +131,8 @@ def cross(a, b):
     return (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
 
 
-def scale_references(path: Path, landmarks: dict[str, dict[str, Any]]):
+def scale_references(path: Path, landmarks: dict[str, dict[str, Any]], origin,
+                     frame_axes: tuple[tuple[float, float, float], ...]):
     required = {"reference_id", "feature_a_id", "feature_b_id", "known_distance_mm", "uncertainty_mm",
                 "axis_or_plane", "source_photo_ids", "independent_check", "notes"}
     refs, seen, pairs, axes = [], set(), set(), set()
@@ -150,20 +151,31 @@ def scale_references(path: Path, landmarks: dict[str, dict[str, Any]]):
             raise ValueError(f"{path}: invalid distance/uncertainty for {rid}") from exc
         if not math.isfinite(known) or not math.isfinite(uncertainty) or min(known, uncertainty) <= 0:
             raise ValueError(f"{path}: reference {rid} requires positive finite distance and uncertainty")
-        pa, pb = landmarks[a]["xyz"], landmarks[b]["xyz"]
-        model_distance = norm(sub(pb, pa))
-        if model_distance <= 0:
-            raise ValueError(f"{path}: reference {rid} has zero reconstructed length")
         axis = row["axis_or_plane"].lower()
         independent = row["independent_check"].lower() in YES
         if not independent:
             raise ValueError(f"{path}: scale reference {rid} is not independently checked; do not use it to fit scale")
         if axis not in METRICS:
             raise ValueError(f"{path}: unsupported axis_or_plane {axis!r} in reference {rid}")
+
+        # A reference labelled X, XY, etc. must be compared with that same
+        # projection in the reconstructed card frame, not its 3D chord length.
+        delta = sub(landmarks[b]["xyz"], landmarks[a]["xyz"])
+        frame_delta = tuple(dot(delta, basis) for basis in frame_axes)
+        projected_distance = {
+            "x": abs(frame_delta[0]), "y": abs(frame_delta[1]), "z": abs(frame_delta[2]),
+            "xy": math.hypot(frame_delta[0], frame_delta[1]),
+            "xz": math.hypot(frame_delta[0], frame_delta[2]),
+            "yz": math.hypot(frame_delta[1], frame_delta[2]),
+            "3d": norm(frame_delta),
+        }[axis]
+        if projected_distance <= 0:
+            raise ValueError(f"{path}: reference {rid} has zero reconstructed {axis} distance")
         axes.update(set(axis) if axis != "3d" else {"x", "y", "z"})
-        refs.append({**row, "model_distance": model_distance, "known": known, "uncertainty": uncertainty,
-                     "independent": independent})
-    if sum(r["independent"] for r in refs) < 2 or len(axes) < 2:
+        refs.append({**row, "model_distance": projected_distance,
+                     "model_distance_3d": norm(delta), "known": known, "uncertainty": uncertainty,
+                     "independent": independent, "projected_metric": axis})
+    if len(refs) < 2 or len(axes) < 2:
         raise ValueError(f"{path}: at least two independently checked scale references on different axes/planes are required")
     return refs, axes
 
@@ -200,8 +212,8 @@ def sha256(path: Path) -> str:
 def build_report(scale_path: Path, landmark_path: Path, dimension_path: Path,
                  model_unit: str = "model unit", picked_path: Path | None = None) -> dict[str, Any]:
     landmarks = load_landmarks(landmark_path, picked_path)
-    refs, axes = scale_references(scale_path, landmarks)
     origin, frame_axes, frame_info = establish_frame(landmarks)
+    refs, axes = scale_references(scale_path, landmarks, origin, frame_axes)
     constraints = [Constraint(r["reference_id"], r["model_distance"], r["known"], r["uncertainty"]) for r in refs]
     factor, residuals, weighted_rms, max_percent = fit_scale(constraints)
     coordinates, output_landmarks = {}, []
@@ -238,7 +250,8 @@ def build_report(scale_path: Path, landmark_path: Path, dimension_path: Path,
     ref_output = []
     for r, fit in zip(refs, residuals):
         ref_output.append({"reference_id": r["reference_id"], "feature_a_id": r["feature_a_id"],
-            "feature_b_id": r["feature_b_id"], "model_distance": r["model_distance"],
+            "feature_b_id": r["feature_b_id"], "model_distance_projected": r["model_distance"],
+            "model_distance_3d": r["model_distance_3d"], "projected_metric": r["projected_metric"],
             "known_distance_mm": r["known"], "uncertainty_mm": r["uncertainty"],
             "axis_or_plane": r["axis_or_plane"], "independent_check": r["independent"],
             "residual_mm": fit["residual_mm"], "residual_percent": fit["residual_percent"], "notes": r["notes"]})
