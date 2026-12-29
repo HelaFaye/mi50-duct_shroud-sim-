@@ -109,11 +109,11 @@ Tools (decided 2026-12-29): FreeCAD is the solid-geometry source and OpenFOAM, t
 
 | Step | Scope | Inputs | Done when |
 |---|---|---|---|
-| M5.1 (FC-1) | Scripted FreeCAD shroud and duct model, run by headless `freecadcmd`, exporting STEP and STL | The browser generator's parameter set | Its STL matches the generator's mesh volume within the 0.1% already used for OpenSCAD, checked in the existing `tests.yml`; `.FCStd`, STEP and STL stay build outputs |
+| M5.1 (FC-1) | Scripted FreeCAD shroud and duct model, run by headless `freecadcmd`, exporting STEP and STL; the OpenSCAD export stays beside it (decided 2026-12-29) | The browser generator's parameter set | Its STL, like the OpenSCAD model's, matches the generator's mesh volume within 0.1%, checked in the existing `tests.yml`; `.FCStd`, STEP and STL stay build outputs |
 | M5.2 (FC-2) | Assembly fit checks: MI50 envelope, fans, shroud and the fan-hub board (KiCad StepUp STEP from esp32-fan-array-driver) | M5.1; measured or published MI50 geometry; fan models with checked licences | A clearance and interference report per part pair, from geometry with recorded provenance |
 | M5.3 (FC-3) | CFD through CfdOF (OpenFOAM; cfMesh, snappyHexMesh or Gmsh meshing) | M5.1 fluid domain; measured fan curves | Mesh independence and convergence recorded, compared with the measured resistance sweep; only then may its resistance curve replace a hypothetical system curve in the solver |
 
-Open decisions that block M5: whether the FreeCAD model replaces the OpenSCAD export or sits beside it; which MI50 variant and geometry source M5.2 uses; the OpenFOAM distribution (Foundation 9–13 or OpenCFD v2006–v2512, CfdOF's supported range). CfdOF and openEMS solves run on demand, not as CI gates.
+Open decisions that block M5: which MI50 variant and geometry source M5.2 uses; the OpenFOAM distribution (Foundation 9–13 or OpenCFD v2006–v2512, CfdOF's supported range). CfdOF and openEMS solves run on demand, not as CI gates.
 
 ## Definition of done
 
