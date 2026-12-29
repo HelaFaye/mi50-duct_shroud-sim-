@@ -22,6 +22,7 @@ The file inventory was enumerated from the working tree and compared with the pu
 | Photogrammetry scale fitting | `scripts/photogrammetry_scale_fit.py`, `tests/test_photogrammetry_scale_fit.py` | Implemented; 4 tests |
 | Mechanical identity / provenance | `data/mi50_envelope.json`, `mi50_envelope.json`, `MI50_PUBLIC_REFERENCE_MODELS.md`, `PUBLIC_SOURCES.md`, `docs/` | Documentation/data present; verify against each physical specimen |
 | Parametric editor / browser simulation | `site/`, `scripts/build_site_data.py`, `site/tests/`, `tests/test_site_parity.py` | Implemented: watertight STL and independent OpenSCAD export, JS solver verified equal to the Python solver, OpenSCAD/mesh volume parity; see `docs/SHROUD_EDITOR.md`. Cooler inlet size remains unmeasured |
+| FreeCAD shroud model (M5.1) | `cad/freecad/shroud.py`, `tests/test_freecad_shroud.py` | Implemented 2026-12-29: B-rep solid from the editor's parameters with STEP/STL export, beside the OpenSCAD export; volume and bounds match the browser mesh; see `cad/freecad/README.md` |
 | CFD | `simulation/README.md` | Planning/documentation only; no validated CFD case or fluid mesh present |
 | Automated Python CI | `.github/workflows/tests.yml` | Implemented; Python 3.10, 3.12, and 3.14 jobs passed in run 44953907969 |
 

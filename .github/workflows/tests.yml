@@ -38,3 +38,29 @@ jobs:
 
       - name: Run browser-module tests
         run: node --test site/tests/*.test.mjs
+
+  freecad-geometry:
+    # Plan M5.1 (FC-1): the FreeCAD shroud model against the browser mesh. A separate
+    # job only because it needs FreeCAD from conda-forge; it runs the same unittest
+    # module that the Python jobs skip without FreeCAD.
+    name: FreeCAD shroud model
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install FreeCAD 26.3 (conda-forge)
+        uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39  # v3.2.1
+        with:
+          micromamba-version: '2.10.0-1'
+          environment-name: freecad
+          create-args: >-
+            -c conda-forge --override-channels freecad=26.3
+          cache-environment: true
+
+      - name: FreeCAD solid matches the browser mesh; STEP reads back
+        shell: bash -el {0}
+        run: |
+          export FREECAD_PYTHON="$(micromamba run -n freecad python -c 'import sys; print(sys.executable)')"
+          python3 -m unittest tests.test_freecad_shroud -v

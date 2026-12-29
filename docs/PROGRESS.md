@@ -43,6 +43,10 @@ _Last updated: 2026-11-30_
 - The GitHub WIP branch head was independently confirmed at `f7f3b1fab65493cfc885befff4bee7c2dfe70a58`.
 - M2 remains **in progress**, not complete. Additional implementation review and acceptance work remain; synthetic tests and CI establish software verification, not hardware validation.
 
+### M5.1 (FC-1) — FreeCAD shroud model, 2026-12-29
+
+`cad/freecad/shroud.py` builds the editor's shroud as a FreeCAD 26.3 B-rep solid (plate slab, ruled lofts, sleeve, minus the cavity and fan holes) and exports STEP and STL; the OpenSCAD export stays beside it (owner decision). `tests/test_freecad_shroud.py`: on six valid parameter sets the polygonal solid matches the browser mesh's volume (largest difference 3.3e-5 relative, tolerance 1e-3) and bounds (1.5e-6 mm); true-circle holes remove exactly the closed-form circle-minus-polygon area (2e-12 relative); STEP reads back as one valid solid of the same volume. Mutants (thinner sleeve wall, smaller screw holes) fail the parity test. New CI job `freecad-geometry` in `tests.yml` installs FreeCAD 26.3 from conda-forge. Found: importing FreeCAD removes the importer's other module names from its globals (all but `sys` and `os`). Not verified: a printed part, the resin's heat deflection temperature, the unmeasured cooler inlet height.
+
 ## Current engineering truth
 
 - `data/system_curves/mi50_system_curve_template.csv` is header-only. No measured MI50 system curve is available.

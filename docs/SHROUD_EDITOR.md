@@ -72,6 +72,7 @@ It warns about:
 | Default solid volume matches an independent hand calculation (Simpson's rule on the loft) | `site/tests/geometry.test.mjs` |
 | JS solver equals the Python solver to 1e-12 relative on 24 cases (P9 Max, NF-A14; 1–3 fans; quadratic and tabulated systems) | `tests/test_site_parity.py` |
 | OpenSCAD render of the exported `.scad` has the same volume (within 0.1 %) and bounds as the browser mesh | `tests/test_site_parity.py` (skipped without OpenSCAD) |
+| FreeCAD solid (`cad/freecad/shroud.py --polygonal`) has the browser mesh's volume (within 0.1 %) and bounds on six valid parameter sets; true-circle holes remove exactly the circle-minus-polygon area; STEP reads back as one valid solid | `tests/test_freecad_shroud.py`, CI job `freecad-geometry` (skipped without FreeCAD) |
 | Embedded `site/js/fan_data.js` is regenerated from the source CSVs | `scripts/build_site_data.py --check`, CI |
 | Duct loss in series equals a quadratic system with the combined resistance; acoustic identities (+3 dB per doubling of fans, −6 dB per doubling of distance) | `site/tests/solver.test.mjs` |
 
