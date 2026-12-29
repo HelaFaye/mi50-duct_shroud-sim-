@@ -6,6 +6,7 @@ import test from 'node:test';
 
 import { SYNTHETIC_FAN_CHARACTERIZATION, createFanArray } from '../js/fan_array.js';
 import {
+  MAX_COMMAND_PWM_PERCENT,
   createFanArrayControlSimulator,
   createSyntheticControllerConfig,
   FanRpmController,
@@ -43,6 +44,15 @@ test('browser controller matches the shared Python reference trace', () => {
     if (action.type === 'edge') controller.observeTachEdge(action.edge);
     else if (action.type === 'step') outputs.push(controller.step(action.timeS));
     else if (action.type === 'reset') controller.reset(action.timeS);
+    else if (action.type === 'setTarget') {
+      controller.setTargetRpm(action.targetRpm, action.timeS, {
+        value: action.targetRpm,
+        unit: 'rpm',
+        classification: 'synthetic',
+        source: 'shared controller parity fixture',
+        operatingConditions: 'deterministic software trace; not measured',
+      });
+    } else throw new Error('unknown parity action ' + action.type);
   }
   assert.equal(outputs.length, parity.expected.length);
   for (let index = 0; index < outputs.length; index += 1) {
@@ -52,7 +62,7 @@ test('browser controller matches the shared Python reference trace', () => {
     assert.equal(actual.tachEdgeCount, expected.tachEdgeCount);
     assert.equal(actual.outputSaturated, expected.outputSaturated);
     for (const field of [
-      'timeS', 'measuredRpm', 'rpmError', 'commandedPwmPercent',
+      'timeS', 'targetRpm', 'measuredRpm', 'rpmError', 'commandedPwmPercent',
       'integralPercent', 'lastTachEdgeTimeS',
     ]) close(actual[field], expected[field], 1e-9);
     assert.equal(actual.modelFidelity, 'virtual_controller_simulation');
@@ -76,7 +86,7 @@ test('conditional anti-windup prevents integrator growth into upper PWM saturati
     'fan-1',
     SYNTHETIC_FAN_CHARACTERIZATION,
     createSyntheticControllerConfig({
-      feedForwardPwmPercent: 100,
+      feedForwardPwmPercent: MAX_COMMAND_PWM_PERCENT,
       kpPercent: 100,
       kiPercentPerS: 200,
       startupHoldS: 0,
@@ -90,9 +100,13 @@ test('conditional anti-windup prevents integrator growth into upper PWM saturati
   controller.observeTachEdge({
     fanId: 'fan-1', edgeIndex: 2, timeS: 0.25, observedTimeS: 0.25, rotorAngleRad: Math.PI,
   });
-  const output = controller.step(0.3);
+  // Firmware contract: a second qualifying interval before RUNNING.
+  controller.observeTachEdge({
+    fanId: 'fan-1', edgeIndex: 4, timeS: 0.45, observedTimeS: 0.45, rotorAngleRad: 0,
+  });
+  const output = controller.step(0.45);
   assert.equal(output.status, 'running');
-  assert.equal(output.commandedPwmPercent, 100);
+  assert.equal(output.commandedPwmPercent, MAX_COMMAND_PWM_PERCENT);
   assert.equal(output.integralPercent, 0);
   assert.equal(output.outputSaturated, true);
 });
@@ -128,7 +142,7 @@ test('tach loss reaches fail-safe and recovers from new observed edges', () => {
   simulator.setTachometerAvailable('fan-1', false);
   simulator.advance(0.5);
   assert.equal(simulator.controllerOutput('fan-1').status, 'tach_timeout');
-  assert.equal(simulator.controllerOutput('fan-1').commandedPwmPercent, 100);
+  assert.equal(simulator.controllerOutput('fan-1').commandedPwmPercent, MAX_COMMAND_PWM_PERCENT);
   simulator.setTachometerAvailable('fan-1', true);
   simulator.advance(0.8);
   assert.equal(simulator.controllerOutput('fan-1').status, 'running');

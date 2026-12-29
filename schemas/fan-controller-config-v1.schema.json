@@ -36,7 +36,7 @@
     "feed_forward_pwm_percent": {
       "type": "number",
       "minimum": 0,
-      "maximum": 100
+      "maximum": 99.99
     },
     "kp_percent": {
       "type": "number",
@@ -61,7 +61,7 @@
     "startup_pwm_percent": {
       "type": "number",
       "minimum": 0,
-      "maximum": 100
+      "maximum": 99.99
     },
     "startup_hold_s": {
       "type": "number",
@@ -101,7 +101,7 @@
     "fail_safe_pwm_percent": {
       "type": "number",
       "minimum": 0,
-      "maximum": 100
+      "maximum": 99.99
     },
     "parameter_evidence": {
       "type": "array",

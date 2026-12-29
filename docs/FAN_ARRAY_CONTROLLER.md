@@ -42,7 +42,7 @@ u^* = u_{\mathrm{ff}} + K_p e + I -
 K_d\frac{d(n_{\mathrm{measured}}/n_{\mathrm{maximum}})}{dt}
 \]
 
-The integral term advances by \(K_i e \Delta t\). Conditional integration blocks additional integral accumulation when the unsaturated output is already beyond a PWM limit and the current error would push it farther into saturation. A separate optional PWM slew-rate limit constrains the command change per update. Output is clamped between the fan's characterized minimum-running PWM and 100%.
+The integral term advances by \(K_i e \Delta t\). Conditional integration blocks additional integral accumulation when the unsaturated output is already beyond a PWM limit and the current error would push it farther into saturation. A separate optional PWM slew-rate limit constrains the command change per update. Output is clamped between the fan's characterized minimum-running PWM and 99.99%, the ESP32 firmware's highest LEDC duty (9999 bp at 10-bit resolution); startup, feed-forward and fail-safe PWM share that ceiling.
 
 The gains have explicit unit conventions:
 - \(K_p\): PWM percentage per unit normalized RPM error.
@@ -54,14 +54,29 @@ The first implementation supports PI by setting \(K_d=0\). There is no automatic
 ## Startup, staggering, and recovery
 
 Each controller has a separate startup delay. Once activated, it applies a characterized-compatible startup PWM boost until:
-1. a tach-derived RPM estimate meets the configured minimum feedback speed; and
-2. the configured startup hold time has elapsed.
+1. two consecutive tach intervals have met the minimum feedback speed (an interval below it restarts the count); and
+2. the startup hold time has elapsed since the first of those intervals (spin-up detection), not since activation.
+
+Once spin-up has been detected, a tach timeout during startup also enters `tach_timeout`.
 
 If no valid tach-derived RPM is obtained before the startup timeout, the controller enters `tach_timeout` and commands the fail-safe PWM. The status deliberately does not diagnose a mechanical stall versus a disconnected/missing tach sensor; those conditions are not distinguishable from this signal alone.
 
-During normal running, absence of new tach edges past the tach timeout also triggers `tach_timeout`. When valid edges resume, the controller uses the first edge as a new baseline and requires another edge for a new speed estimate; it applies the startup boost during recovery and returns to closed-loop control after the recovery hold condition.
+During normal running, absence of new tach edges past the tach timeout also triggers `tach_timeout`. When valid edges resume, the controller uses the first edge as a new baseline; it applies the startup boost during recovery and returns to closed-loop control after the same qualification as startup (two consecutive qualifying intervals, then the recovery hold from the first). A tach timeout during recovery re-enters `tach_timeout`.
 
-A missed controller update interval larger than the watchdog timeout latches `watchdog`. The controller commands fail-safe PWM until explicitly reset. The watchdog is checked when the virtual controller is next called; it is a simulated scheduler/heartbeat contract, not an independent asynchronous hardware watchdog.
+A missed controller update interval larger than the watchdog timeout latches `watchdog`. The controller commands fail-safe PWM until `reset()`, the local clear (firmware `fan_controller_clear_watchdog()`), which restarts startup; `reset()` does nothing without a latch and does not clear a tach timeout, which recovers on tach edges. A new setpoint never clears the latch: it is stored and applies after the clear.
+
+## Setpoint changes
+
+A change between two nonzero targets is bumpless: state, PWM, integral, tach baseline and startup qualification are kept, and the PI loop with its slew limit moves to the new target. Only a change from or to zero restarts the startup sequence. A zero target turns the output off and invalidates the measured RPM.
+
+## Firmware contract
+
+The ESP32 firmware's C controller (`HelaFaye/esp32-fan-array-driver`, `components/fan_controller`) defines this behaviour. `tests/fixtures/fan_controller_v1_parity.json`, generated from the Python reference by `scripts/generate_fan_controller_parity.py`, is replayed by the Python tests, the browser port's tests and the firmware's native C tests. Differences that remain by design:
+- \(K_d\) exists only here; the firmware is PI and the fixture uses \(K_d = 0\).
+- The firmware's optional rotor-phase loop and optional automatic watchdog recovery are not modelled; the fixture keeps both off.
+- The firmware works in integer microseconds, whole RPM and basis points; the fixture's tach intervals give whole RPM, and the firmware compares within stated tolerances.
+- `minimum_feedback_rpm` is a twin-only override; the firmware qualifies on minimum stable RPM, and the fixture leaves the override unset.
+- The firmware reports the RPM error whenever a measurement is valid, in every state, and never flags startup or fail-safe PWM as saturated; this model does the same. The watchdog is checked when the virtual controller is next called; it is a simulated scheduler/heartbeat contract, not an independent asynchronous hardware watchdog.
 
 ## Virtual-time coordinator
 
@@ -80,7 +95,7 @@ The method then invokes `solve_fan_array_airflow()`. Per-fan outputs retain refe
 ## Safety and fidelity limits
 
 - `tach_timeout` means required feedback is absent or stale; it does not prove the rotor is stalled.
-- `watchdog` is latched until reset; recovery is explicit.
+- `watchdog` is latched until the local `reset()`; a setpoint does not clear it.
 - Fail-safe PWM is a software policy input, not a proof of thermal safety.
 - Startup PWM, time constants, RPM/PWM curves, PID gains, timeout values, and feed-forward settings are not measured unless their evidence records say so.
 - The engine models a first-order speed plant. It does not model motor electrical dynamics, fan commutation, PWM carrier behavior, supply droop, mechanical torque, or thermal consequences.
