@@ -178,6 +178,16 @@
       "timeS": 0.1
     },
     {
+      "type": "edge",
+      "edge": {
+        "fanId": "fan-1",
+        "edgeIndex": 2,
+        "timeS": 0.11,
+        "observedTimeS": 0.11,
+        "rotorAngleRad": 0.0
+      }
+    },
+    {
       "type": "step",
       "timeS": 0.15
     },
@@ -188,16 +198,6 @@
     {
       "type": "step",
       "timeS": 0.25
-    },
-    {
-      "type": "edge",
-      "edge": {
-        "fanId": "fan-1",
-        "edgeIndex": 1,
-        "timeS": 0.26,
-        "observedTimeS": 0.26,
-        "rotorAngleRad": 0.0
-      }
     },
     {
       "type": "step",
@@ -419,16 +419,6 @@
       "timeS": 1.3
     },
     {
-      "type": "edge",
-      "edge": {
-        "fanId": "fan-1",
-        "edgeIndex": 25,
-        "timeS": 1.33,
-        "observedTimeS": 1.33,
-        "rotorAngleRad": 0.0
-      }
-    },
-    {
       "type": "step",
       "timeS": 1.35
     },
@@ -436,7 +426,7 @@
       "type": "edge",
       "edge": {
         "fanId": "fan-1",
-        "edgeIndex": 27,
+        "edgeIndex": 25,
         "timeS": 1.38,
         "observedTimeS": 1.38,
         "rotorAngleRad": 0.0
@@ -450,7 +440,7 @@
       "type": "edge",
       "edge": {
         "fanId": "fan-1",
-        "edgeIndex": 29,
+        "edgeIndex": 27,
         "timeS": 1.43,
         "observedTimeS": 1.43,
         "rotorAngleRad": 0.0
@@ -498,6 +488,54 @@
     {
       "type": "step",
       "timeS": 2.25
+    },
+    {
+      "type": "edge",
+      "edge": {
+        "fanId": "fan-1",
+        "edgeIndex": 31,
+        "timeS": 2.27,
+        "observedTimeS": 2.27,
+        "rotorAngleRad": 0.0
+      }
+    },
+    {
+      "type": "step",
+      "timeS": 2.3
+    },
+    {
+      "type": "edge",
+      "edge": {
+        "fanId": "fan-1",
+        "edgeIndex": 33,
+        "timeS": 2.32,
+        "observedTimeS": 2.32,
+        "rotorAngleRad": 0.0
+      }
+    },
+    {
+      "type": "step",
+      "timeS": 2.35
+    },
+    {
+      "type": "step",
+      "timeS": 2.4
+    },
+    {
+      "type": "step",
+      "timeS": 2.45
+    },
+    {
+      "type": "step",
+      "timeS": 2.5
+    },
+    {
+      "type": "step",
+      "timeS": 2.55
+    },
+    {
+      "type": "step",
+      "timeS": 2.6
     }
   ],
   "expected": [
@@ -529,56 +567,56 @@
       "timeS": 0.15,
       "status": "starting",
       "targetRpm": 700.0,
-      "measuredRpm": null,
-      "rpmError": null,
+      "measuredRpm": 1200.0,
+      "rpmError": -500.0,
       "commandedPwmPercent": 99.99,
       "integralPercent": 0.0,
       "outputSaturated": false,
-      "lastTachEdgeTimeS": 0.06,
-      "tachEdgeCount": 1
+      "lastTachEdgeTimeS": 0.11,
+      "tachEdgeCount": 2
     },
     {
       "timeS": 0.2,
       "status": "starting",
       "targetRpm": 700.0,
-      "measuredRpm": null,
-      "rpmError": null,
+      "measuredRpm": 1200.0,
+      "rpmError": -500.0,
       "commandedPwmPercent": 99.99,
       "integralPercent": 0.0,
       "outputSaturated": false,
-      "lastTachEdgeTimeS": 0.06,
-      "tachEdgeCount": 1
+      "lastTachEdgeTimeS": 0.11,
+      "tachEdgeCount": 2
     },
     {
       "timeS": 0.25,
       "status": "starting",
       "targetRpm": 700.0,
-      "measuredRpm": null,
-      "rpmError": null,
+      "measuredRpm": 1200.0,
+      "rpmError": -500.0,
       "commandedPwmPercent": 99.99,
       "integralPercent": 0.0,
       "outputSaturated": false,
-      "lastTachEdgeTimeS": 0.06,
-      "tachEdgeCount": 1
+      "lastTachEdgeTimeS": 0.11,
+      "tachEdgeCount": 2
     },
     {
       "timeS": 0.3,
       "status": "starting",
       "targetRpm": 700.0,
-      "measuredRpm": 150.0,
-      "rpmError": 550.0,
+      "measuredRpm": 1200.0,
+      "rpmError": -500.0,
       "commandedPwmPercent": 99.99,
       "integralPercent": 0.0,
       "outputSaturated": false,
-      "lastTachEdgeTimeS": 0.26,
+      "lastTachEdgeTimeS": 0.11,
       "tachEdgeCount": 2
     },
     {
       "timeS": 0.35,
       "status": "starting",
       "targetRpm": 700.0,
-      "measuredRpm": 1200.0000000000002,
-      "rpmError": -500.0000000000002,
+      "measuredRpm": 150.0,
+      "rpmError": 550.0,
       "commandedPwmPercent": 99.99,
       "integralPercent": 0.0,
       "outputSaturated": false,
@@ -599,12 +637,12 @@
     },
     {
       "timeS": 0.45,
-      "status": "running",
+      "status": "starting",
       "targetRpm": 700.0,
       "measuredRpm": 1200.0000000000002,
       "rpmError": -500.0000000000002,
-      "commandedPwmPercent": 94.99,
-      "integralPercent": -0.6250000000000001,
+      "commandedPwmPercent": 99.99,
+      "integralPercent": 0.0,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 0.41,
       "tachEdgeCount": 5
@@ -615,8 +653,8 @@
       "targetRpm": 700.0,
       "measuredRpm": 1199.9999999999989,
       "rpmError": -499.99999999999886,
-      "commandedPwmPercent": 89.99,
-      "integralPercent": -1.2499999999999987,
+      "commandedPwmPercent": 94.99,
+      "integralPercent": -0.6249999999999984,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 0.46,
       "tachEdgeCount": 6
@@ -627,8 +665,8 @@
       "targetRpm": 700.0,
       "measuredRpm": 1200.0000000000002,
       "rpmError": -500.0000000000002,
-      "commandedPwmPercent": 84.99,
-      "integralPercent": -1.8749999999999996,
+      "commandedPwmPercent": 89.99,
+      "integralPercent": -1.2499999999999991,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 0.51,
       "tachEdgeCount": 7
@@ -639,8 +677,8 @@
       "targetRpm": 700.0,
       "measuredRpm": 599.9999999999994,
       "rpmError": 100.00000000000057,
-      "commandedPwmPercent": 79.99000000000001,
-      "integralPercent": -1.7499999999999991,
+      "commandedPwmPercent": 84.99000000000001,
+      "integralPercent": -1.1249999999999987,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 0.56,
       "tachEdgeCount": 8
@@ -651,8 +689,8 @@
       "targetRpm": 700.0,
       "measuredRpm": 600.0000000000008,
       "rpmError": 99.9999999999992,
-      "commandedPwmPercent": 74.99000000000001,
-      "integralPercent": -1.625,
+      "commandedPwmPercent": 79.99000000000001,
+      "integralPercent": -0.9999999999999996,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 0.61,
       "tachEdgeCount": 9
@@ -663,8 +701,8 @@
       "targetRpm": 800.0,
       "measuredRpm": 599.9999999999994,
       "rpmError": 200.00000000000057,
-      "commandedPwmPercent": 69.99000000000001,
-      "integralPercent": -1.3749999999999996,
+      "commandedPwmPercent": 74.99000000000001,
+      "integralPercent": -0.7499999999999991,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 0.66,
       "tachEdgeCount": 10
@@ -675,8 +713,8 @@
       "targetRpm": 800.0,
       "measuredRpm": 750.0000000000003,
       "rpmError": 49.99999999999966,
-      "commandedPwmPercent": 64.99000000000001,
-      "integralPercent": -1.3125,
+      "commandedPwmPercent": 69.99000000000001,
+      "integralPercent": -0.6874999999999994,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 0.74,
       "tachEdgeCount": 11
@@ -687,8 +725,8 @@
       "targetRpm": 800.0,
       "measuredRpm": 750.0000000000003,
       "rpmError": 49.99999999999966,
-      "commandedPwmPercent": 59.99,
-      "integralPercent": -1.2500000000000004,
+      "commandedPwmPercent": 64.99000000000001,
+      "integralPercent": -0.6249999999999998,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 0.74,
       "tachEdgeCount": 11
@@ -699,8 +737,8 @@
       "targetRpm": 800.0,
       "measuredRpm": 750.0000000000003,
       "rpmError": 49.99999999999966,
-      "commandedPwmPercent": 55.89583333333332,
-      "integralPercent": -1.1875000000000009,
+      "commandedPwmPercent": 59.990000000000016,
+      "integralPercent": -0.5625000000000003,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 0.82,
       "tachEdgeCount": 12
@@ -711,8 +749,8 @@
       "targetRpm": 800.0,
       "measuredRpm": 749.9999999999993,
       "rpmError": 50.00000000000068,
-      "commandedPwmPercent": 55.958333333333364,
-      "integralPercent": -1.125,
+      "commandedPwmPercent": 56.583333333333364,
+      "integralPercent": -0.49999999999999944,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 0.9,
       "tachEdgeCount": 13
@@ -723,8 +761,8 @@
       "targetRpm": 800.0,
       "measuredRpm": 749.9999999999993,
       "rpmError": 50.00000000000068,
-      "commandedPwmPercent": 56.020833333333364,
-      "integralPercent": -1.0624999999999991,
+      "commandedPwmPercent": 56.645833333333364,
+      "integralPercent": -0.43749999999999867,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 0.9,
       "tachEdgeCount": 13
@@ -735,8 +773,8 @@
       "targetRpm": 800.0,
       "measuredRpm": 749.9999999999993,
       "rpmError": 50.00000000000068,
-      "commandedPwmPercent": 56.083333333333364,
-      "integralPercent": -0.9999999999999982,
+      "commandedPwmPercent": 56.708333333333364,
+      "integralPercent": -0.3749999999999978,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 0.9,
       "tachEdgeCount": 13
@@ -747,8 +785,8 @@
       "targetRpm": 800.0,
       "measuredRpm": 749.9999999999993,
       "rpmError": 50.00000000000068,
-      "commandedPwmPercent": 56.145833333333364,
-      "integralPercent": -0.9374999999999973,
+      "commandedPwmPercent": 56.770833333333364,
+      "integralPercent": -0.3124999999999969,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 0.9,
       "tachEdgeCount": 13
@@ -759,8 +797,8 @@
       "targetRpm": 800.0,
       "measuredRpm": 749.9999999999993,
       "rpmError": 50.00000000000068,
-      "commandedPwmPercent": 56.20833333333337,
-      "integralPercent": -0.8749999999999964,
+      "commandedPwmPercent": 56.83333333333337,
+      "integralPercent": -0.24999999999999598,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 0.9,
       "tachEdgeCount": 13
@@ -771,8 +809,8 @@
       "targetRpm": 800.0,
       "measuredRpm": 749.9999999999993,
       "rpmError": 50.00000000000068,
-      "commandedPwmPercent": 56.27083333333337,
-      "integralPercent": -0.8124999999999958,
+      "commandedPwmPercent": 56.89583333333337,
+      "integralPercent": -0.18749999999999534,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 0.9,
       "tachEdgeCount": 13
@@ -784,7 +822,7 @@
       "measuredRpm": 749.9999999999993,
       "rpmError": 50.00000000000068,
       "commandedPwmPercent": 99.99,
-      "integralPercent": -0.8124999999999958,
+      "integralPercent": -0.18749999999999534,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 0.9,
       "tachEdgeCount": 13
@@ -796,7 +834,7 @@
       "measuredRpm": null,
       "rpmError": null,
       "commandedPwmPercent": 99.99,
-      "integralPercent": -0.8124999999999958,
+      "integralPercent": -0.18749999999999534,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 1.23,
       "tachEdgeCount": 14
@@ -808,34 +846,34 @@
       "measuredRpm": 1199.9999999999989,
       "rpmError": -399.99999999999886,
       "commandedPwmPercent": 99.99,
-      "integralPercent": -0.8124999999999958,
+      "integralPercent": -0.18749999999999534,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 1.28,
       "tachEdgeCount": 15
     },
     {
       "timeS": 1.35,
-      "status": "running",
+      "status": "recovering",
       "targetRpm": 800.0,
       "measuredRpm": 1199.9999999999989,
       "rpmError": -399.99999999999886,
-      "commandedPwmPercent": 94.99,
-      "integralPercent": -0.499999999999999,
+      "commandedPwmPercent": 99.99,
+      "integralPercent": -0.18749999999999534,
       "outputSaturated": false,
-      "lastTachEdgeTimeS": 1.33,
-      "tachEdgeCount": 16
+      "lastTachEdgeTimeS": 1.28,
+      "tachEdgeCount": 15
     },
     {
       "timeS": 1.4,
       "status": "running",
       "targetRpm": 800.0,
-      "measuredRpm": 1200.0000000000043,
-      "rpmError": -400.0000000000043,
-      "commandedPwmPercent": 89.99000000000001,
-      "integralPercent": -1.0000000000000027,
+      "measuredRpm": 600.0000000000008,
+      "rpmError": 199.9999999999992,
+      "commandedPwmPercent": 94.99000000000001,
+      "integralPercent": 0.24999999999999808,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 1.38,
-      "tachEdgeCount": 17
+      "tachEdgeCount": 16
     },
     {
       "timeS": 2.0,
@@ -844,10 +882,10 @@
       "measuredRpm": 1199.9999999999989,
       "rpmError": -399.99999999999886,
       "commandedPwmPercent": 99.99,
-      "integralPercent": -1.0000000000000027,
+      "integralPercent": 0.24999999999999808,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 1.43,
-      "tachEdgeCount": 18
+      "tachEdgeCount": 17
     },
     {
       "timeS": 2.05,
@@ -856,10 +894,10 @@
       "measuredRpm": 1199.9999999999989,
       "rpmError": -449.99999999999886,
       "commandedPwmPercent": 99.99,
-      "integralPercent": -1.0000000000000027,
+      "integralPercent": 0.24999999999999808,
       "outputSaturated": false,
       "lastTachEdgeTimeS": 1.43,
-      "tachEdgeCount": 18
+      "tachEdgeCount": 17
     },
     {
       "timeS": 2.1,
@@ -871,7 +909,7 @@
       "integralPercent": 0.0,
       "outputSaturated": false,
       "lastTachEdgeTimeS": null,
-      "tachEdgeCount": 18
+      "tachEdgeCount": 17
     },
     {
       "timeS": 2.15,
@@ -883,7 +921,7 @@
       "integralPercent": 0.0,
       "outputSaturated": false,
       "lastTachEdgeTimeS": null,
-      "tachEdgeCount": 18
+      "tachEdgeCount": 17
     },
     {
       "timeS": 2.2,
@@ -895,7 +933,7 @@
       "integralPercent": 0.0,
       "outputSaturated": false,
       "lastTachEdgeTimeS": null,
-      "tachEdgeCount": 18
+      "tachEdgeCount": 17
     },
     {
       "timeS": 2.25,
@@ -907,7 +945,91 @@
       "integralPercent": 0.0,
       "outputSaturated": false,
       "lastTachEdgeTimeS": null,
+      "tachEdgeCount": 17
+    },
+    {
+      "timeS": 2.3,
+      "status": "starting",
+      "targetRpm": 700.0,
+      "measuredRpm": null,
+      "rpmError": null,
+      "commandedPwmPercent": 99.99,
+      "integralPercent": 0.0,
+      "outputSaturated": false,
+      "lastTachEdgeTimeS": 2.27,
       "tachEdgeCount": 18
+    },
+    {
+      "timeS": 2.35,
+      "status": "starting",
+      "targetRpm": 700.0,
+      "measuredRpm": 1200.0000000000043,
+      "rpmError": -500.0000000000043,
+      "commandedPwmPercent": 99.99,
+      "integralPercent": 0.0,
+      "outputSaturated": false,
+      "lastTachEdgeTimeS": 2.32,
+      "tachEdgeCount": 19
+    },
+    {
+      "timeS": 2.4,
+      "status": "starting",
+      "targetRpm": 700.0,
+      "measuredRpm": 1200.0000000000043,
+      "rpmError": -500.0000000000043,
+      "commandedPwmPercent": 99.99,
+      "integralPercent": 0.0,
+      "outputSaturated": false,
+      "lastTachEdgeTimeS": 2.32,
+      "tachEdgeCount": 19
+    },
+    {
+      "timeS": 2.45,
+      "status": "starting",
+      "targetRpm": 700.0,
+      "measuredRpm": 1200.0000000000043,
+      "rpmError": -500.0000000000043,
+      "commandedPwmPercent": 99.99,
+      "integralPercent": 0.0,
+      "outputSaturated": false,
+      "lastTachEdgeTimeS": 2.32,
+      "tachEdgeCount": 19
+    },
+    {
+      "timeS": 2.5,
+      "status": "starting",
+      "targetRpm": 700.0,
+      "measuredRpm": 1200.0000000000043,
+      "rpmError": -500.0000000000043,
+      "commandedPwmPercent": 99.99,
+      "integralPercent": 0.0,
+      "outputSaturated": false,
+      "lastTachEdgeTimeS": 2.32,
+      "tachEdgeCount": 19
+    },
+    {
+      "timeS": 2.55,
+      "status": "starting",
+      "targetRpm": 700.0,
+      "measuredRpm": 1200.0000000000043,
+      "rpmError": -500.0000000000043,
+      "commandedPwmPercent": 99.99,
+      "integralPercent": 0.0,
+      "outputSaturated": false,
+      "lastTachEdgeTimeS": 2.32,
+      "tachEdgeCount": 19
+    },
+    {
+      "timeS": 2.6,
+      "status": "tach_timeout",
+      "targetRpm": 700.0,
+      "measuredRpm": 1200.0000000000043,
+      "rpmError": -500.0000000000043,
+      "commandedPwmPercent": 99.99,
+      "integralPercent": 0.0,
+      "outputSaturated": false,
+      "lastTachEdgeTimeS": 2.32,
+      "tachEdgeCount": 19
     }
   ]
 }

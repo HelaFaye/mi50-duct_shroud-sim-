@@ -73,20 +73,30 @@ def _actions() -> list[dict]:
     """The trace, in time order. Each comment names the behaviour it covers."""
     edges: list[tuple[float, int]] = [
         (0.06, 0),                      # baseline
-        (0.26, 1),                      # 150 RPM: below minimum stable, no spin-up
-        (0.31, 3),                      # 1200 RPM: spin-up detected, 1 interval
-        (0.36, 5),                      # 1200 RPM: 2 intervals; hold runs from 0.31
-        (0.41, 7), (0.46, 9), (0.51, 11),               # 1200 RPM
+        (0.11, 2),                      # 1200 RPM: spin-up detected, 1 interval
+        # 0.25 and 0.30: the 0.1 s hold from 0.11 has elapsed with one interval:
+        # still starting (two intervals are required)
+        (0.31, 3),                      # 150 RPM: below minimum stable, count restarts
+        (0.36, 5),                      # 1200 RPM: spin-up again at 0.36, 1 interval
+        (0.41, 7),                      # 1200 RPM: 2 intervals; hold runs from 0.36
+        (0.46, 9), (0.51, 11),          # 1200 RPM
         (0.56, 12), (0.61, 13), (0.66, 14),             # 600 RPM: +100 RPM error
         (0.74, 16), (0.82, 18), (0.90, 20),             # 750 RPM (after retarget to 800)
         # 0.90 -> 1.23: no edges, tach timeout while running at 1.20
         (1.23, 21),                     # recovery baseline
         (1.28, 23),                     # 1200 RPM: recovery spin-up, 1 interval
-        (1.33, 25),                     # 1200 RPM: 2 intervals
-        (1.38, 27), (1.43, 29),         # 1200 RPM
+        # 1.35: the 0.05 s recovery hold has elapsed with one interval: still recovering
+        (1.38, 25),                     # 600 RPM: 2 intervals
+        (1.43, 27),                     # 1200 RPM
+        # After the restart at 2.20 (target 0 -> 700):
+        (2.27, 31),                     # baseline
+        (2.32, 33),                     # 1200 RPM: spin-up detected; then edges stop
+        # 2.60: tach timeout during startup (0.28 s since the last edge), well
+        # before the 1.5 s startup timeout
     ]
     steps = [round(0.05 * k, 2) for k in range(1, 29)]          # 0.05 .. 1.40
     steps += [2.00, 2.05, 2.10, 2.15, 2.20, 2.25]               # 1.40 -> 2.00: watchdog gap
+    steps += [2.30, 2.35, 2.40, 2.45, 2.50, 2.55, 2.60]
     events: list[tuple[float, int, dict]] = []
     for time_s, index in edges:
         events.append((time_s, 0, {"type": "edge", "edge": {
