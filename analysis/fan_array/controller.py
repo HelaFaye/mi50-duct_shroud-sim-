@@ -30,6 +30,16 @@ from .model import (
 
 _EPS = 1e-12
 
+# Highest commanded duty, matching the ESP32 firmware (fan_controller.h,
+# FAN_CONTROLLER_HW_DUTY_MAX_BP = 9999 bp): the LEDC duty register cannot hold
+# 100% at 10-bit resolution. Startup, feed-forward and fail-safe duties and the
+# PI output are all limited to it.
+MAX_COMMAND_PWM_PERCENT = 99.99
+
+# Tach intervals at or above the qualification RPM needed before startup or
+# recovery completes (firmware: stable_tach_intervals >= 2).
+QUALIFYING_TACH_INTERVALS = 2
+
 
 def _finite(value: object, name: str, *, minimum: float | None = None) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -58,7 +68,8 @@ class RpmControllerConfig:
     Gains use normalized RPM error: (setpoint - measured RPM) / fan maximum
     RPM. Kp is PWM percentage per unit normalized error, Ki is PWM percentage
     per normalized-error second, and Kd is PWM percentage-seconds per unit
-    normalized-error rate. A zero Kd gives PI control.
+    normalized-error rate. A zero Kd gives PI control, which is what the ESP32
+    firmware implements; the firmware parity fixture uses Kd = 0.
     """
 
     target_rpm: float
@@ -69,7 +80,7 @@ class RpmControllerConfig:
     kd_percent_s: float = 0.0
     update_interval_s: float = 0.05
     startup_delay_s: float = 0.0
-    startup_pwm_percent: float = 100.0
+    startup_pwm_percent: float = MAX_COMMAND_PWM_PERCENT
     startup_hold_s: float = 0.2
     startup_timeout_s: float = 2.0
     minimum_feedback_rpm: float | None = None
@@ -78,7 +89,7 @@ class RpmControllerConfig:
     recovery_hold_s: float = 0.1
     integral_limit_percent: float = 100.0
     max_pwm_slew_rate_percent_s: float | None = 100.0
-    fail_safe_pwm_percent: float = 100.0
+    fail_safe_pwm_percent: float = MAX_COMMAND_PWM_PERCENT
 
     def __post_init__(self) -> None:
         for name in (
@@ -117,8 +128,11 @@ class RpmControllerConfig:
             object.__setattr__(self, "max_pwm_slew_rate_percent_s", value)
 
         for name in ("feed_forward_pwm_percent", "startup_pwm_percent", "fail_safe_pwm_percent"):
-            if getattr(self, name) > 100.0:
-                raise ValueError(f"{name} must be between 0 and 100")
+            if getattr(self, name) > MAX_COMMAND_PWM_PERCENT:
+                raise ValueError(
+                    f"{name} must be between 0 and {MAX_COMMAND_PWM_PERCENT:g} "
+                    "(the firmware's highest LEDC duty)"
+                )
         if self.update_interval_s <= 0.0:
             raise ValueError("update_interval_s must be positive")
         if self.startup_timeout_s <= 0.0:
@@ -240,6 +254,7 @@ class FanRpmController:
         self._output_pwm_percent = 0.0
         self._status = ControllerStatus.OFF
         self._spinup_detected_time_s: float | None = None
+        self._stable_tach_intervals = 0
         self._recovery_started_time_s: float | None = None
         self._watchdog_latched = False
         self._edge_observations = 0
@@ -293,6 +308,8 @@ class FanRpmController:
             self._last_edge = edge
             self._last_tach_edge_time_s = observed_time
             self._measured_rpm = None
+            self._spinup_detected_time_s = None
+            self._stable_tach_intervals = 0
             self._recovery_started_time_s = observed_time
             self._status = ControllerStatus.RECOVERING
             self._edge_observations += 1
@@ -324,10 +341,19 @@ class FanRpmController:
         self._last_tach_edge_time_s = observed_time
         self._measured_rpm = estimated_rpm
         self._edge_observations += 1
-        threshold = self._minimum_feedback_rpm()
-        if self._status is ControllerStatus.STARTING and estimated_rpm >= threshold:
-            if self._spinup_detected_time_s is None:
-                self._spinup_detected_time_s = observed_time
+        # Startup and recovery qualification count consecutive intervals at or
+        # above the threshold; one below it restarts the count (firmware
+        # fan_controller_observe_tach_edge).
+        if self._status in (ControllerStatus.STARTING, ControllerStatus.RECOVERING):
+            if estimated_rpm >= self._minimum_feedback_rpm():
+                if self._spinup_detected_time_s is None:
+                    self._spinup_detected_time_s = observed_time
+                    self._stable_tach_intervals = 1
+                else:
+                    self._stable_tach_intervals += 1
+            else:
+                self._spinup_detected_time_s = None
+                self._stable_tach_intervals = 0
         return True
 
     def _minimum_feedback_rpm(self) -> float:
@@ -345,15 +371,31 @@ class FanRpmController:
         time_s: float,
         evidence: ParameterEvidence,
     ) -> None:
-        """Change the setpoint with matching provenance and restart startup sequencing."""
+        """Change the setpoint with matching provenance (firmware fan_controller_set_target).
+
+        A change between two nonzero targets is bumpless: state, PWM, integral,
+        tach baseline and startup qualification are kept, and the PI loop moves
+        to the new target. A latched watchdog is a local fault: the setpoint is
+        stored, but the latch and fail-safe output stay. Only a change from or
+        to zero restarts the startup sequence.
+        """
         now = _finite(time_s, "time_s", minimum=0.0)
         if now < self._last_update_time_s:
             raise ValueError("controller time cannot move backwards")
         target = self._validate_target(target_rpm)
         if not isinstance(evidence, ParameterEvidence) or evidence.unit != "rpm" or evidence.value != target:
             raise ValueError("setpoint evidence must match target_rpm and use unit 'rpm'")
+        previous_target = self.target_rpm
         self._target_evidence = evidence
         self.target_rpm = target
+        if self._watchdog_latched:
+            return
+        if previous_target != 0.0 and target != 0.0:
+            return
+        self._restart(now)
+
+    def _restart(self, now: float) -> None:
+        """Run a fresh startup sequence (firmware restart_controller)."""
         self._origin_time_s = now
         self._activation_time_s = now + self.config.startup_delay_s
         self._last_update_time_s = now
@@ -365,15 +407,30 @@ class FanRpmController:
         self._output_pwm_percent = 0.0
         self._status = ControllerStatus.OFF
         self._spinup_detected_time_s = None
+        self._stable_tach_intervals = 0
         self._recovery_started_time_s = None
-        self._watchdog_latched = False
         self._output_saturated = False
 
-    def reset(self, *, time_s: float) -> None:
-        """Clear a latched watchdog/tach fault and run a fresh startup sequence."""
-        self.set_target_rpm(self.target_rpm, time_s=time_s, evidence=self._target_evidence)
+    def reset(self, *, time_s: float) -> bool:
+        """Local recovery from a latched watchdog (firmware fan_controller_clear_watchdog).
 
-    def _output(self, now: float, *, error: float | None = None) -> ControllerOutput:
+        Clears the latch and restarts the startup sequence; returns True. With
+        no latch set it does nothing and returns False. A tach timeout is not
+        cleared here: it recovers on tach edges.
+        """
+        now = _finite(time_s, "time_s", minimum=0.0)
+        if now < self._last_update_time_s:
+            raise ValueError("controller time cannot move backwards")
+        if not self._watchdog_latched:
+            return False
+        self._watchdog_latched = False
+        self._restart(now)
+        return True
+
+    def _output(self, now: float) -> ControllerOutput:
+        # The firmware reports the RPM error whenever a measurement is valid,
+        # in every state (fill_output).
+        error = None if self._measured_rpm is None else self.target_rpm - self._measured_rpm
         return ControllerOutput(
             fan_id=self.fan_id,
             time_s=now,
@@ -391,7 +448,7 @@ class FanRpmController:
     def _set_fail_safe(self, status: ControllerStatus, now: float) -> ControllerOutput:
         self._status = status
         self._output_pwm_percent = self.config.fail_safe_pwm_percent
-        self._output_saturated = self._output_pwm_percent >= 100.0
+        self._output_saturated = False
         return self._output(now)
 
     def _run_pid(self, now: float, elapsed_s: float) -> ControllerOutput:
@@ -421,14 +478,14 @@ class FanRpmController:
             )
 
         raw = raw_output(proposed_integral)
-        pushes_high = raw > 100.0 and normalized_error > 0.0
+        pushes_high = raw > MAX_COMMAND_PWM_PERCENT and normalized_error > 0.0
         pushes_low = raw < minimum_pwm and normalized_error < 0.0
         if pushes_high or pushes_low:
             proposed_integral = self._integral_percent
             raw = raw_output(proposed_integral)
 
         self._integral_percent = proposed_integral
-        limited = min(100.0, max(minimum_pwm, raw))
+        limited = min(MAX_COMMAND_PWM_PERCENT, max(minimum_pwm, raw))
         if self.config.max_pwm_slew_rate_percent_s is not None and elapsed_s > 0.0:
             max_change = self.config.max_pwm_slew_rate_percent_s * elapsed_s
             limited = min(
@@ -436,13 +493,16 @@ class FanRpmController:
                 max(self._output_pwm_percent - max_change, limited),
             )
 
-        self._output_saturated = raw < minimum_pwm or raw > 100.0
+        self._output_saturated = raw < minimum_pwm or raw > MAX_COMMAND_PWM_PERCENT
         self._output_pwm_percent = limited
         self._previous_normalized_measurement = normalized_measurement
-        return self._output(now, error=self.target_rpm - self._measured_rpm)
+        return self._output(now)
 
     def step(self, time_s: float) -> ControllerOutput:
-        """Run one scheduled control update using the latest tach-derived RPM."""
+        """Run one scheduled control update (firmware fan_controller_step).
+
+        Uses the latest tach-derived RPM; never interpolates tach samples.
+        """
         now = _finite(time_s, "time_s", minimum=0.0)
         if now < self._last_update_time_s:
             raise ValueError("controller time cannot move backwards")
@@ -459,10 +519,12 @@ class FanRpmController:
             self._status = ControllerStatus.OFF
             self._output_pwm_percent = 0.0
             self._integral_percent = 0.0
+            self._measured_rpm = None
             self._output_saturated = False
             return self._output(now)
 
         if now + _EPS < self._activation_time_s:
+            # A staggered start is genuinely off until its activation deadline.
             self._status = ControllerStatus.OFF
             self._output_pwm_percent = 0.0
             self._output_saturated = False
@@ -475,50 +537,50 @@ class FanRpmController:
         if self._status is ControllerStatus.TACH_TIMEOUT:
             return self._set_fail_safe(ControllerStatus.TACH_TIMEOUT, now)
 
-        if self._status is ControllerStatus.RECOVERING:
-            assert self._recovery_started_time_s is not None
-            recovered = (
-                self._measured_rpm is not None
-                and self._measured_rpm >= self._minimum_feedback_rpm()
-                and now - self._recovery_started_time_s >= self.config.recovery_hold_s
-            )
-            if recovered:
-                self._status = ControllerStatus.RUNNING
-                self._integral_percent = 0.0
-                self._previous_normalized_measurement = None
-            elif now - self._recovery_started_time_s > self.config.startup_timeout_s:
-                return self._set_fail_safe(ControllerStatus.TACH_TIMEOUT, now)
-            else:
-                self._output_pwm_percent = self.config.startup_pwm_percent
-                self._output_saturated = self._output_pwm_percent >= 100.0
-                return self._output(now)
-
-        if self._status is ControllerStatus.STARTING:
-            activation_elapsed = now - self._activation_time_s
-            started = (
+        if self._status in (ControllerStatus.STARTING, ControllerStatus.RECOVERING):
+            recovering = self._status is ControllerStatus.RECOVERING
+            hold_s = self.config.recovery_hold_s if recovering else self.config.startup_hold_s
+            qualified = (
                 self._measured_rpm is not None
                 and self._measured_rpm >= self._minimum_feedback_rpm()
                 and self._spinup_detected_time_s is not None
-                and activation_elapsed >= self.config.startup_hold_s
+                and self._stable_tach_intervals >= QUALIFYING_TACH_INTERVALS
+                and now - self._spinup_detected_time_s + _EPS >= hold_s
             )
-            if started:
+            # Firmware: in recovery the tach watch starts at the first edge;
+            # in startup, once spin-up has been detected.
+            tach_watched = (
+                self._last_tach_edge_time_s is not None
+                if recovering
+                else self._spinup_detected_time_s is not None
+            )
+            if (
+                tach_watched
+                and self._last_tach_edge_time_s is not None
+                and now - self._last_tach_edge_time_s > self.config.tach_timeout_s
+            ):
+                return self._set_fail_safe(ControllerStatus.TACH_TIMEOUT, now)
+            if qualified:
                 self._status = ControllerStatus.RUNNING
                 self._integral_percent = 0.0
                 self._previous_normalized_measurement = None
-            elif activation_elapsed > self.config.startup_timeout_s:
-                return self._set_fail_safe(ControllerStatus.TACH_TIMEOUT, now)
             else:
+                started_s = (
+                    self._recovery_started_time_s if recovering else self._activation_time_s
+                )
+                assert started_s is not None
+                if now - started_s > self.config.startup_timeout_s:
+                    return self._set_fail_safe(ControllerStatus.TACH_TIMEOUT, now)
                 self._output_pwm_percent = self.config.startup_pwm_percent
-                self._output_saturated = self._output_pwm_percent >= 100.0
+                self._output_saturated = False
                 return self._output(now)
 
         if self._status is ControllerStatus.RUNNING:
             if (
-                self._last_tach_edge_time_s is None
+                self._measured_rpm is None
+                or self._last_tach_edge_time_s is None
                 or now - self._last_tach_edge_time_s > self.config.tach_timeout_s
             ):
-                return self._set_fail_safe(ControllerStatus.TACH_TIMEOUT, now)
-            if self._measured_rpm is None:
                 return self._set_fail_safe(ControllerStatus.TACH_TIMEOUT, now)
             return self._run_pid(now, elapsed)
 

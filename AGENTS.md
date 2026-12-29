@@ -85,6 +85,7 @@ This branch develops a layered Python reference model for fan-array airflow, con
 
 - Read `docs/FAN_ARRAY_DIGITAL_TWIN_ARCHITECTURE.md`, `docs/FAN_ARRAY_MODEL_CONTRACTS.md`, the development plan/progress, and the Python reference modules before changing interfaces.
 - Treat Python as the authoritative reference implementation. Browser code must follow the shared JSON/data contracts and be tested for behavioral parity; do not let the browser silently become a second source of truth.
+- The virtual RPM controller's behaviour is defined by the ESP32 firmware controller (`HelaFaye/esp32-fan-array-driver`, `components/fan_controller`). Change it there first, then regenerate `tests/fixtures/fan_controller_v1_parity.json` with `scripts/generate_fan_controller_parity.py`; the firmware replays that file with its SHA-256 pinned. See `docs/FAN_ARRAY_CONTROLLER.md`, "Firmware contract".
 - Keep fan rotor dynamics, PWM, tach edge generation, common-plenum airflow, system resistance, thermal-boundary coupling, controller state, and acoustic output as separate models with explicit units and coupling contracts.
 - Clearly label synthetic/default controller settings, calibrated inputs, and measured parameters. The header-only MI50 system-curve template and hypothetical resistance examples are not measurements.
 - Preserve deterministic virtual time, stable event ordering, explicit solver convergence/failure states, and no extrapolation. Add conservation/bounds and failure-isolation tests for coupled models.

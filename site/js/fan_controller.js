@@ -15,6 +15,11 @@ import {
 } from './fan_array.js';
 
 const EPSILON = 1e-12;
+// Highest commanded duty, matching the ESP32 firmware's 9999 bp LEDC limit
+// (FAN_CONTROLLER_HW_DUTY_MAX_BP); mirrors MAX_COMMAND_PWM_PERCENT in Python.
+export const MAX_COMMAND_PWM_PERCENT = 99.99;
+// Qualifying tach intervals before startup or recovery completes.
+export const QUALIFYING_TACH_INTERVALS = 2;
 const DEFAULT_PARAMETER_UNITS = Object.freeze({
   targetRpm: 'rpm',
   feedForwardPwmPercent: '%',
@@ -43,7 +48,7 @@ const DEFAULTS = Object.freeze({
   kdPercentS: 0,
   updateIntervalS: 0.05,
   startupDelayS: 0,
-  startupPwmPercent: 100,
+  startupPwmPercent: MAX_COMMAND_PWM_PERCENT,
   startupHoldS: 0.2,
   startupTimeoutS: 1.5,
   tachTimeoutS: 0.25,
@@ -51,7 +56,7 @@ const DEFAULTS = Object.freeze({
   recoveryHoldS: 0.05,
   integralLimitPercent: 100,
   maxPwmSlewRatePercentS: 100,
-  failSafePwmPercent: 100,
+  failSafePwmPercent: MAX_COMMAND_PWM_PERCENT,
 });
 
 function finite(value, name, minimum = null) {
@@ -103,8 +108,9 @@ function validateConfig(config, characterization) {
     normalized.minimumFeedbackRpm = null;
   }
   for (const name of ['targetRpm', 'feedForwardPwmPercent', 'startupPwmPercent', 'failSafePwmPercent']) {
-    if (normalized[name] > 100 && name !== 'targetRpm') {
-      throw new RangeError(name + ' must be <= 100');
+    if (normalized[name] > MAX_COMMAND_PWM_PERCENT && name !== 'targetRpm') {
+      throw new RangeError(name + ' must be <= ' + MAX_COMMAND_PWM_PERCENT
+        + " (the firmware's highest LEDC duty)");
     }
   }
   if (normalized.updateIntervalS <= 0) throw new RangeError('updateIntervalS must be positive');
@@ -184,6 +190,7 @@ export class FanRpmController {
     this._outputPwmPercent = 0;
     this._status = 'off';
     this._spinupDetectedTimeS = null;
+    this._stableTachIntervals = 0;
     this._recoveryStartedTimeS = null;
     this._watchdogLatched = false;
     this._edgeObservations = 0;
@@ -216,6 +223,8 @@ export class FanRpmController {
       this._lastEdge = acceptedEdge;
       this._lastTachEdgeTimeS = observedTimeS;
       this._measuredRpm = null;
+      this._spinupDetectedTimeS = null;
+      this._stableTachIntervals = 0;
       this._recoveryStartedTimeS = observedTimeS;
       this._status = 'recovering';
       this._edgeObservations += 1;
@@ -249,9 +258,20 @@ export class FanRpmController {
     this._lastTachEdgeTimeS = observedTimeS;
     this._measuredRpm = rpm;
     this._edgeObservations += 1;
-    if (this._status === 'starting' && rpm >= this._minimumFeedbackRpm()
-        && this._spinupDetectedTimeS === null) {
-      this._spinupDetectedTimeS = observedTimeS;
+    // Consecutive qualifying intervals; one below the threshold restarts the
+    // count (firmware fan_controller_observe_tach_edge).
+    if (this._status === 'starting' || this._status === 'recovering') {
+      if (rpm >= this._minimumFeedbackRpm()) {
+        if (this._spinupDetectedTimeS === null) {
+          this._spinupDetectedTimeS = observedTimeS;
+          this._stableTachIntervals = 1;
+        } else {
+          this._stableTachIntervals += 1;
+        }
+      } else {
+        this._spinupDetectedTimeS = null;
+        this._stableTachIntervals = 0;
+      }
     }
     return true;
   }
@@ -260,6 +280,9 @@ export class FanRpmController {
     return this.config.minimumFeedbackRpm ?? this.characterization.minimumStableRpm;
   }
 
+  // Firmware fan_controller_set_target: a change between two nonzero targets is
+  // bumpless; a latched watchdog keeps its latch and fail-safe output; only a
+  // change from or to zero restarts the startup sequence.
   setTargetRpm(targetRpm, timeS, evidence) {
     const now = finite(timeS, 'timeS', 0);
     if (now < this._lastUpdateTimeS) throw new RangeError('controller time cannot move backwards');
@@ -267,8 +290,16 @@ export class FanRpmController {
     if (!evidence || evidence.unit !== 'rpm' || evidence.value !== target) {
       throw new TypeError('setpoint evidence must match targetRpm and use rpm');
     }
+    const previousTarget = this.targetRpm;
     this._targetEvidence = evidence;
     this.targetRpm = target;
+    if (this._watchdogLatched) return;
+    if (previousTarget !== 0 && target !== 0) return;
+    this._restart(now);
+  }
+
+  // Firmware restart_controller.
+  _restart(now) {
     this._originTimeS = now;
     this._activationTimeS = now + this.config.startupDelayS;
     this._lastUpdateTimeS = now;
@@ -280,23 +311,32 @@ export class FanRpmController {
     this._outputPwmPercent = 0;
     this._status = 'off';
     this._spinupDetectedTimeS = null;
+    this._stableTachIntervals = 0;
     this._recoveryStartedTimeS = null;
-    this._watchdogLatched = false;
     this._outputSaturated = false;
   }
 
+  // Firmware fan_controller_clear_watchdog: local recovery from a latched
+  // watchdog. Returns true when a latch was cleared; does nothing otherwise.
+  // A tach timeout is not cleared here: it recovers on tach edges.
   reset(timeS) {
-    this.setTargetRpm(this.targetRpm, timeS, this._targetEvidence);
+    const now = finite(timeS, 'timeS', 0);
+    if (now < this._lastUpdateTimeS) throw new RangeError('controller time cannot move backwards');
+    if (!this._watchdogLatched) return false;
+    this._watchdogLatched = false;
+    this._restart(now);
+    return true;
   }
 
-  _output(timeS, rpmError = null) {
+  // The firmware reports the RPM error whenever a measurement is valid.
+  _output(timeS) {
     return {
       fanId: this.fanId,
       timeS,
       status: this._status,
       targetRpm: this.targetRpm,
       measuredRpm: this._measuredRpm,
-      rpmError,
+      rpmError: this._measuredRpm === null ? null : this.targetRpm - this._measuredRpm,
       commandedPwmPercent: this._outputPwmPercent,
       integralPercent: this._integralPercent,
       outputSaturated: this._outputSaturated,
@@ -309,7 +349,7 @@ export class FanRpmController {
   _setFailSafe(status, now) {
     this._status = status;
     this._outputPwmPercent = this.config.failSafePwmPercent;
-    this._outputSaturated = this._outputPwmPercent >= 100;
+    this._outputSaturated = false;
     return this._output(now);
   }
 
@@ -332,12 +372,13 @@ export class FanRpmController {
       + integral
       - this.config.kdPercentS * derivativeMeasurement;
     let raw = rawOutput(proposedIntegral);
-    if ((raw > 100 && normalizedError > 0) || (raw < minimumPwm && normalizedError < 0)) {
+    if ((raw > MAX_COMMAND_PWM_PERCENT && normalizedError > 0)
+        || (raw < minimumPwm && normalizedError < 0)) {
       proposedIntegral = this._integralPercent;
       raw = rawOutput(proposedIntegral);
     }
     this._integralPercent = proposedIntegral;
-    let limited = Math.min(100, Math.max(minimumPwm, raw));
+    let limited = Math.min(MAX_COMMAND_PWM_PERCENT, Math.max(minimumPwm, raw));
     if (this.config.maxPwmSlewRatePercentS !== null && elapsedS > 0) {
       const maxChange = this.config.maxPwmSlewRatePercentS * elapsedS;
       limited = Math.min(
@@ -345,10 +386,10 @@ export class FanRpmController {
         Math.max(this._outputPwmPercent - maxChange, limited),
       );
     }
-    this._outputSaturated = raw < minimumPwm || raw > 100;
+    this._outputSaturated = raw < minimumPwm || raw > MAX_COMMAND_PWM_PERCENT;
     this._outputPwmPercent = limited;
     this._previousNormalizedMeasurement = normalizedMeasurement;
-    return this._output(now, this.targetRpm - this._measuredRpm);
+    return this._output(now);
   }
 
   step(timeS) {
@@ -366,6 +407,7 @@ export class FanRpmController {
       this._status = 'off';
       this._outputPwmPercent = 0;
       this._integralPercent = 0;
+      this._measuredRpm = null;
       this._outputSaturated = false;
       return this._output(now);
     }
@@ -383,38 +425,32 @@ export class FanRpmController {
       return this._setFailSafe('tach_timeout', now);
     }
 
-    if (this._status === 'recovering') {
-      const recovered = this._measuredRpm !== null
-        && this._measuredRpm >= this._minimumFeedbackRpm()
-        && now - this._recoveryStartedTimeS >= this.config.recoveryHoldS;
-      if (recovered) {
-        this._status = 'running';
-        this._integralPercent = 0;
-        this._previousNormalizedMeasurement = null;
-      } else if (now - this._recoveryStartedTimeS > this.config.startupTimeoutS) {
-        return this._setFailSafe('tach_timeout', now);
-      } else {
-        this._outputPwmPercent = this.config.startupPwmPercent;
-        this._outputSaturated = this._outputPwmPercent >= 100;
-        return this._output(now);
-      }
-    }
-
-    if (this._status === 'starting') {
-      const activationElapsedS = now - this._activationTimeS;
-      const started = this._measuredRpm !== null
+    if (this._status === 'starting' || this._status === 'recovering') {
+      const recovering = this._status === 'recovering';
+      const holdS = recovering ? this.config.recoveryHoldS : this.config.startupHoldS;
+      const qualified = this._measuredRpm !== null
         && this._measuredRpm >= this._minimumFeedbackRpm()
         && this._spinupDetectedTimeS !== null
-        && activationElapsedS >= this.config.startupHoldS;
-      if (started) {
+        && this._stableTachIntervals >= QUALIFYING_TACH_INTERVALS
+        && now - this._spinupDetectedTimeS + EPSILON >= holdS;
+      const tachWatched = recovering
+        ? this._lastTachEdgeTimeS !== null
+        : this._spinupDetectedTimeS !== null;
+      if (tachWatched && this._lastTachEdgeTimeS !== null
+          && now - this._lastTachEdgeTimeS > this.config.tachTimeoutS) {
+        return this._setFailSafe('tach_timeout', now);
+      }
+      if (qualified) {
         this._status = 'running';
         this._integralPercent = 0;
         this._previousNormalizedMeasurement = null;
-      } else if (activationElapsedS > this.config.startupTimeoutS) {
-        return this._setFailSafe('tach_timeout', now);
       } else {
+        const startedS = recovering ? this._recoveryStartedTimeS : this._activationTimeS;
+        if (now - startedS > this.config.startupTimeoutS) {
+          return this._setFailSafe('tach_timeout', now);
+        }
         this._outputPwmPercent = this.config.startupPwmPercent;
-        this._outputSaturated = this._outputPwmPercent >= 100;
+        this._outputSaturated = false;
         return this._output(now);
       }
     }

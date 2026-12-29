@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from analysis.fan_operating_point import FanCurve
+from analysis.fan_array.controller import MAX_COMMAND_PWM_PERCENT
 
 from analysis.fan_array import (
     ControllerStatus,
@@ -48,7 +49,7 @@ def characterization(*, rise_tau=0.05, fall_tau=0.1, model_id="synthetic-control
 def config(*, target=700.0, delay=0.0, interval=0.05, startup_hold=0.2,
            startup_timeout=1.5, tach_timeout=0.25, watchdog=0.5,
            feed_forward=55.0, kp=50.0, ki=30.0, slew=100.0,
-           startup_pwm=100.0):
+           startup_pwm=99.99):
     values = {
         "target_rpm": target,
         "feed_forward_pwm_percent": feed_forward,
@@ -64,7 +65,7 @@ def config(*, target=700.0, delay=0.0, interval=0.05, startup_hold=0.2,
         "watchdog_timeout_s": watchdog,
         "recovery_hold_s": 0.05,
         "integral_limit_percent": 100.0,
-        "fail_safe_pwm_percent": 100.0,
+        "fail_safe_pwm_percent": 99.99,
     }
     units = {
         "target_rpm": "rpm",
@@ -238,24 +239,42 @@ class ControllerStartupTests(unittest.TestCase):
         self.assertEqual(controller.step(0.05).status, ControllerStatus.OFF)
         self.assertEqual(controller.commanded_pwm_percent, 0.0)
         self.assertEqual(controller.step(0.2).status, ControllerStatus.STARTING)
-        self.assertEqual(controller.commanded_pwm_percent, 100.0)
+        self.assertEqual(controller.commanded_pwm_percent, MAX_COMMAND_PWM_PERCENT)
 
     def test_startup_waits_for_tach_derived_speed_and_hold_period(self):
+        # Firmware contract: two qualifying tach intervals, and the hold is timed
+        # from spin-up detection (the first qualifying interval), not activation.
         controller = make_controller(config(startup_hold=0.2))
         controller.step(0.05)
         controller.observe_tach_edge(TachometerEdge("fan-a", 0, 0.05, 0.05, 0.0))
         controller.observe_tach_edge(TachometerEdge("fan-a", 2, 0.1, 0.1, 0.0))
-        output = controller.step(0.25)
+        self.assertEqual(controller.step(0.25).status, ControllerStatus.STARTING,
+                         "one qualifying interval is not enough")
+        controller.observe_tach_edge(TachometerEdge("fan-a", 4, 0.15, 0.15, 0.0))
+        self.assertEqual(controller.step(0.28).status, ControllerStatus.STARTING,
+                         "hold of 0.2 s from spin-up at 0.1 s not yet elapsed")
+        output = controller.step(0.30)
         self.assertEqual(output.status, ControllerStatus.RUNNING)
         self.assertAlmostEqual(output.measured_rpm, 1200.0)
-        self.assertLess(output.commanded_pwm_percent, 100.0)
+        self.assertLess(output.commanded_pwm_percent, MAX_COMMAND_PWM_PERCENT)
+
+    def test_reading_below_threshold_restarts_startup_qualification(self):
+        controller = make_controller(config(startup_hold=0.0))
+        controller.step(0.05)
+        controller.observe_tach_edge(TachometerEdge("fan-a", 0, 0.05, 0.05, 0.0))
+        controller.observe_tach_edge(TachometerEdge("fan-a", 2, 0.1, 0.1, 0.0))     # 1200 RPM
+        controller.observe_tach_edge(TachometerEdge("fan-a", 3, 0.3, 0.3, 0.0))     # 150 RPM
+        controller.observe_tach_edge(TachometerEdge("fan-a", 5, 0.35, 0.35, 0.0))   # 1200 RPM
+        self.assertEqual(controller.step(0.35).status, ControllerStatus.STARTING)
+        controller.observe_tach_edge(TachometerEdge("fan-a", 7, 0.4, 0.4, 0.0))
+        self.assertEqual(controller.step(0.4).status, ControllerStatus.RUNNING)
 
     def test_startup_without_tach_feedback_enters_fail_safe(self):
         controller = make_controller(config(startup_hold=0.1, startup_timeout=0.3))
         controller.step(0.05)
         output = controller.step(0.4)
         self.assertEqual(output.status, ControllerStatus.TACH_TIMEOUT)
-        self.assertEqual(output.commanded_pwm_percent, 100.0)
+        self.assertEqual(output.commanded_pwm_percent, MAX_COMMAND_PWM_PERCENT)
 
     def test_target_zero_disables_controller(self):
         controller = make_controller(config(target=0.0))
@@ -266,22 +285,26 @@ class ControllerStartupTests(unittest.TestCase):
 
 class PidAndSafetyTests(unittest.TestCase):
     def test_pid_output_respects_pwm_saturation(self):
-        controller = make_controller(config(feed_forward=100.0, kp=100.0, ki=100.0))
+        controller = make_controller(config(feed_forward=MAX_COMMAND_PWM_PERCENT, kp=100.0, ki=100.0))
         controller.step(0.05)
         controller.observe_tach_edge(TachometerEdge("fan-a", 0, 0.05, 0.05, 0.0))
         controller.observe_tach_edge(TachometerEdge("fan-a", 2, 0.1, 0.1, 0.0))
-        output = controller.step(0.25)
-        self.assertLessEqual(output.commanded_pwm_percent, 100.0)
+        controller.observe_tach_edge(TachometerEdge("fan-a", 4, 0.15, 0.15, 0.0))
+        output = controller.step(0.30)
+        self.assertEqual(output.status, ControllerStatus.RUNNING)
+        self.assertLessEqual(output.commanded_pwm_percent, MAX_COMMAND_PWM_PERCENT)
         self.assertGreaterEqual(output.commanded_pwm_percent, 20.0)
 
     def test_anti_windup_holds_integrator_when_error_pushes_into_upper_saturation(self):
-        controller = make_controller(config(feed_forward=100.0, kp=100.0, ki=200.0, slew=None))
+        controller = make_controller(config(feed_forward=MAX_COMMAND_PWM_PERCENT, kp=100.0, ki=200.0, slew=None))
         controller.step(0.05)
         controller.observe_tach_edge(TachometerEdge("fan-a", 0, 0.05, 0.05, 0.0))
         controller.observe_tach_edge(TachometerEdge("fan-a", 2, 0.25, 0.25, 0.0))
-        output = controller.step(0.3)
+        controller.observe_tach_edge(TachometerEdge("fan-a", 4, 0.45, 0.45, 0.0))
+        output = controller.step(0.45)
+        self.assertEqual(output.status, ControllerStatus.RUNNING)
         self.assertEqual(output.measured_rpm, 300.0)
-        self.assertEqual(output.commanded_pwm_percent, 100.0)
+        self.assertEqual(output.commanded_pwm_percent, MAX_COMMAND_PWM_PERCENT)
         self.assertEqual(output.integral_percent, 0.0)
         self.assertTrue(output.output_saturated)
 
@@ -290,17 +313,18 @@ class PidAndSafetyTests(unittest.TestCase):
         controller.step(0.05)
         controller.observe_tach_edge(TachometerEdge("fan-a", 0, 0.05, 0.05, 0.0))
         controller.observe_tach_edge(TachometerEdge("fan-a", 2, 0.1, 0.1, 0.0))
+        controller.observe_tach_edge(TachometerEdge("fan-a", 4, 0.15, 0.15, 0.0))
         self.assertEqual(controller.step(0.15).status, ControllerStatus.RUNNING)
         output = controller.step(0.3)
         self.assertEqual(output.status, ControllerStatus.TACH_TIMEOUT)
-        self.assertEqual(output.commanded_pwm_percent, 100.0)
+        self.assertEqual(output.commanded_pwm_percent, MAX_COMMAND_PWM_PERCENT)
 
     def test_watchdog_latches_fail_safe_after_update_gap(self):
         controller = make_controller(config(watchdog=0.2))
         controller.step(0.05)
         output = controller.step(0.3)
         self.assertEqual(output.status, ControllerStatus.WATCHDOG)
-        self.assertEqual(output.commanded_pwm_percent, 100.0)
+        self.assertEqual(output.commanded_pwm_percent, MAX_COMMAND_PWM_PERCENT)
         self.assertEqual(controller.step(0.35).status, ControllerStatus.WATCHDOG)
 
     def test_reset_clears_watchdog_and_restarts_startup(self):
@@ -311,15 +335,33 @@ class PidAndSafetyTests(unittest.TestCase):
         output = controller.step(0.35)
         self.assertEqual(output.status, ControllerStatus.STARTING)
 
-    def test_target_change_restarts_startup_and_clears_old_tach_history(self):
+    def _running(self):
         controller = make_controller(config(startup_hold=0.0))
         controller.step(0.05)
-        controller.observe_tach_edge(TachometerEdge("fan-a", 0, 0.05, 0.05, 0.0))
-        controller.observe_tach_edge(TachometerEdge("fan-a", 2, 0.1, 0.1, 0.0))
-        controller.step(0.15)
-        controller.set_target_rpm(800, time_s=0.15, evidence=evidence(800, "rpm"))
+        for index, time_s in ((0, 0.05), (2, 0.1), (4, 0.15)):
+            controller.observe_tach_edge(TachometerEdge("fan-a", index, time_s, time_s, 0.0))
+        self.assertEqual(controller.step(0.15).status, ControllerStatus.RUNNING)
+        return controller
+
+    def test_nonzero_target_change_is_bumpless(self):
+        controller = self._running()
+        before = controller.step(0.2)
+        controller.set_target_rpm(800, time_s=0.2, evidence=evidence(800, "rpm"))
+        self.assertAlmostEqual(controller.measured_rpm, 1200.0, msg="tach history kept")
+        self.assertEqual(controller.status, ControllerStatus.RUNNING)
+        self.assertEqual(controller.commanded_pwm_percent, before.commanded_pwm_percent)
+        controller.observe_tach_edge(TachometerEdge("fan-a", 6, 0.2, 0.2, 0.0))
+        after = controller.step(0.22)
+        self.assertEqual(after.status, ControllerStatus.RUNNING)
+        self.assertEqual(after.target_rpm, 800)
+
+    def test_target_change_from_or_to_zero_restarts_startup(self):
+        controller = self._running()
+        controller.set_target_rpm(0, time_s=0.2, evidence=evidence(0, "rpm"))
         self.assertEqual(controller.measured_rpm, None)
-        self.assertEqual(controller.step(0.2).status, ControllerStatus.STARTING)
+        self.assertEqual(controller.step(0.25).status, ControllerStatus.OFF)
+        controller.set_target_rpm(700, time_s=0.3, evidence=evidence(700, "rpm"))
+        self.assertEqual(controller.step(0.35).status, ControllerStatus.STARTING)
 
 
 class FanArrayControlTests(unittest.TestCase):
@@ -365,7 +407,7 @@ class FanArrayControlTests(unittest.TestCase):
         controlled.set_tachometer_available("fan-0", False)
         controlled.advance(0.5)
         self.assertEqual(controlled.controller_output("fan-0").status, ControllerStatus.TACH_TIMEOUT)
-        self.assertEqual(controlled.controller_output("fan-0").commanded_pwm_percent, 100.0)
+        self.assertEqual(controlled.controller_output("fan-0").commanded_pwm_percent, MAX_COMMAND_PWM_PERCENT)
         controlled.set_tachometer_available("fan-0", True)
         controlled.advance(1.0)
         self.assertEqual(controlled.controller_output("fan-0").status, ControllerStatus.RUNNING)
@@ -377,7 +419,7 @@ class FanArrayControlTests(unittest.TestCase):
         controlled.advance(0.5)
         output = controlled.controller_output("fan-0")
         self.assertEqual(output.status, ControllerStatus.TACH_TIMEOUT)
-        self.assertEqual(output.commanded_pwm_percent, 100.0)
+        self.assertEqual(output.commanded_pwm_percent, MAX_COMMAND_PWM_PERCENT)
 
     def test_chunked_and_single_advance_produce_deterministic_control_traces(self):
         left = self.make_controlled_array()
@@ -578,6 +620,18 @@ class SharedBrowserControllerParityTests(unittest.TestCase):
                 outputs.append(controller.step(action["timeS"]))
             elif action["type"] == "reset":
                 controller.reset(time_s=action["timeS"])
+            elif action["type"] == "setTarget":
+                controller.set_target_rpm(
+                    action["targetRpm"],
+                    time_s=action["timeS"],
+                    evidence=ParameterEvidence(
+                        value=action["targetRpm"], unit="rpm", classification="synthetic",
+                        source="shared controller parity fixture",
+                        operating_conditions="deterministic software trace; not measured",
+                    ),
+                )
+            else:
+                self.fail(f"unknown parity action {action['type']!r}")
 
         self.assertEqual(len(outputs), len(fixture["expected"]))
         for actual, expected in zip(outputs, fixture["expected"]):
@@ -587,6 +641,7 @@ class SharedBrowserControllerParityTests(unittest.TestCase):
                 self.assertEqual(actual.output_saturated, expected["outputSaturated"])
                 for actual_value, key in (
                     (actual.time_s, "timeS"),
+                    (actual.target_rpm, "targetRpm"),
                     (actual.measured_rpm, "measuredRpm"),
                     (actual.rpm_error, "rpmError"),
                     (actual.commanded_pwm_percent, "commandedPwmPercent"),
@@ -599,6 +654,16 @@ class SharedBrowserControllerParityTests(unittest.TestCase):
                     else:
                         self.assertAlmostEqual(actual_value, expected_value, places=9)
                 self.assertEqual(actual.model_fidelity, "virtual_controller_simulation")
+
+    def test_parity_fixture_is_generated_from_the_reference_controller(self):
+        import subprocess
+        import sys
+        root = Path(__file__).resolve().parents[1]
+        result = subprocess.run(
+            [sys.executable, str(root / "scripts" / "generate_fan_controller_parity.py"), "--check"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":
