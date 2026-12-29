@@ -105,6 +105,16 @@ The existing `P/(rho * cp * Q)` result is an ideal bulk-air energy balance, not 
 
 Treat CAD/CFD restoration as a separate workstream. Recover assets only from an authoritative source or backup with provenance; otherwise measure specimen-specific geometry. Keep MI50 16 GB and 32 GB geometry separate until verified. CFD is not validated without a defined domain, mesh-quality evidence, boundary conditions, fan curves, thermal properties, and convergence evidence.
 
+Tools (decided 2026-12-29): FreeCAD is the solid-geometry source and OpenFOAM, through FreeCAD's CfdOF workbench, runs the CFD. The cross-repository plan, including the ESP32 fan-hub enclosure and the openEMS antenna and EMI work that reuse this geometry, is [FreeCAD and openEMS plan](https://claude.ai/artifact/NFMy12pJkrYT9z2k2mQDWd) (workstream IDs FC-1 to FC-4, EM-1 to EM-3).
+
+| Step | Scope | Inputs | Done when |
+|---|---|---|---|
+| M5.1 (FC-1) | Scripted FreeCAD shroud and duct model, run by headless `freecadcmd`, exporting STEP and STL | The browser generator's parameter set | Its STL matches the generator's mesh volume within the 0.1% already used for OpenSCAD, checked in the existing `tests.yml`; `.FCStd`, STEP and STL stay build outputs |
+| M5.2 (FC-2) | Assembly fit checks: MI50 envelope, fans, shroud and the fan-hub board (KiCad StepUp STEP from esp32-fan-array-driver) | M5.1; measured or published MI50 geometry; fan models with checked licences | A clearance and interference report per part pair, from geometry with recorded provenance |
+| M5.3 (FC-3) | CFD through CfdOF (OpenFOAM; cfMesh, snappyHexMesh or Gmsh meshing) | M5.1 fluid domain; measured fan curves | Mesh independence and convergence recorded, compared with the measured resistance sweep; only then may its resistance curve replace a hypothetical system curve in the solver |
+
+Open decisions that block M5: whether the FreeCAD model replaces the OpenSCAD export or sits beside it; which MI50 variant and geometry source M5.2 uses; the OpenFOAM distribution (Foundation 9–13 or OpenCFD v2006–v2512, CfdOF's supported range). CfdOF and openEMS solves run on demand, not as CI gates.
+
 ## Definition of done
 
 A milestone is complete only when its changes are traceable, assumptions and limitations are documented, deterministic and edge-case tests pass, the full local suite passes, GitHub Actions passes on the configured Python matrix, and `docs/PROGRESS.md` records the commit, CI evidence, and remaining physical-validation limits.
