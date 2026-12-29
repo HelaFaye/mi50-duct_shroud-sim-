@@ -113,7 +113,9 @@ Tools (decided 2026-12-29): FreeCAD is the solid-geometry source and OpenFOAM, t
 | M5.2 (FC-2) | Assembly fit checks: MI50 envelope, fans, shroud and the fan-hub board on its bracket (decided 2026-12-29; board as KiCad StepUp STEP from esp32-fan-array-driver) | M5.1; measured or published MI50 geometry; fan models with checked licences | A clearance and interference report per part pair, including the bracket against the card, fans and shroud, from geometry with recorded provenance |
 | M5.3 (FC-3) | CFD through CfdOF (OpenFOAM; cfMesh, snappyHexMesh or Gmsh meshing) | M5.1 fluid domain; measured fan curves | Mesh independence and convergence recorded, compared with the measured resistance sweep; only then may its resistance curve replace a hypothetical system curve in the solver |
 
-Open decisions that block M5: which MI50 variant and geometry source M5.2 uses; the OpenFOAM distribution (Foundation 9–13 or OpenCFD v2006–v2512, CfdOF's supported range). CfdOF and openEMS solves run on demand, not as CI gates.
+Shroud material (decided 2026-12-29): printed in Siraya Tech Blu resin. Its heat deflection temperature, against the MI50's measured exhaust-air temperature at the shroud, and its permittivity and loss tangent (for the openEMS antenna model) are open inputs: datasheet values or measurements, never assumed.
+
+Open decisions for M5: which MI50 variant and geometry source M5.2 uses; the OpenFOAM distribution (Foundation 9–13 or OpenCFD v2006–v2512, CfdOF's supported range). CfdOF and openEMS solves run on demand, not as CI gates.
 
 ## Definition of done
 
